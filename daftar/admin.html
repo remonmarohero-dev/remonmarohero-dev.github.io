@@ -140,8 +140,9 @@ async function loadCfg(){
 }
 async function loadSettings(){
   if(!SETTINGS_ID){SETTINGS=null;return null}
-  const r=await fetch("https://drive.usercontent.google.com/download?id="+encodeURIComponent(SETTINGS_ID)+"&export=download&confirm=t&h="+Date.now(),{cache:"no-store"});
-  SETTINGS=await r.json().catch(()=>({})); return SETTINGS;
+  const txt=await driveRead(SETTINGS_ID);
+  try{SETTINGS=JSON.parse(txt)}catch(e){SETTINGS={}}
+  return SETTINGS;
 }
 async function putSettings(obj){
   const at=await access();
@@ -192,7 +193,7 @@ async function boot(){
   try{await who();}catch(e){}
   renderAuth();
   if(EMAIL===OWNER){
-    try{await loadCfg();await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات: "+e.message,false)}
+    try{await loadCfg();await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
   }
 }
 $("#signin").onclick=async()=>{
@@ -230,24 +231,43 @@ function codeValid(txt){
   if(txt.indexOf("<script")<0) return "مفيش جافاسكريبت";
   return "";
 }
-async function driveText(id){
-  const r=await fetch("https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download&confirm=t&h="+Date.now(),{cache:"no-store"});
+function whyErr(e){
+  const m=String((e&&e.message)||"");
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "المتصفح منع الاتصال بدرايف (CORS). لازم مفتاح درايف (key) في config.json";
+  if(/drive 40[13]/.test(m)) return "درايف رفض الصلاحية ("+m+")";
+  if(/drive 404/.test(m)) return "الملف مش متاح للحساب اللي داخل بيه ("+m+")";
+  return m||"خطأ غير معروف";
+}
+async function driveRead(id){
+  const k=(CFG&&CFG.key)||"";
+  if(k){
+    const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media&key="+encodeURIComponent(k),{cache:"no-store"});
+    if(!r.ok) throw new Error("drive "+r.status);
+    return await r.text();
+  }
+  const at=await access();
+  const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media",{headers:{Authorization:"Bearer "+at},cache:"no-store"});
   if(!r.ok) throw new Error("drive "+r.status);
   return await r.text();
 }
-async function currentBundleId(){
-  const s=await loadSettings()||{};
-  if(s.bundle&&s.bundle.id) return s.bundle.id;
+async function currentBundle(){
+  let s={};try{s=await loadSettings()||{}}catch(e){}
+  if(s.bundle&&s.bundle.id) return {id:s.bundle.id,kind:"bundle"};
   const v=await (await fetch("version.json?h="+Date.now(),{cache:"no-store"})).json().catch(()=>({}));
   const m=String(v&&v.html||"").match(/[?&]id=([A-Za-z0-9_-]{20,})/);
-  return m?m[1]:"";
+  return m?{id:m[1],kind:"builtin"}:null;
 }
 $("#codeLoad").onclick=async()=>{
   msg($("#codeMsg"),"بيحمّل…","");
-  try{const id=await currentBundleId(); if(!id){msg($("#codeMsg"),"مش لاقي نسخة حالية",false);return}
-    const txt=await driveText(id); $("#codeBox").value=txt; $("#codeInfo").textContent=id;
-    msg($("#codeMsg"),"اتحمّلت ("+txt.length+" حرف)","ok")}
-  catch(e){msg($("#codeMsg"),"فشل التحميل: "+e.message,false)}
+  try{
+    const cur=await currentBundle();
+    if(!cur){msg($("#codeMsg"),"مفيش نسخة منشورة من اللوحة، ومش لاقي نسخة الموقع كمان.",false);return}
+    const txt=await driveRead(cur.id);
+    $("#codeBox").value=txt; $("#codeInfo").textContent=cur.id;
+    msg($("#codeMsg"),(cur.kind==="bundle"
+      ? "دي النسخة المعدّلة المنشورة من اللوحة ("+txt.length+" حرف)."
+      : "مفيش تعديلات منشورة لسه — دي نسخة الموقع الأصلية ("+txt.length+" حرف)."),"ok");
+  }catch(e){msg($("#codeMsg"),"مش قادر أقرا الكود من درايف — "+whyErr(e),false)}
 };
 $("#codeCheck").onclick=()=>{const err=codeValid($("#codeBox").value);msg($("#codeMsg"),err||"الفحص تمام ✓",err?false:true)};
 $("#codeSave").onclick=async()=>{
@@ -278,7 +298,7 @@ $("#codeHist").onclick=async()=>{
     const r=await fetch("https://www.googleapis.com/drive/v3/files?pageSize=20&orderBy=createdTime desc&fields=files(id,name,size,createdTime)&q="+encodeURIComponent("name contains 'daftar-bundle-' and trashed=false"),{headers:{Authorization:"Bearer "+at}});
     const j=await r.json().catch(()=>({}));
     const rows=(j.files||[]).map(f=>`<tr><td style="direction:ltr;text-align:left">${f.name}</td><td>${Math.round((+f.size||0)/1024)} ك.ب</td><td><button class="btn ghost" data-back="${f.id}">رجوع للنسخة دي</button></td></tr>`).join("");
-    $("#histTable tbody").innerHTML=rows||"<tr><td colspan=3 class='muted'>مفيش نسخ محفوظة</td></tr>";
+    $("#histTable tbody").innerHTML=rows||"<tr><td colspan=3 class='muted'>مفيش نسخ محفوظة لسه — أول ما تحفظ كود، النسخة هتظهر هنا</td></tr>";
     msg($("#histMsg"),(j.files||[]).length+" نسخة","");
   }catch(e){msg($("#histMsg"),"فشل: "+e.message,false)}
 };
