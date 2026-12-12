@@ -193,7 +193,7 @@ async function boot(){
   try{await who();}catch(e){}
   renderAuth();
   if(EMAIL===OWNER){
-    try{await loadCfg();await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
+    try{await loadCfg();await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات: "+e.message,false)}
   }
 }
 $("#signin").onclick=async()=>{
@@ -234,6 +234,8 @@ function codeValid(txt){
 function whyErr(e){
   const m=String((e&&e.message)||"");
   if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "المتصفح منع الاتصال بدرايف (CORS). لازم مفتاح درايف (key) في config.json";
+  if(/nologin/.test(m)) return "لازم تسجل دخول بحساب جوجل الأول";
+  if(/expired|invalid_grant/.test(m)) return "تسجيل الدخول انتهى — سجّل دخول تاني";
   if(/drive 40[13]/.test(m)) return "درايف رفض الصلاحية ("+m+")";
   if(/drive 404/.test(m)) return "الملف مش متاح للحساب اللي داخل بيه ("+m+")";
   return m||"خطأ غير معروف";
