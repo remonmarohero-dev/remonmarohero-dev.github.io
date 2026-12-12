@@ -51,6 +51,18 @@ th{font-weight:800;color:#334155;font-size:.78rem}
     </div>
   </div>
 
+  <div class="card hide" id="codeCard">
+    <h2>كود البرنامج كامل (زي Apps Script)</h2>
+    <p class="muted">ده ملف التطبيق كله (HTML + CSS + JS). عدّل واحفظ، والأجهزة هتنزّل النسخة الجديدة أول ما تفتح على النت وتفضل شغالة بيها أوفلاين. قبل كل حفظ بياخد نسخة احتياطية تلقائي، ولو نسخة كسرت الشاشة الجهاز بيرجع للنسخة اللي قبلها لوحده.</p>
+    <p class="muted"><b>مش بيتغير بالكود:</b> أيقونة التطبيق واسمه وصلاحياته، غلاف الأندرويد (APK)، وملف ويندوز — دول محتاجين نسخة موقعة جديدة.</p>
+    <div class="row"><button class="btn ghost" id="codeLoad">تحميل النسخة الحالية</button><button class="btn ghost" id="codeCheck">فحص</button><button class="btn" id="codeSave">حفظ ونشر</button><span class="muted" id="codeInfo"></span></div>
+    <textarea id="codeBox" dir="ltr" spellcheck="false" placeholder="اضغط «تحميل النسخة الحالية» الأول" style="height:20rem;margin-top:.6rem"></textarea>
+    <div class="msg" id="codeMsg"></div>
+    <h2 style="margin-top:.9rem">النسخ السابقة</h2>
+    <div class="row"><button class="btn ghost" id="codeHist">تحديث القائمة</button><span class="muted" id="histMsg"></span></div>
+    <div style="overflow:auto"><table id="histTable"><thead><tr><th>النسخة</th><th>الحجم</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+
   <div class="card hide" id="mainCard">
     <h2>كود التحديث (بيوصل لكل الأجهزة)</h2>
     <p class="muted">الكود بيتحفظ في ملف الإعدادات اللي التطبيق بيقراه مع كل فتح. لو الكود فيه خطأ، التطبيق بيلغيه لوحده ويرجع للأصلي.</p>
@@ -162,6 +174,7 @@ function renderAuth(){
   $("#signout").classList.toggle("hide",!t);
   const owner=t&&EMAIL===OWNER;
   $("#mainCard").classList.toggle("hide",!owner);
+  $("#codeCard").classList.toggle("hide",!owner);
   $("#usersCard").classList.toggle("hide",!owner);
   $("#who").textContent=EMAIL||"";
   if(t&&EMAIL&&EMAIL!==OWNER) msg($("#authMsg"),"الحساب ده مش صاحب البرنامج — الصفحة دي لصاحب البرنامج بس.","err");
@@ -209,6 +222,78 @@ $("#createFile").onclick=async()=>{
   try{const id=await createSettings();msg($("#patchMsg"),"اتعمل ملف الإعدادات. ابعت الرقم ده للمبرمج عشان يتحط في config.json: "+id,true);renderPatch()}
   catch(e){msg($("#patchMsg"),"فشل إنشاء الملف: "+e.message,false)}
 };
+function codeValid(txt){
+  if(!txt||txt.length<5000) return "الكود قصير أوي أو فاضي";
+  if(txt.indexOf("</html>")<0) return "مفيش </html> — الملف مش كامل";
+  if(txt.indexOf("data-act")<0) return "مفيش أزرار التطبيق (data-act)";
+  if(txt.indexOf("function render")<0) return "مفيش دالة render";
+  if(txt.indexOf("<script")<0) return "مفيش جافاسكريبت";
+  return "";
+}
+async function driveText(id){
+  const r=await fetch("https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download&confirm=t&h="+Date.now(),{cache:"no-store"});
+  if(!r.ok) throw new Error("drive "+r.status);
+  return await r.text();
+}
+async function currentBundleId(){
+  const s=await loadSettings()||{};
+  if(s.bundle&&s.bundle.id) return s.bundle.id;
+  const v=await (await fetch("version.json?h="+Date.now(),{cache:"no-store"})).json().catch(()=>({}));
+  const m=String(v&&v.html||"").match(/[?&]id=([A-Za-z0-9_-]{20,})/);
+  return m?m[1]:"";
+}
+$("#codeLoad").onclick=async()=>{
+  msg($("#codeMsg"),"بيحمّل…","");
+  try{const id=await currentBundleId(); if(!id){msg($("#codeMsg"),"مش لاقي نسخة حالية",false);return}
+    const txt=await driveText(id); $("#codeBox").value=txt; $("#codeInfo").textContent=id;
+    msg($("#codeMsg"),"اتحمّلت ("+txt.length+" حرف)","ok")}
+  catch(e){msg($("#codeMsg"),"فشل التحميل: "+e.message,false)}
+};
+$("#codeCheck").onclick=()=>{const err=codeValid($("#codeBox").value);msg($("#codeMsg"),err||"الفحص تمام ✓",err?false:true)};
+$("#codeSave").onclick=async()=>{
+  const txt=$("#codeBox").value;
+  const err=codeValid(txt);
+  if(err){msg($("#codeMsg"),"مش هينفع تحفظ: "+err,false);return}
+  if(!SETTINGS_ID){msg($("#codeMsg"),"اعمل ملف الإعدادات الأول",false);return}
+  try{
+    const at=await access();
+    const name="daftar-bundle-"+Date.now()+".html", b="daftarb"+Date.now();
+    const meta={name:name,mimeType:"text/html"};
+    const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
+      body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: text/html\r\n\r\n"+txt+"\r\n--"+b+"--"});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.id) throw new Error("upload "+r.status);
+    await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+    const cur2=await loadSettings()||{};
+    if(cur2.bundle&&cur2.bundle.id)cur2.backup=cur2.bundle;
+    cur2.bundle={id:j.id,ver:Date.now()}; cur2.at=cur2.bundle.ver;
+    await putSettings(cur2); SETTINGS=cur2;
+    msg($("#codeMsg"),"اتحفظ واتنشر ✓ — الأجهزة هتنزّله مع أول فتح.","ok");
+    $("#codeInfo").textContent=j.id; $("#codeHist").click();
+  }catch(e){msg($("#codeMsg"),"فشل الحفظ: "+e.message,false)}
+};
+$("#codeHist").onclick=async()=>{
+  msg($("#histMsg"),"بيحمّل…","");
+  try{
+    const at=await access();
+    const r=await fetch("https://www.googleapis.com/drive/v3/files?pageSize=20&orderBy=createdTime desc&fields=files(id,name,size,createdTime)&q="+encodeURIComponent("name contains 'daftar-bundle-' and trashed=false"),{headers:{Authorization:"Bearer "+at}});
+    const j=await r.json().catch(()=>({}));
+    const rows=(j.files||[]).map(f=>`<tr><td style="direction:ltr;text-align:left">${f.name}</td><td>${Math.round((+f.size||0)/1024)} ك.ب</td><td><button class="btn ghost" data-back="${f.id}">رجوع للنسخة دي</button></td></tr>`).join("");
+    $("#histTable tbody").innerHTML=rows||"<tr><td colspan=3 class='muted'>مفيش نسخ محفوظة</td></tr>";
+    msg($("#histMsg"),(j.files||[]).length+" نسخة","");
+  }catch(e){msg($("#histMsg"),"فشل: "+e.message,false)}
+};
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-back]"); if(!b)return;
+  if(!SETTINGS_ID){msg($("#codeMsg"),"اعمل ملف الإعدادات الأول",false);return}
+  try{
+    const cur=await loadSettings()||{};
+    if(cur.bundle&&cur.bundle.id)cur.backup=cur.bundle;
+    cur.bundle={id:b.dataset.back,ver:Date.now()}; cur.at=cur.bundle.ver;
+    await putSettings(cur); SETTINGS=cur;
+    msg($("#codeMsg"),"اتعمل رجوع للنسخة دي ✓ — الأجهزة هترجع مع أول فتح.","ok");
+  }catch(e){msg($("#codeMsg"),"فشل الرجوع: "+e.message,false)}
+});
+
 $("#loadUsers").onclick=async()=>{
   const tb=$("#usersTable tbody"); tb.innerHTML=""; msg($("#usersMsg"),"بيحمّل…","");
   try{
