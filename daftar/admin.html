@@ -201,7 +201,7 @@ $("#publish").onclick=async()=>{
   }catch(e){msg($("#patchMsg"),"فشل النشر: "+e.message,false)}
 };
 $("#clearPatch").onclick=async()=>{
-  try{if(!SETTINGS_ID)return;const cur=await loadSettings()||{};delete cur.patch;cur.at=Date.now();await putSettings(cur);SETTINGS=cur;renderPatch();msg($("#patchMsg"),"اتمسح ✓","ok")}
+  try{if(!SETTINGS_ID)return;const cur=await loadSettings()||{};cur.patch={code:"",at:Date.now()};cur.at=cur.patch.at;await putSettings(cur);SETTINGS=cur;renderPatch();msg($("#patchMsg"),"اتمسح ✓ — الأجهزة هتشيله مع أول فتح.","ok")}
   catch(e){msg($("#patchMsg"),"فشل المسح: "+e.message,false)}
 };
 $("#reloadPatch").onclick=async()=>{try{await loadSettings();renderPatch();msg($("#patchMsg"),"اتحدّث من الملف","ok")}catch(e){msg($("#patchMsg"),e.message,false)}};
