@@ -190,10 +190,11 @@ function renderPatch(){
   if(SETTINGS_ID){$("#fileInfo").textContent="ملف الإعدادات: "+SETTINGS_ID;$("#fileInfo").classList.remove("hide")}
 }
 async function boot(){
+  try{await loadCfg();}catch(e){}
   try{await who();}catch(e){}
   renderAuth();
   if(EMAIL===OWNER){
-    try{await loadCfg();await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات: "+e.message,false)}
+    try{await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
   }
 }
 $("#signin").onclick=async()=>{
