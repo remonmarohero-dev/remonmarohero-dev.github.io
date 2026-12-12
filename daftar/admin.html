@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة تحكم دفتر</title>
+<style>
+:root{--p:#1e3a8a;--a:#2563eb;--bg:#f1f5f9;--card:#fff;--t:#1e293b;--muted:#64748b;--bd:#cbd5e1}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--p);color:#fff;padding:.9rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+header h1{font-size:1.05rem;margin:0}
+main{max-width:44rem;margin:0 auto;padding:.9rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:.9rem;padding:.9rem;margin-bottom:.8rem}
+.card h2{font-size:.95rem;margin:0 0 .5rem}
+.muted{color:var(--muted);font-size:.82rem;line-height:1.7}
+.btn{background:var(--a);color:#fff;border:0;border-radius:.6rem;padding:.6rem .9rem;font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--p);border:1px solid var(--bd)}
+.btn.red{background:#dc2626}
+textarea,input[type=text]{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.5;padding:.6rem;border:1px solid var(--bd);border-radius:.6rem;background:#0f172a;color:#e2e8f0;resize:vertical}
+textarea{height:14rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.6rem}
+.pill{font-size:.75rem;padding:.15rem .5rem;border-radius:1rem;background:#e2e8f0;color:#334155}
+.pill.ok{background:#dcfce7;color:#166534}.pill.no{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th,td{padding:.45rem .3rem;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:middle}
+th{font-weight:800;color:#334155;font-size:.78rem}
+.chk{display:inline-flex;align-items:center;gap:.25rem;margin:.15rem .35rem .15rem 0;font-size:.78rem}
+.msg{margin-top:.5rem;font-size:.85rem;min-height:1.2rem}
+.msg.ok{color:#166534}.msg.err{color:#b91c1c}
+.code{font-family:ui-monospace,monospace;font-size:.85rem;background:#e2e8f0;padding:.15rem .4rem;border-radius:.35rem;direction:ltr;display:inline-block}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>لوحة تحكم دفتر</h1><span id="who" class="muted" style="color:#c7d2fe"></span></header>
+<main>
+  <div class="card" id="authCard">
+    <h2>الدخول</h2>
+    <p class="muted" id="authMsg">بتدخل بحساب جوجل بتاع صاحب البرنامج. كل أمر هنا بيتأكد منه السيرفر.</p>
+    <div class="row">
+      <button class="btn" id="signin">تسجيل الدخول بجوجل</button>
+      <button class="btn ghost hide" id="signout">خروج</button>
+      <span id="authState" class="pill">مش داخل</span>
+    </div>
+    <div id="devBox" class="hide" style="margin-top:.7rem">
+      <p class="muted">افتح <span class="code" id="devUrl">google.com/device</span> واكتب الكود:</p>
+      <p style="font-size:1.4rem;font-weight:800;letter-spacing:.12em;direction:ltr" id="devCode">—</p>
+      <p class="muted" id="devWait">مستني الموافقة…</p>
+    </div>
+  </div>
+
+  <div class="card hide" id="mainCard">
+    <h2>كود التحديث (بيوصل لكل الأجهزة)</h2>
+    <p class="muted">الكود بيتحفظ في ملف الإعدادات اللي التطبيق بيقراه مع كل فتح. لو الكود فيه خطأ، التطبيق بيلغيه لوحده ويرجع للأصلي.</p>
+    <textarea id="patch" dir="ltr" spellcheck="false" placeholder="// الصق الكود هنا"></textarea>
+    <p class="muted" id="patchAt"></p>
+    <div class="row">
+      <button class="btn" id="publish">حفظ ونشر للكل</button>
+      <button class="btn ghost" id="clearPatch">مسح الكود</button>
+      <button class="btn ghost" id="reloadPatch">تحديث من الملف</button>
+    </div>
+    <div class="msg" id="patchMsg"></div>
+    <div class="row hide" id="createRow">
+      <button class="btn" id="createFile">إنشاء ملف الإعدادات</button>
+      <span class="muted">محتاج مرة واحدة بس، وبعدها هبعتلك رقم الملف.</span>
+    </div>
+    <p class="muted hide" id="fileInfo"></p>
+  </div>
+
+  <div class="card hide" id="usersCard">
+    <h2>المستخدمون والشاشات</h2>
+    <div class="row"><button class="btn ghost" id="loadUsers">تحديث القائمة</button><span class="muted" id="usersMsg"></span></div>
+    <div style="overflow:auto;margin-top:.6rem"><table id="usersTable"><thead><tr><th>الإيميل</th><th>الحالة</th><th>الشاشات المسموحة</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+</main>
+<script>
+"use strict";
+const CID="845109101568-3l8sbllahh1tb47nj8ka5jhb2avtg5pq", SEC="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", SCOPE="https://www.googleapis.com/auth/drive.file";
+const OWNER="remon.marohero@gmail.com";
+const SYT="daftar_sync_tok_v1", CFGK="daftar_cfg_v1";
+const SCREENS=[["ledger","دفتر الحسابات"],["cash1","عداد الخزينة"],["bank","عداد الإيداع البنكي"],["calc","الآلة الحاسبة"],["sheet","جدول الحساب"],["car","مصاريف السيارة"]];
+const $=s=>document.querySelector(s);
+let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
+const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
+
+function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.rt)return t}catch(e){}return null}
+function saveTok(t){try{if(t)localStorage.setItem(SYT,JSON.stringify(t));else localStorage.removeItem(SYT)}catch(e){}}
+async function access(){
+  if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
+  const t=loadTok(); if(!t) throw new Error("nologin");
+  const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({client_id:CID,client_secret:SEC,refresh_token:t.rt,grant_type:"refresh_token"})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||"auth");
+  TOK={at:j.access_token,rt:t.rt,exp:Date.now()+(j.expires_in||3600)*1000}; saveTok(TOK); return TOK.at;
+}
+async function who(force){
+  if(EMAIL&&!force)return EMAIL;
+  const at=await access();
+  const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",{headers:{Authorization:"Bearer "+at}});
+  const j=await r.json().catch(()=>({})); EMAIL=((j.user&&j.user.emailAddress)||"").toLowerCase(); return EMAIL;
+}
+async function deviceFlow(){
+  const r=await fetch("https://oauth2.googleapis.com/device/code",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({client_id:CID,scope:SCOPE})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.device_code) throw new Error(d.error||"device");
+  $("#devBox").classList.remove("hide"); $("#devUrl").textContent=d.verification_url||"google.com/device"; $("#devCode").textContent=d.user_code;
+  const every=Math.max(5,(d.interval||5))*1000, until=Date.now()+Math.min(d.expires_in||1800,900)*1000;
+  while(Date.now()<until){
+    await new Promise(x=>setTimeout(x,every));
+    const t=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({client_id:CID,client_secret:SEC,device_code:d.device_code,grant_type:"urn:ietf:params:oauth:grant-type:device_code"})});
+    const j=await t.json().catch(()=>({}));
+    if(t.ok&&j.access_token){TOK={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000};saveTok(TOK);return true}
+    if(j.error==="authorization_pending")continue;
+    if(j.error==="slow_down"){await new Promise(x=>setTimeout(x,3000));continue}
+    throw new Error(j.error||"token");
+  }
+  throw new Error("timeout");
+}
+async function loadCfg(){
+  const r=await fetch("config.json?h="+Math.floor(Date.now()/3600000),{cache:"no-store"});
+  CFG=await r.json().catch(()=>({})); SETTINGS_ID=(CFG&&CFG.src)||"";
+  return CFG;
+}
+async function loadSettings(){
+  if(!SETTINGS_ID){SETTINGS=null;return null}
+  const r=await fetch("https://drive.usercontent.google.com/download?id="+encodeURIComponent(SETTINGS_ID)+"&export=download&confirm=t&h="+Date.now(),{cache:"no-store"});
+  SETTINGS=await r.json().catch(()=>({})); return SETTINGS;
+}
+async function putSettings(obj){
+  const at=await access();
+  const body=JSON.stringify(obj);
+  const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(SETTINGS_ID)+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body});
+  if(!r.ok) throw new Error("drive "+r.status);
+  return true;
+}
+async function createSettings(){
+  const at=await access(); const b="daftarb"+Date.now();
+  const meta={name:"daftar-settings.json",mimeType:"application/json"};
+  const init={at:Date.now()};
+  const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
+    body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(init)+"\r\n--"+b+"--"});
+  const j=await r.json().catch(()=>({})); if(!r.ok||!j.id) throw new Error("create "+r.status);
+  SETTINGS_ID=j.id;
+  await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+  SETTINGS=init; return j.id;
+}
+async function regPost(a,extra){
+  const at=await access();
+  const r=await fetch(CFG.rg,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({a:a,tok:at,v:""},extra||{}))});
+  return await r.json();
+}
+function renderAuth(){
+  const t=loadTok();
+  $("#authState").textContent=t?("داخل: "+(EMAIL||"…")):"مش داخل";
+  $("#authState").className="pill "+(t&&EMAIL===OWNER?"ok":t?"no":"");
+  $("#signin").classList.toggle("hide",!!t);
+  $("#signout").classList.toggle("hide",!t);
+  const owner=t&&EMAIL===OWNER;
+  $("#mainCard").classList.toggle("hide",!owner);
+  $("#usersCard").classList.toggle("hide",!owner);
+  $("#who").textContent=EMAIL||"";
+  if(t&&EMAIL&&EMAIL!==OWNER) msg($("#authMsg"),"الحساب ده مش صاحب البرنامج — الصفحة دي لصاحب البرنامج بس.","err");
+  else if(owner) msg($("#authMsg"),"","");
+}
+function renderPatch(){
+  const p=(SETTINGS&&SETTINGS.patch)||null;
+  $("#patch").value=(p&&p.code)||"";
+  $("#patchAt").textContent=p&&p.at?("آخر نشر: "+new Date(p.at).toLocaleString("ar-EG")):"مفيش كود منشور حالياً.";
+  $("#createRow").classList.toggle("hide",!!SETTINGS_ID);
+  $("#fileInfo").classList.toggle("hide",!SETTINGS_ID);
+  if(SETTINGS_ID){$("#fileInfo").textContent="ملف الإعدادات: "+SETTINGS_ID;$("#fileInfo").classList.remove("hide")}
+}
+async function boot(){
+  try{await who();}catch(e){}
+  renderAuth();
+  if(EMAIL===OWNER){
+    try{await loadCfg();await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات: "+e.message,false)}
+  }
+}
+$("#signin").onclick=async()=>{
+  msg($("#authMsg"),"","");
+  try{await deviceFlow();await who(true);renderAuth();await boot();}catch(e){msg($("#authMsg"),"فشل الدخول: "+e.message,false);$("#devBox").classList.add("hide")}
+};
+$("#signout").onclick=()=>{TOK=null;EMAIL="";saveTok(null);$("#devBox").classList.add("hide");renderAuth()};
+$("#publish").onclick=async()=>{
+  const code=$("#patch").value.trim();
+  if(!code){msg($("#patchMsg"),"الصق الكود الأول",false);return}
+  if(code.length>20000){msg($("#patchMsg"),"الكود أطول من 20000 حرف",false);return}
+  try{new Function("S","render","toast","patchDrop",code)}catch(e){msg($("#patchMsg"),"الكود فيه خطأ: "+e.message,false);return}
+  try{
+    if(!SETTINGS_ID){msg($("#patchMsg"),"اعمل ملف الإعدادات الأول",false);return}
+    const cur=await loadSettings()||{};
+    cur.patch={code:code,at:Date.now()};cur.at=cur.patch.at;
+    await putSettings(cur); SETTINGS=cur; renderPatch();
+    msg($("#patchMsg"),"اتنشر ✓ — الأجهزة هتاخده مع أول فتح.","ok");
+  }catch(e){msg($("#patchMsg"),"فشل النشر: "+e.message,false)}
+};
+$("#clearPatch").onclick=async()=>{
+  try{if(!SETTINGS_ID)return;const cur=await loadSettings()||{};delete cur.patch;cur.at=Date.now();await putSettings(cur);SETTINGS=cur;renderPatch();msg($("#patchMsg"),"اتمسح ✓","ok")}
+  catch(e){msg($("#patchMsg"),"فشل المسح: "+e.message,false)}
+};
+$("#reloadPatch").onclick=async()=>{try{await loadSettings();renderPatch();msg($("#patchMsg"),"اتحدّث من الملف","ok")}catch(e){msg($("#patchMsg"),e.message,false)}};
+$("#createFile").onclick=async()=>{
+  try{const id=await createSettings();msg($("#patchMsg"),"اتعمل ملف الإعدادات. ابعت الرقم ده للمبرمج عشان يتحط في config.json: "+id,true);renderPatch()}
+  catch(e){msg($("#patchMsg"),"فشل إنشاء الملف: "+e.message,false)}
+};
+$("#loadUsers").onclick=async()=>{
+  const tb=$("#usersTable tbody"); tb.innerHTML=""; msg($("#usersMsg"),"بيحمّل…","");
+  try{
+    const j=await regPost("list");
+    if(!j||!j.ok){msg($("#usersMsg"),"السيرفر رفض: "+(j&&j.err||"خطأ"),false);return}
+    const us=(j.users||[]).slice().sort((a,b)=>String(a.email).localeCompare(String(b.email)));
+    tb.innerHTML=us.map(u=>{
+      const hide=(u.perms&&u.perms.hide)||[], st=u.status||"approved";
+      return `<tr data-em="${encodeURIComponent(u.email)}">
+        <td style="direction:ltr;text-align:left">${u.email}</td>
+        <td><span class="pill ${st==="blocked"?"no":"ok"}">${st==="blocked"?"موقوف":"مفعّل"}</span></td>
+        <td>${SCREENS.map(s=>`<label class="chk"><input type="checkbox" data-sc="${s[0]}" ${hide.includes(s[0])?"":"checked"}> ${s[1]}</label>`).join("")}</td>
+        <td><button class="btn ghost" data-act="save">حفظ</button> <button class="btn ${st==="blocked"?"ghost":"red"}" data-act="toggle">${st==="blocked"?"تفعيل":"إيقاف"}</button></td>
+      </tr>`}).join("");
+    msg($("#usersMsg"),us.length+" مستخدم","");
+  }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
+};
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-act]"); if(!b)return;
+  const tr=b.closest("tr"); if(!tr)return;
+  const em=decodeURIComponent(tr.dataset.em);
+  const hide=[...tr.querySelectorAll("input[data-sc]")].filter(c=>!c.checked).map(c=>c.dataset.sc);
+  const cur=(tr.querySelector(".pill").textContent==="موقوف")?"blocked":"approved";
+  b.disabled=true;
+  try{
+    const j=await regPost("set",{email:em,perms:{hide:hide,hideBox:[]},status:b.dataset.act==="toggle"?(cur==="blocked"?"approved":"blocked"):cur});
+    if(j&&j.ok){msg($("#usersMsg"),"اتحفظ ✓","ok");await $("#loadUsers").onclick()}
+    else msg($("#usersMsg"),"السيرفر رفض: "+(j&&j.err||"خطأ"),false);
+  }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
+  b.disabled=false;
+});
+boot();
+</script>
+</body>
+</html>
