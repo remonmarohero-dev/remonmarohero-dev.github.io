@@ -68,20 +68,16 @@ th{font-size:.72rem;color:var(--muted)}
     <div class="msg" id="themeMsg"></div>
   </div>
   <div class="card">
-    <h2>المستخدمين والصلاحيات</h2>
-    <p class="muted">ملف الصلاحيات في درايف هو اللي بيحدد مين يفتح التطبيق. بيتقرأ من كل الأجهزة، والإيميلات متخزّنة مشفّرة (hash) مش نص صريح.</p>
+    <h2>الحماية بالرقم السري</h2>
+    <p class="muted">لما الحماية تشتغل، التطبيق بيفتح على شاشة رقم سري قبل أي شاشة. الرقم بيتحفظ مشفّر في ملف الحماية في درايف وبيوصل لكل الأجهزة مع أول فتح على النت.</p>
+    <label style="display:block;margin:.5rem 0;font-size:.85rem;font-weight:800"><input type="checkbox" id="pinOn"> الحماية شغالة</label>
     <div class="row">
-      <button class="btn" id="accInit">تجهيز / تحديث ملف الصلاحيات</button>
-      <button class="btn ghost sm" id="accReload">تحديث من درايف</button>
+      <input id="pinVal" type="password" inputmode="numeric" autocomplete="off" placeholder="الرقم السري" style="flex:1;padding:.6rem;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;direction:ltr;text-align:center;letter-spacing:.3rem">
+      <button class="btn" id="pinSave">حفظ الرقم</button>
     </div>
-    <label style="display:block;margin-top:.6rem;font-size:.8rem;font-weight:800"><input type="checkbox" id="accOn"> الفلترة شغالة (لو مقفولة، كل الناس بتدخل)</label>
-    <div class="msg" id="accMsg"></div>
-    <div class="row" style="margin-top:.6rem">
-      <input id="accMail" type="email" placeholder="ايميل المستخدم" style="flex:1;padding:.6rem;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;direction:ltr">
-      <button class="btn" id="accAdd">إضافة</button>
-    </div>
-    <table><thead><tr><th>المستخدم</th><th>الحالة</th><th></th></tr></thead><tbody id="accBody"></tbody></table>
-    <p class="muted" style="font-size:.74rem">إيميلك (صاحب البرنامج) مسموح دايمًا. الملف اسمه <b dir="ltr">act5-access.json</b> ومتشارك «أي حد عنده اللينك: قراءة» عشان الأجهزة تقراه.</p>
+    <div class="msg" id="pinMsg"></div>
+    <div class="row"><button class="btn ghost sm" id="accInit">تجهيز / تحديث ملف الحماية</button></div>
+    <p class="muted" style="font-size:.74rem">الملف اسمه <b dir="ltr">act5-access.json</b> ومتشارك «أي حد عنده اللينك: قراءة». الرقم مش بيتخزن نص — بيتخزن مشفّر.</p>
   </div>
   <div class="card">
     <h2>كود البرنامج كامل</h2>
@@ -304,7 +300,7 @@ $("#themeReset").onclick=()=>saveTheme(null);
 
 /* ===== المستخدمين والصلاحيات (ملف درايف) ===== */
 const ACCNAME="act5-access.json";
-let ACCID=null,ACCF={on:false,owner:null,users:[]};
+let ACCID=null,ACCF={on:false,pin:null,owner:null,users:[]};
 function sha256hex(str){
   function rr(v,n){return (v>>>n)|(v<<(32-n))}
   var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -334,6 +330,7 @@ function sha256hex(str){
   return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
 }
 const accHash=em=>sha256hex(String(em||"").trim().toLowerCase());
+function pinHash(pin,salt){var h=sha256hex(String(salt||"")+":"+String(pin||""));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||""));return h}
 function maskMail(em){const p=String(em||"").split("@");return (p[0]||"").slice(0,1)+"***@"+(p[1]||"")}
 async function accFindId(){
   const at=await access();
@@ -345,7 +342,7 @@ async function accFindId(){
 async function accCreate(){
   const at=await access();
   const b="accb"+Date.now();
-  const doc={on:false,owner:{h:accHash(EMAIL),d:maskMail(EMAIL)},users:[],at:Date.now()};
+  const doc={on:false,pin:null,owner:{h:accHash(EMAIL),d:maskMail(EMAIL)},users:[],at:Date.now()};
   const body="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:ACCNAME,mimeType:"application/json"})+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(doc)+"\r\n--"+b+"--";
   const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},body});
   if(!r.ok) throw new Error("drive "+r.status);
@@ -373,7 +370,7 @@ async function accWrite(){
 async function accEnsure(){
   if(!ACCID)ACCID=await accFindId();
   if(!ACCID){ACCID=await accCreate();await accShare(ACCID)}
-  else{try{const d=await accRead(ACCID);if(d&&Array.isArray(d.users))ACCF={on:!!d.on,owner:d.owner||{h:accHash(EMAIL),d:maskMail(EMAIL)},users:d.users}}catch(e){}}
+  else{try{const d=await accRead(ACCID);if(d&&typeof d==="object")ACCF={on:!!d.on,pin:d.pin||null,owner:d.owner||{h:accHash(EMAIL),d:maskMail(EMAIL)},users:d.users||[]}}catch(e){}}
   if(!ACCF.owner||!ACCF.owner.h)ACCF.owner={h:accHash(EMAIL),d:maskMail(EMAIL)};
   const st=await loadSettings()||{};
   if(!st.access||st.access.id!==ACCID){st.access={id:ACCID};st.at=Date.now();await putSettings(st);SETTINGS=st}
@@ -381,14 +378,9 @@ async function accEnsure(){
   return ACCID;
 }
 function renderAcc(){
-  const tb=$("#accBody");if(!tb)return;
-  const on=$("#accOn");if(on)on.checked=!!ACCF.on;
-  const rows=(ACCF.users||[]).map((u,i)=>`<tr>
-    <td dir="ltr" style="text-align:left">${esc(u.d||(u.h||"").slice(0,10)+"…")}</td>
-    <td>${u.st==="blocked"?'<b style="color:#b91c1c">موقوف</b>':'<b style="color:#15803d">مفعّل</b>'}</td>
-    <td style="white-space:nowrap"><button class="btn ghost sm" data-acc="toggle" data-i="${i}">${u.st==="blocked"?"رجّعه":"إيقاف"}</button> <button class="btn ghost sm" data-acc="del" data-i="${i}">حذف</button></td>
-  </tr>`).join("");
-  tb.innerHTML=rows||'<tr><td colspan="3" class="muted">مفيش مستخدمين لسه.</td></tr>';
+  const on=$("#pinOn");if(on)on.checked=!!ACCF.on;
+  const box=$("#pinMsg");
+  if(box&&!box.textContent) box.textContent=ACCF.pin&&ACCF.pin.h?(ACCF.on?"الحماية شغالة — التطبيق بيطلب رقم سري":"في رقم محفوظ بس الحماية مقفولة"):"مفيش رقم سري متحفظ لسه";
 }
 
 async function boot(){
@@ -416,31 +408,26 @@ $("#accReload").onclick=async()=>{
   try{await accEnsure();msg($("#accMsg"),"اتحدّث من درايف ✓",true)}
   catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
 };
-$("#accAdd").onclick=async()=>{
-  const el=$("#accMail"),em=String((el&&el.value)||"").trim().toLowerCase();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg($("#accMsg"),"اكتب ايميل صح",false);return}
-  const h=accHash(em);
-  if(ACCF.users.some(u=>u.h===h)){msg($("#accMsg"),"الايميل ده مضاف بالفعل",false);return}
+$("#pinSave").onclick=async()=>{
+  const el=$("#pinVal"),v=String((el&&el.value)||"").trim();
+  if(!/^[0-9]{4,12}$/.test(v)){msg($("#pinMsg"),"الرقم لازم من 4 لـ 12 رقم (أرقام بس)",false);return}
   try{
     if(!ACCID)await accEnsure();
-    ACCF.users.push({h:h,d:maskMail(em),st:"approved",at:Date.now()});
-    await accWrite();el.value="";renderAcc();msg($("#accMsg"),"اتضاف ✓",true);
-  }catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
+    const salt=String(Date.now())+String(Math.floor(Math.random()*1e6));
+    ACCF.pin={s:salt,h:pinHash(v,salt)};
+    await accWrite();if(el)el.value="";renderAcc();
+    msg($("#pinMsg"),"اتحفظ الرقم ✓ — الأجهزة هتطلبه مع أول فتح على النت",true);
+  }catch(e){msg($("#pinMsg"),"فشل: "+(e&&e.message||e),false)}
 };
-$("#accOn").onchange=async()=>{
-  try{if(!ACCID)await accEnsure();ACCF.on=$("#accOn").checked;await accWrite();msg($("#accMsg"),ACCF.on?"الفلترة شغالة ✓":"الفلترة متوقفة ✓",true)}
-  catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
-};
-$("#accBody").addEventListener("click",async ev=>{
-  const b=ev.target.closest("[data-acc]");if(!b)return;
-  const i=+b.dataset.i,k=b.dataset.acc;
+$("#pinOn").onchange=async()=>{
+  const el=$("#pinOn");
   try{
-    if(!ACCF.users[i])return;
-    if(k==="del")ACCF.users.splice(i,1);
-    if(k==="toggle")ACCF.users[i].st=ACCF.users[i].st==="blocked"?"approved":"blocked";
-    await accWrite();renderAcc();msg($("#accMsg"),"اتحفظ ✓",true);
-  }catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
-});
+    if(el.checked&&(!ACCF.pin||!ACCF.pin.h)){el.checked=false;msg($("#pinMsg"),"حدّد رقم سري الأول وبعدين شغّل الحماية",false);return}
+    if(!ACCID)await accEnsure();
+    ACCF.on=el.checked;await accWrite();
+    msg($("#pinMsg"),ACCF.on?"الحماية شغالة ✓ — التطبيق هيفتح على شاشة الرقم السري":"الحماية مقفولة ✓",true);
+  }catch(e){el.checked=!el.checked;msg($("#pinMsg"),"فشل: "+(e&&e.message||e),false)}
+};
 boot();
 </script>
 </body>
