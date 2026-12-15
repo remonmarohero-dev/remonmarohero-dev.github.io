@@ -89,7 +89,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 </main>
 <script>
 "use strict";
-const CID="845109101568-3l8sbllahh1tb47nj8ka5jhb2avtg5pq", SEC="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", SCOPE="https://www.googleapis.com/auth/drive";
+const CID="845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com", SCOPE="https://www.googleapis.com/auth/drive";
 const OWNER="remon.marohero@gmail.com";
 const SYT="daftar_sync_tok_v1", CFGK="daftar_cfg_v1";
 const SCREENS=[["ledger","دفتر الحسابات"],["cash1","عداد الخزينة"],["bank","عداد الإيداع البنكي"],["calc","الآلة الحاسبة"],["sheet","جدول الحساب"],["car","مصاريف السيارة"]];
@@ -97,16 +97,11 @@ const $=s=>document.querySelector(s);
 let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
 const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
 
-function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.rt)return t}catch(e){}return null}
+function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.at&&t.exp>Date.now())return t}catch(e){}return null}
 function saveTok(t){try{if(t)localStorage.setItem(SYT,JSON.stringify(t));else localStorage.removeItem(SYT)}catch(e){}}
 async function access(){
   if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
-  const t=loadTok(); if(!t) throw new Error("nologin");
-  const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
-    body:new URLSearchParams({client_id:CID,client_secret:SEC,refresh_token:t.rt,grant_type:"refresh_token"})});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(j.error||"auth");
-  TOK={at:j.access_token,rt:t.rt,exp:Date.now()+(j.expires_in||3600)*1000}; saveTok(TOK); return TOK.at;
+  throw new Error("nologin");
 }
 async function who(force){
   if(EMAIL&&!force)return EMAIL;
@@ -114,24 +109,18 @@ async function who(force){
   const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",{headers:{Authorization:"Bearer "+at}});
   const j=await r.json().catch(()=>({})); EMAIL=((j.user&&j.user.emailAddress)||"").toLowerCase(); return EMAIL;
 }
-async function deviceFlow(){
-  const r=await fetch("https://oauth2.googleapis.com/device/code",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
-    body:new URLSearchParams({client_id:CID,scope:SCOPE})});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok||!d.device_code) throw new Error(d.error||"device");
-  $("#devBox").classList.remove("hide"); $("#devUrl").textContent=d.verification_url||"google.com/device"; $("#devCode").textContent=d.user_code;
-  const every=Math.max(5,(d.interval||5))*1000, until=Date.now()+Math.min(d.expires_in||1800,900)*1000;
-  while(Date.now()<until){
-    await new Promise(x=>setTimeout(x,every));
-    const t=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
-      body:new URLSearchParams({client_id:CID,client_secret:SEC,device_code:d.device_code,grant_type:"urn:ietf:params:oauth:grant-type:device_code"})});
-    const j=await t.json().catch(()=>({}));
-    if(t.ok&&j.access_token){TOK={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000};saveTok(TOK);return true}
-    if(j.error==="authorization_pending")continue;
-    if(j.error==="slow_down"){await new Promise(x=>setTimeout(x,3000));continue}
-    throw new Error(j.error||"token");
-  }
-  throw new Error("timeout");
+function loadGis(){return new Promise((res,rej)=>{ if(window.google&&google.accounts&&google.accounts.oauth2)return res(); const sc=document.createElement("script"); sc.src="https://accounts.google.com/gsi/client"; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
+async function gisSignIn(){
+  await loadGis();
+  await new Promise((res,rej)=>{
+    try{
+      const tc=google.accounts.oauth2.initTokenClient({
+        client_id:CID, scope:SCOPE,
+        callback:(r)=>{ if(r&&r.access_token){TOK={at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-60)*1000};saveTok(TOK);res()} else rej(new Error((r&&r.error)||"token")) }
+      });
+      tc.requestAccessToken();
+    }catch(e){rej(e)}
+  });
 }
 async function loadCfg(){
   const r=await fetch("config.json?h="+Math.floor(Date.now()/3600000),{cache:"no-store"});
@@ -199,8 +188,8 @@ async function boot(){
 }
 $("#signin").onclick=async()=>{
   msg($("#authMsg"),"","");
-  try{await deviceFlow();await who(true);renderAuth();await boot();}catch(e){msg($("#authMsg"),"فشل الدخول: "+e.message,false);$("#devBox").classList.add("hide")}
-};
+  try{await gisSignIn();await who(true);renderAuth();await boot();}catch(e){msg($("#authMsg"),"فشل الدخول: "+e.message,false)}
+};;
 $("#signout").onclick=()=>{TOK=null;EMAIL="";saveTok(null);$("#devBox").classList.add("hide");renderAuth()};
 $("#publish").onclick=async()=>{
   const code=$("#patch").value.trim();
@@ -352,3 +341,4 @@ boot();
 </script>
 </body>
 </html>
+
