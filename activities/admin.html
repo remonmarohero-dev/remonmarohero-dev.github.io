@@ -40,6 +40,7 @@ th{font-size:.72rem;color:var(--muted)}
     <div class="row">
       <button class="btn" id="signin">تسجيل الدخول بجوجل</button>
       <button class="btn ghost sm hide" id="signout" style="display:none">خروج</button>
+      <button class="btn ghost sm" id="driveTest">اختبار الاتصال بدرايف</button>
     </div>
     <div id="devBox" style="display:none;margin-top:.6rem">
       <p class="muted">افتح <b id="devUrl">google.com/device</b> واكتب الكود: <b id="devCode" style="font-size:1rem;direction:ltr"></b></p>
@@ -136,6 +137,25 @@ async function gisSignIn(){
     }catch(e){rej(e)}
   });
 }
+async function driveUp(fileName,mime,body){
+  const at=await access();
+  try{
+    const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json; charset=UTF-8"},body:JSON.stringify({name:fileName,mimeType:mime})});
+    if(r.ok){
+      const loc=r.headers.get("Location")||r.headers.get("location");
+      if(loc){
+        const p=await fetch(loc,{method:"PUT",headers:{"Content-Type":mime},body:body});
+        if(p.ok){const j=await p.json().catch(()=>({}));if(j.id)return j.id}
+      }
+    }
+  }catch(e){}
+  const b="act5b"+Date.now();
+  const r2=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
+    body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:fileName,mimeType:mime})+"\r\n--"+b+"\r\nContent-Type: "+mime+"\r\n\r\n"+body+"\r\n--"+b+"--"});
+  const j2=await r2.json().catch(()=>({}));
+  if(!r2.ok||!j2.id)throw new Error("upload "+r2.status);
+  return j2.id;
+}
 function whyErr(e){
   const m=String((e&&e.message)||"");
   if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "المتصفح منع الاتصال بدرايف (CORS). لازم مفتاح درايف (key) في config.json";
@@ -224,17 +244,18 @@ $("#codeSave").onclick=async()=>{
   msg($("#codeMsg"),"بيحفظ وينشر…","");
   try{
     const at=await access();
-    const name="act5-bundle-"+Date.now()+".html", b="act5b"+Date.now();
-    const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
-      body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:name,mimeType:"text/html"})+"\r\n--"+b+"\r\nContent-Type: text/html\r\n\r\n"+txt+"\r\n--"+b+"--"});
-    const j=await r.json().catch(()=>({})); if(!r.ok||!j.id) throw new Error("upload "+r.status);
-    await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+    let nid="";
+    try{ nid=await driveUp("act5-bundle-"+Date.now()+".html","text/html",txt) }
+    catch(e){ throw new Error("رفع الملف: "+e.message) }
+    try{ await fetch("https://www.googleapis.com/drive/v3/files/"+nid+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})}) }
+    catch(e){ throw new Error("المشاركة: "+e.message) }
     const cur2=await loadSettings()||{};
     if(cur2.bundle&&cur2.bundle.id)cur2.backup=cur2.bundle;
-    cur2.bundle={id:j.id,ver:Date.now()}; cur2.at=cur2.bundle.ver;
-    await putSettings(cur2); SETTINGS=cur2;
+    cur2.bundle={id:nid,ver:Date.now()}; cur2.at=cur2.bundle.ver;
+    try{ await putSettings(cur2) }catch(e){ throw new Error("حفظ الإعدادات: "+e.message) }
+    SETTINGS=cur2;
     msg($("#codeMsg"),"اتحفظ واتنشر ✓ — الأجهزة هتنزّله مع أول فتح.","ok");
-    $("#codeInfo").textContent=j.id; $("#codeHist").click();
+    $("#codeInfo").textContent=nid; $("#codeHist").click();
   }catch(e){msg($("#codeMsg"),"فشل الحفظ: "+whyErr(e),false)}
 };
 $("#codeHist").onclick=async()=>{
@@ -271,7 +292,8 @@ async function saveTheme(obj){
     const cur=await loadSettings()||{};
     if(obj) cur.theme=obj; else delete cur.theme;
     cur.at=Date.now();
-    await putSettings(cur); SETTINGS=cur; fillTheme();
+    try{ await putSettings(cur) }catch(e){ throw new Error("حفظ الإعدادات: "+e.message) }
+    SETTINGS=cur; fillTheme();
     msg($("#themeMsg"),obj?"اتحفظ الشكل ✓ — الأجهزة هتاخده مع أول فتح.":"اتشال الشكل المخصص ✓","ok");
   }catch(e){msg($("#themeMsg"),"فشل الحفظ: "+whyErr(e),false)}
 }
@@ -375,6 +397,15 @@ async function boot(){
   renderAuth();
   if(EMAIL===OWNER){try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
+$("#driveTest").onclick=async()=>{
+  const out=[];
+  const at0=loadTok();
+  out.push("تخزين المتصفح: "+(at0?"بيسجّل":"مش بيسجّل"));
+  try{const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(SETTINGS_ID||"")+"?alt=media&key="+encodeURIComponent((CFG&&CFG.key)||""),{cache:"no-store"});out.push("قراءة عامة: "+r.status)}catch(e){out.push("قراءة عامة: فشل ("+e.message+")")}
+  try{const at=await access();const r=await fetch("https://www.googleapis.com/drive/v3/files?pageSize=1&fields=files(id)",{headers:{Authorization:"Bearer "+at}});out.push("قراءة بحسابك: "+r.status)}catch(e){out.push("قراءة بحسابك: "+(String(e.message).indexOf("nologin")>=0?"مش داخل":"فشل ("+e.message+")"))}
+  try{await driveUp("act5-test-"+Date.now()+".txt","text/plain","test ok");out.push("كتابة: نجحت")}catch(e){out.push("كتابة: فشل ("+e.message+")")}
+  msg($("#authMsg"),out.join(" — "),out.join(" ").indexOf("فشل")<0);
+};
 $("#accInit").onclick=async()=>{
   msg($("#accMsg"),"بنجهّز الملف…","");
   try{await accEnsure();await accShare(ACCID);msg($("#accMsg"),"ملف الصلاحيات جاهز ✓ — "+(ACCF.on?"الفلترة شغالة":"الفلترة مقفولة"),true);renderAcc()}
