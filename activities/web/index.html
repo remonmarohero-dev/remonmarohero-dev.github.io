@@ -647,7 +647,15 @@ function applyTheme(t){
 /* ===== الصلاحيات وشاشة الدخول ===== */
 const ACCK='act5_acc_v1';
 let ACC=null;try{ACC=JSON.parse(localStorage.getItem(ACCK)||'null')}catch(e){ACC=null}
-let GATE='loading';
+let GATE='loading', PINERR='';
+function tryUnlock(){
+  const el=$('#pinBox'), v=String((el&&el.value)||'').trim();
+  if(!v){PINERR='اكتب الرقم';render();return}
+  try{
+    if(ACC&&ACC.pin&&ACC.pin.h&&pinHash(v,ACC.pin.s)===ACC.pin.h){PINERR='';pinSetUnlocked(true);GATE='ok';render();window.scrollTo(0,0)}
+    else{PINERR='الرقم غلط';render()}
+  }catch(e){PINERR='حصل خطأ، حاول تاني';render()}
+}
 function accSave(o){ACC=o;try{o?localStorage.setItem(ACCK,JSON.stringify(o)):localStorage.removeItem(ACCK)}catch(e){}}
 function sha256hex(str){
   function rr(v,n){return (v>>>n)|(v<<(32-n))}
@@ -678,13 +686,13 @@ function sha256hex(str){
   return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
 }
 function accHash(em){return sha256hex(String(em||'').trim().toLowerCase())}
-function accActive(){return !!(ACC&&((ACC.users&&ACC.users.length)||(ACC.owner&&ACC.owner.h)))}
+function accActive(){return !!(ACC&&ACC.on)}
 async function accLoad(){
   const id=CFG.access&&CFG.access.id;if(!id)return;
   try{
     const r=await fetch(driveUrl(id),{cache:'no-store'});if(!r.ok)return;
-    const j=await r.json();if(!j||!Array.isArray(j.users))return;
-    accSave({owner:j.owner||null,users:j.users,at:+j.at||0});
+    const j=await r.json();if(!j||typeof j!=="object")return;
+    accSave({on:!!j.on,pin:j.pin||null,owner:j.owner||null,users:j.users||[],at:+j.at||0});
   }catch(e){}
 }
 async function syEmail(){
@@ -696,38 +704,29 @@ async function syEmail(){
   if(em){SY.email=em;sySave()}
   return em;
 }
+function pinHash(pin,salt){var h=sha256hex(String(salt||'')+':'+String(pin||''));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||''));return h}
+function pinUnlocked(){
+  try{const u=localStorage.getItem('act5_unlock_v1');return !!(u&&ACC&&ACC.pin&&ACC.pin.h&&u===ACC.pin.h)}catch(e){return false}
+}
+function pinSetUnlocked(ok){
+  try{ if(ok&&ACC&&ACC.pin&&ACC.pin.h)localStorage.setItem('act5_unlock_v1',ACC.pin.h); else localStorage.removeItem('act5_unlock_v1') }catch(e){}
+}
 async function gateEval(){
   if(!accActive())return 'ok';
-  if(!SY.tok)return 'login';
-  let em='';try{em=await syEmail()}catch(e){}
-  if(!em)return 'login';
-  const h=accHash(em);
-  if(ACC.owner&&ACC.owner.h===h)return 'ok';
-  const u=(ACC.users||[]).filter(x=>x&&x.h===h)[0];
-  if(!u)return 'denied';
-  if(u.st==='blocked')return 'blocked';
-  return 'ok';
+  if(!ACC.pin||!ACC.pin.h)return 'ok';
+  return pinUnlocked()?'ok':'locked';
 }
 function gateView(){
   const box=(inner)=>`<div class="card" style="max-width:26rem;margin:1.4rem auto;text-align:center">${inner}</div>`;
-  if(GATE==='loading')return box(`<h2 style="justify-content:center">الأنشطة</h2><p class="hint">بنتحقق من الصلاحيات…</p>`);
-  if(GATE==='login')return box(`<h2 style="justify-content:center">تسجيل الدخول</h2>
-    <p class="hint">عشان تدخل البرنامج لازم تسجّل دخولك بحساب جوجل. صاحب البرنامج هو اللي بيحدد مين مسموح له بالدخول.</p>
-    <button class="btn" data-act="syin" style="margin-top:.9rem">تسجيل الدخول بجوجل</button>
-    ${SY.dev?`<p class="hint" style="margin-top:.7rem">افتح <b dir="ltr">${esc(SY.dev.url)}</b> واكتب الكود: <b dir="ltr" style="font-size:1rem">${esc(SY.dev.code)}</b></p>`:''}
-    ${SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}
-    <p class="hint" style="margin-top:.9rem;font-size:.75rem">بياناتك المحاسبية بتفضل على جهازك.</p>`);
-  if(GATE==='denied')return box(`<h2 style="justify-content:center">الإيميل ده مش مسموح</h2>
-    <p class="hint">الحساب اللي دخلت بيه مش مضاف في قائمة المسموح لهم. ابعت إيميلك لصاحب البرنامج وهو يضيفه.</p>
-    <div dir="ltr" style="font-weight:900;margin:.7rem 0;word-break:break-all">${esc(SY.email||'')}</div>
-    <button class="btn" data-act="copyem">انسخ الإيميل</button>
-    <button class="btn ghost" data-act="syout" style="margin-top:.5rem">تسجيل بحساب تاني</button>`);
-  if(GATE==='blocked')return box(`<h2 style="justify-content:center">الحساب موقوف</h2>
-    <p class="hint">حسابك متوقف حاليًا. كلّم صاحب البرنامج لو عايز ترجع.</p>
-    <button class="btn ghost" data-act="syout" style="margin-top:.6rem">تسجيل بحساب تاني</button>`);
+  if(GATE==='loading')return box(`<h2 style="justify-content:center">الأنشطة</h2><p class="hint">لحظة…</p>`);
+  if(GATE==='locked')return box(`<h2 style="justify-content:center">ادخل الرقم السري</h2>
+    <p class="hint">البرنامج محمي برقم سري. اكتبه عشان تدخل.</p>
+    <input id="pinBox" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="width:9rem;text-align:center;font-size:1.4rem;letter-spacing:.4rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.7rem auto;display:block">
+    <button class="btn" data-act="unlock" style="width:100%">دخول</button>
+    <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
+    <p class="hint" style="font-size:.75rem">نسيت الرقم؟ كلّم صاحب البرنامج.</p>`);
   return '';
 }
-
 function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}catch(e){return ''}}
 
 function render(){
@@ -769,7 +768,7 @@ document.addEventListener('click',ev=>{
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){window.print()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
-  else if(a==='copyem'){try{navigator.clipboard.writeText(SY.email||'');toast('اتنسخ الإيميل ✓')}catch(e){toast('انسخه يدوي')}}
+  else if(a==='unlock'){tryUnlock()}
   else if(a==='exp'){exportFile()}
   else if(a==='imp'){$('#impFile').click()}
   else if(a==='saveopen'){saveOpening()}
@@ -785,7 +784,7 @@ document.addEventListener('click',ev=>{
   else if(a==='settings'){VIEW={v:'settings',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='syin'){syDevice().then(async()=>{SY.msg='تم الدخول ✓';SY.err='';sySave();await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true)}).catch(e=>{SY.err=String(e&&e.message||e);SY.dev=null;sySave();render()})}
   else if(a==='synow'){sySync(false)}
-  else if(a==='syout'){SY={};sySave();GATE=accActive()?'login':'ok';render();toast('تم الخروج')}
+  else if(a==='syout'){SY={};sySave();render();toast('تم الخروج')}
 });
 document.addEventListener('change',ev=>{
   const t=ev.target;
@@ -797,6 +796,7 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Enter'&&VIEW.v==='new'&&ev.target.id==='newName'){ev.preventDefault();addAct()}
+  if(ev.key==='Enter'&&ev.target&&ev.target.id==='pinBox'){ev.preventDefault();tryUnlock()}
 });
 function addAct(){
   const el=$('#newName');const name=((el&&el.value)||'').trim();
