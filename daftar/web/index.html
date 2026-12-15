@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دفتر</title>
+<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f1f5f9;color:#1e3a8a;display:flex;align-items:center;justify-content:center;height:100vh;font-weight:800;text-align:center;padding:1rem}</style>
+</head>
+<body>
+<div id="m">بيفتح…</div>
+<script>
+(function(){
+ var KEY="AIzaSyCPH9ZLdoppIxy03gRIL3WJqZpyOLLRhJ4", SRC="1tTu4qtX58UJX005eCdotVdIWFT-TVkGT";
+ function durl(id){return "https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media&key="+encodeURIComponent(KEY)}
+ function say(t){document.getElementById("m").textContent=t}
+ async function run(){
+  var bid=null;
+  try{var st=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st&&st.bundle&&st.bundle.id)bid=st.bundle.id}catch(e){}
+  if(!bid){
+   try{var v=await (await fetch("../version.json?h="+Math.floor(Date.now()/3600000),{cache:"no-store"})).json();
+    var m=String((v&&v.html)||"").match(/[?&]id=([A-Za-z0-9_-]{20,})/);if(m)bid=m[1]}catch(e){}
+  }
+  if(!bid){say("مفيش نسخة متاحة دلوقتي — جرّب تحدّث الصفحة");return}
+  var html="";
+  try{html=await (await fetch(durl(bid),{cache:"no-store"})).text()}catch(e){say("تعذر تحميل النسخة: "+e.message);return}
+  if(!html||html.length<3000||html.indexOf("</html>")<0){say("النسخة مش مكتملة — جرّب تحدّث الصفحة");return}
+  document.open();document.write(html);document.close();
+ }
+ run();
+})();
+</script>
+</body>
+</html>
