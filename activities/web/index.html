@@ -99,7 +99,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 <div class="topbar">
   <div style="flex:1"><h1 id="ttl">الأنشطة</h1><div class="sub" id="sub">إيراد ومصروف لكل نشاط</div></div>
   <button class="ibtn" id="btnBack" data-act="home" style="display:none">رجوع</button>
-  <button class="ibtn" data-act="sync" title="المزامنة">☁️</button>
+  <button class="ibtn" data-act="settings" title="الإعدادات">⚙️</button>
   <button class="ibtn" id="btnReport" data-act="report">الملخص</button>
 </div>
 <div class="wrap" id="app"></div>
@@ -182,13 +182,7 @@ function homeView(){
       <div class="net"><span>الصافي</span><b style="color:${t.n<0?'var(--bad)':'var(--blue2)'}">${fmt(t.n)}</b></div>
     </button>`}).join('')+`</div>`:`<div class="empty">مفيش أنشطة — اضغط «+ نشاط جديد»</div>`}
   </div>
-  <div class="card noprint"><h2>نسخة احتياطية</h2>
-    <div class="seg" style="gap:.5rem">
-      <button class="btn ghost sm" data-act="exp" style="flex:1">تصدير ملف</button>
-      <button class="btn ghost sm" data-act="imp" style="flex:1">استيراد ملف</button>
-    </div>
-    <input type="file" id="impFile" accept="application/json" style="display:none">
-  </div>`;
+`;
 }
 function newActView(){
   return `<div class="card"><h2>نشاط جديد</h2>
@@ -589,6 +583,27 @@ function syncView(){
   </div>
   <div class="card"><h2>ملاحظة</h2><p class="hint">لو عدّلت على جهازين من غير نت في نفس الوقت، بيتم الأخذ بأحدث تعديل لكل نشاط على حدة.</p></div>`;
 }
+function settingsView(){
+  const n=(DATA.acts||[]).length, m=allEntries().length;
+  return syncView()+
+  `<div class="card"><h2>نسخة احتياطية</h2>
+    <p class="hint">النسخة بتتحفظ في ملف على جهازك. لو مسحت البرنامج أو غيّرت الموبايل، استورد الملف وترجع كل الأرقام زي ما هي.</p>
+    <div class="seg" style="gap:.5rem;margin-top:.6rem">
+      <button class="btn" data-act="exp" style="flex:1">تصدير ملف</button>
+      <button class="btn ghost" data-act="imp" style="flex:1">استيراد ملف</button>
+    </div>
+    <input type="file" id="impFile" accept="application/json,.json" style="display:none">
+    <p class="hint" style="margin-top:.5rem">عندك دلوقتي <b>${n}</b> نشاط و<b>${m}</b> حركة.</p>
+  </div>
+  <div class="card"><h2>الشكل والألوان</h2>
+    <p class="hint">الألوان والخط بيتظبطوا من لوحة التحكم، وبيوصلوا لكل الأجهزة مع أول فتح على النت.</p>
+    ${(CFG&&CFG.theme)?`<p class="hint">الأساسي <b dir="ltr">${esc(CFG.theme.primary||'-')}</b> — الثانوي <b dir="ltr">${esc(CFG.theme.secondary||'-')}</b> — الخلفية <b dir="ltr">${esc(CFG.theme.bg||'-')}</b></p>`:`<p class="hint">مفيش شكل مخصص متحفوظ دلوقتي.</p>`}
+  </div>
+  <div class="card"><h2>عن البرنامج</h2>
+    <p class="hint">تطبيق الأنشطة${codeVer()?' — كود '+esc(codeVer()):''}</p>
+    <p class="hint">تصميم <b>ريمون إبراهيم</b></p>
+  </div>`;
+}
 /* ===== تحديث الكود من ملف الإعدادات ===== */
 const CFGK='act5_cfg_v1';
 let CFG={};try{CFG=JSON.parse(localStorage.getItem(CFGK)||'{}')||{}}catch(e){CFG={}}
@@ -726,11 +741,11 @@ function render(){
   }
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
-  $('#ttl').textContent=a?a.name:(VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
+  $('#ttl').textContent=a?a.name:(VIEW.v==='settings'?'الإعدادات':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
-  $('#app').innerHTML=VIEW.v==='home'?homeView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='rpt'?rptView():reportView();
+  $('#app').innerHTML=VIEW.v==='home'?homeView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   const cv=$('#cv');if(cv){const c=codeVer();cv.textContent=c?' · كود '+String(c).slice(-6):''}
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -767,6 +782,7 @@ document.addEventListener('click',ev=>{
   else if(a==='ddel'){delDebt(t.dataset.id)}
   else if(a==='dsettle'){settleDebt(t.dataset.id)}
   else if(a==='sync'){VIEW={v:'sync',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='settings'){VIEW={v:'settings',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='syin'){syDevice().then(async()=>{SY.msg='تم الدخول ✓';SY.err='';sySave();await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true)}).catch(e=>{SY.err=String(e&&e.message||e);SY.dev=null;sySave();render()})}
   else if(a==='synow'){sySync(false)}
   else if(a==='syout'){SY={};sySave();GATE=accActive()?'login':'ok';render();toast('تم الخروج')}
