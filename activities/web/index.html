@@ -211,6 +211,7 @@ body.home-bg .devbox .hint{color:#475569}
 <div class="credit">تصميم <b>ريمون إبراهيم</b></div>
 <div class="toast" id="toast"></div>
 <script>
+const ASSET_CODE=0; /* رقم الكود المدمج في نسخة التطبيق — بيحل محل أي نسخة أقدم مخزنة */
 const K='act5_data_v2';
 const PAL=['#0ea5e9','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#9333ea','#ca8a04','#dc2626','#4f46e5'];
 const $=s=>document.querySelector(s);
@@ -878,7 +879,11 @@ function mergeDoc(local,remote){
   const del=Object.assign({},local.del||{});
   Object.keys(remote.del||{}).forEach(k=>{del[k]=Math.max(+del[k]||0,+remote.del[k]||0)});
   const map={};
-  const put=(a,src)=>{const ex=map[a.id];if(!ex||(+a.u||0)>(+ex.u||0))map[a.id]={id:a.id,name:a.name,c:a.c||nextColor(),u:+a.u||0,entries:(a.entries||[]).slice()};};
+  const put=(a,src)=>{const ex=map[a.id];
+    if(!ex){map[a.id]={id:a.id,name:a.name,c:a.c||nextColor(),u:+a.u||0,entries:(a.entries||[]).slice()};return}
+    const newer=(+a.u||0)>(+ex.u||0)?a:ex;
+    const em={};(ex.entries||[]).forEach(e=>{em[e.id]=e});(a.entries||[]).forEach(e=>{if(!em[e.id]||(+e.at||0)>(+em[e.id].at||0))em[e.id]=e});
+    map[a.id]={id:a.id,name:newer.name,c:newer.c||ex.c||nextColor(),u:Math.max(+ex.u||0,+a.u||0),entries:Object.keys(em).map(k=>em[k])};};
   (remote.acts||[]).forEach(a=>put(a));
   (local.acts||[]).forEach(a=>put(a));
   const acts=Object.keys(map).map(k=>map[k]).filter(a=>(del[a.id]||0)<= (+a.u||0)).sort((x,y)=>(+x.u||0)-(+y.u||0));
@@ -900,12 +905,18 @@ async function sySync(silent){
   try{
     const at=await syTok();
     if(!silent){SY.msg='بيزامن…';sySave();render()}
+    try{localStorage.setItem('act5_bk_'+Date.now(),JSON.stringify(DATA));
+      const ks=Object.keys(localStorage).filter(k=>k.indexOf('act5_bk_')===0).sort();
+      while(ks.length>5){try{localStorage.removeItem(ks.shift())}catch(e){}}
+    }catch(e){}
     const f=await syFind(at);
     let remote=null;
     if(f&&f.id)remote=await syGet(at,f.id);
+    const _cnt=d=>((d&&d.acts)||[]).reduce((n,a)=>n+((a.entries||[]).length),0);
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
       if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
+      if(_cnt(merged)<_cnt(remote)){throw new Error('النسخة السحابية فيها حركات أكتر ('+_cnt(remote)+') — مش هكتب فوقها')}
     }
     if(f&&f.owners&&f.owners[0]&&f.owners[0].emailAddress){
       const me=String(SY.email||'').toLowerCase();
@@ -938,6 +949,27 @@ function syncView(){
 function isOwnerDevice(){
   try{return localStorage.getItem('act5_owner_v1')==='1'}catch(e){return false}
 }
+let PULLDOC=null,PULLINFO='';
+function localBks(){try{return Object.keys(localStorage).filter(k=>k.indexOf('act5_bk_')===0).map(k=>({k:k,at:+k.slice(8)||0})).sort((a,b)=>b.at-a.at)}catch(e){return []}}
+function cntEntries(d){return ((d&&d.acts)||[]).reduce((n,a)=>n+((a.entries||[]).length),0)}
+async function syPull(){
+  PULLDOC=null;PULLINFO='بنجيب من السحابة…';render();
+  try{
+    const at=await syTok();const f=await syFind(at);
+    if(!f||!f.id){PULLINFO='مفيش ملف مزامنة على حسابك لسه.';render();return}
+    const remote=await syGet(at,f.id);
+    if(!remote||!Array.isArray(remote.acts)){PULLINFO='الملف السحابي مش مقروء.';render();return}
+    PULLDOC=remote;
+    PULLINFO='السحابة فيها: '+remote.acts.length+' نشاط، '+cntEntries(remote)+' حركة، '+((remote.dtx||[]).length)+' حركة مديونية. اللي عندك دلوقتي: '+DATA.acts.length+' نشاط، '+cntEntries(DATA)+' حركة.';
+  }catch(e){PULLINFO='فشل الجلب: '+(e&&e.message||e)}
+  render();
+}
+function syApplyPull(){
+  if(!PULLDOC){toast('مفيش نسخة سحابية محمّلة');return}
+  try{localStorage.setItem('act5_bk_'+Date.now(),JSON.stringify(DATA))}catch(e){}
+  const merged=mergeDoc(DATA,PULLDOC);
+  DATA=merged;save();PULLDOC=null;PULLINFO='اتطبقت النسخة السحابية (مدموجة، من غير مسح حاجة).';render();toast('اترجعت من السحابة ✓');
+}
 function settingsView(){
   const lpn=localPin();
   const pinState=lpn&&lpn.off?'القفل متوقف على الجهاز ده':(lpn&&lpn.h?'القفل شغّال برقم على الجهاز ده':(accActive()&&ACC&&ACC.pin&&ACC.pin.h?'القفل شغّال برقم الحساب':(accActive()?'مفيش رقم متحدد':'مقفول من اللوحة')));
@@ -952,6 +984,12 @@ function settingsView(){
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
   <div class="card"><b>المزامنة مع جوجل</b><p class="hint">${esc(sy)}</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="sync">فتح</button></div>
+  <div class="card"><b>النسخ الاحتياطية المحلية</b><p class="hint">بتتحفظ لوحدها قبل أي مزامنة — آخر 5 نسخ.</p>
+    ${localBks().length?localBks().map(b=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-top:.35rem"><span class="hint" style="margin:0">${esc(new Date(b.at).toLocaleString('ar-EG'))}</span><button class="btn sm" data-act="bkrestore" data-id="${esc(b.k)}">استرجاع</button></div>`).join(''):'<p class="hint">مفيش نسخ محفوظة لسه.</p>'}</div>
+  <div class="card"><b>جلب من السحابة</b><p class="hint">بيقرأ نسخة جوجل درايف ويعرض اللي فيها قبل أي تغيير، وبعدها تختار تطبّقها.</p>
+    <button class="btn sm" style="margin-top:.4rem" data-act="sypull">جلب وعرض</button>
+    ${PULLDOC?`<button class="btn sm" style="margin-top:.4rem;margin-right:.3rem" data-act="syapply">تطبيق النسخة السحابية</button>`:''}
+    <p class="hint" style="margin-top:.4rem">${esc(PULLINFO||'')}</p></div>
   <div class="card"><b>تحديث البرنامج</b><p class="hint">بيتأكد إن عندك آخر نسخة، وبيحمّل التحديث لو نزل جديد.</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="updcheck">تحقق من التحديث</button></div>
   <div class="card"><b>تصدير نسخة احتياطية كاملة</b><p class="hint">حفظ ملف البيانات للاسترجاع لاحقاً</p>
@@ -1318,7 +1356,7 @@ function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','report'];
-const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
 async function accProveOwner(){
@@ -1615,7 +1653,7 @@ document.addEventListener('click',ev=>{
           const impl=(typeof SYNC_SEC!=='undefined'&&SYNC_SEC)?syDevicePage:syDevice;
           const ok=await impl();
           if(!ok){render();return}
-          SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};try{await accProveOwner()}catch(e){};await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true);
+          SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};try{await accProveOwner()}catch(e){};await accLoad();GATE=await gateEval();render();
           return;
         }catch(e){
           const m=String(e&&e.message||e);
@@ -1624,7 +1662,14 @@ document.addEventListener('click',ev=>{
         }
       }
     })()}
-  else if(a==='synow'){sySync(false)}
+  else if(a==='synow'){if(confirm('هيتم دمج بياناتك مع النسخة السحابية (مش مسح). نكمّل؟'))sySync(false)}
+  else if(a==='sypull'){syPull()}
+  else if(a==='syapply'){syApplyPull()}
+  else if(a==='bkrestore'){const id=t.dataset.id;let doc=null;try{doc=JSON.parse(localStorage.getItem(id)||'null')}catch(e){}
+    if(!doc||!Array.isArray(doc.acts)){toast('النسخة دي مش مقروءة');return}
+    if(!confirm('استرجاع نسخة '+new Date(+String(id).slice(8)).toLocaleString('ar-EG')+'؟ ('+doc.acts.length+' نشاط، '+cntEntries(doc)+' حركة)'))return;
+    try{localStorage.setItem('act5_bk_'+Date.now(),JSON.stringify(DATA))}catch(e){}
+    DATA=doc;save();render();toast('اترجعت النسخة ✓')}
   else if(a==='syout'){
     SY={};sySave();
     try{localStorage.removeItem('act5_owner_email_v1');localStorage.removeItem('act5_signed_v1');
@@ -1818,6 +1863,7 @@ render();
 <script>
 (function(){try{
  if(window.__ACT5_BUNDLE)return;
+ try{ if(location.protocol==='file:'&&ASSET_CODE>0){ var _bb=null;try{_bb=JSON.parse(localStorage.getItem('act5_bundle_v1')||'null')}catch(e){} if(_bb&&(+_bb.code||0)<ASSET_CODE){ ['act5_bundle_v1','act5_bundle_ver_v1','act5_bundle_prev_v1','act5_bundle_try_v1'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}}); } } }catch(e){}
  if(/remonmarohero-dev\.github\.io$/.test(location.hostname)){try{['act5_bundle_v1','act5_bundle_ver_v1','act5_bundle_prev_v1','act5_bundle_try_v1','act5_bundle_ok_v1'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}return}
  var raw=localStorage.getItem('act5_bundle_v1');if(!raw)return;
  var b=null;try{b=JSON.parse(raw)}catch(e){b=null}
