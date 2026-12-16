@@ -101,6 +101,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 <script>
 (function(){try{
  if(window.__ACT5_BUNDLE)return;
+ if(/remonmarohero-dev\.github\.io$/.test(location.hostname)){try{['act5_bundle_v1','act5_bundle_ver_v1','act5_bundle_prev_v1','act5_bundle_try_v1','act5_bundle_ok_v1'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}return}
  var raw=localStorage.getItem('act5_bundle_v1');if(!raw)return;
  var b=null;try{b=JSON.parse(raw)}catch(e){b=null}
  if(!b||!b.html||typeof b.html!=='string')return;
@@ -1168,7 +1169,8 @@ function withT(p,ms){return Promise.race([p,new Promise(function(r){setTimeout(f
 async function gateBoot(){
   try{await withT(cfgLoad(),3500)}catch(e){}
   try{await withT(accLoad(),2500)}catch(e){}
-  try{GATE=(await withT(gateEval(),4000))||(accActive()?'login':'ok')}catch(e){GATE=accActive()?'login':'ok'}
+  function gateSafe(){try{const l=localPin();if(l&&l.off)return 'ok';if(l&&l.h)return localPinUnlocked()?'ok':'locked'}catch(e){}return 'setup'}
+  try{GATE=(await withT(gateEval(),4000))||gateSafe()}catch(e){GATE=gateSafe()}
   render();
 }
 try{applyTheme(CFG&&CFG.theme)}catch(e){}
