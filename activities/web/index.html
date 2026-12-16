@@ -67,6 +67,12 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 .tabs button{padding:.75rem .2rem}
 .toast{position:fixed;bottom:1rem;right:50%;transform:translateX(50%);background:#0f172a;color:#fff;padding:.6rem 1rem;border-radius:10px;font-size:.8rem;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:20}
 .toast.on{opacity:1}
+.kbrow{display:flex;gap:.4rem}
+.kb{flex:1;padding:.6rem;border-radius:10px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer;color:var(--blue)}
+.kb.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.kchips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0}
+.kchips .chip{display:inline-flex;align-items:center;gap:.35rem}
+.kx{border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:.75rem;font-weight:800;cursor:pointer;padding:0 .2rem}
 .chip{background:#eef2ff;color:var(--blue);border-radius:99px;padding:.2rem .6rem;font-size:.72rem;font-weight:800}
 @media print{body{background:#fff;padding:0}.topbar,.tabs,.form,.seg,.btn,.del,.monthbar,.noprint{display:none!important}.card{box-shadow:none;border:1px solid #ddd}}
 
@@ -134,7 +140,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
   <button data-act="tab:home">الرئيسية</button>
   <button data-act="tab:acts">الأنشطة</button>
   <button data-act="tab:debts">المدينية</button>
-  <button data-act="tab:kzn">الخزينة</button>
+  <button data-act="tab:kzn">العداد</button>
   <button data-act="tab:budget">الميزانية</button>
   <button data-act="tab:report">الملخص</button>
 </div>
@@ -148,12 +154,12 @@ let DATA=load(), VIEW={v:'journal',id:null,month:''}, FORM={type:'in',dtype:'in'
 
 function seed(){
   const names=['كانتين','مكتبة','تسالى','مطعم','عصارة'];
-  return {acts:names.map((n,i)=>({id:'a'+(i+1),name:n,c:PAL[i],u:Date.now(),entries:[],pct:30,elec:0})),debts:[],kzn:{opening:0,moves:[]},opening:0,seq:1,t:Date.now(),del:{}};
+  return {acts:names.map((n,i)=>({id:'a'+(i+1),name:n,c:PAL[i],u:Date.now(),entries:[],pct:30,elec:0})),debts:[],kzn:{hist:[]},opening:0,seq:1,t:Date.now(),del:{}};
 }
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(K)||'null');
-    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={opening:0,moves:[]};if(!Array.isArray(j.kzn.moves))j.kzn.moves=[];if(j.kzn.opening===undefined)j.kzn.opening=0;return j}
+    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={hist:[]};if(!Array.isArray(j.kzn.hist))j.kzn.hist=[];return j}
     // ترحيل من النسخة القديمة (أنشطة ثابتة ككائن)
     const old=JSON.parse(localStorage.getItem('act5_data_v1')||'null');
     if(old&&old.acts&&!Array.isArray(old.acts)){
@@ -186,9 +192,6 @@ function sumOf(a){
 }
 function totalsFor(a){const t=sumOf(a);return {i:t.inc+t.add+t.settle,o:t.exp,n:t.net}}
 function grand(){let i=0,o=0;DATA.acts.forEach(a=>{const t=totalsFor(a);i+=t.i;o+=t.o});return {i:i,o:o,n:i-o}}
-function kznMoves(){return (DATA.kzn&&DATA.kzn.moves)||[]}
-function kznSum(){let i=0,o=0;kznMoves().forEach(m=>{if(m.type==='in')i+=+m.amt||0;else o+=+m.amt||0});return {i:i,o:o,n:i-o}}
-function kznBal(){return (+((DATA.kzn||{}).opening)||0)+grand().n+kznSum().n}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 function months(){const s=new Set();DATA.acts.forEach(a=>(a.entries||[]).forEach(e=>{if(e.date)s.add(String(e.date).slice(0,7))}));return [...s].sort().reverse()}
 function nextColor(){return PAL[(DATA.acts.length)%PAL.length]}
@@ -215,7 +218,7 @@ function menuView(){
       ${tile('acts','الأنشطة','الخمسة أنشطة وكل نشاط لوحده','<path d="M4 7h7v7H4zM13 7h7v4h-7zM13 13h7v7h-7zM4 16h7v5H4z"/>')}
       ${tile('journal','القيود','إيراد ومصروف يومى','<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>')}
       ${tile('settings','الإعدادات','مزامنة ونسخة وشكل ورقم سري','<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>')}
-      ${tile('kzn','الخزينة','رصيد الخزينة وإيداع وسحب','<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18M16 15h2"/>')}
+      ${tile('kzn','عداد الخزينة','عدّ الفئات وترحيل للنشاط','<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18M16 15h2"/>')}
       ${tile('budget','الميزانية','خطة الشهر والمصروف','<path d="M4 19V5M4 19h16"/><path d="M7 15l3.5-4 3 2.5L20 7"/>')}
     </div>
   </div>`;
@@ -299,8 +302,6 @@ function reportView(){
     <table><thead><tr><th>النشاط</th><th>إيراد</th><th>مصروف</th><th>الصافي</th></tr></thead><tbody>
     ${DATA.acts.map(a=>{const t=totalsFor(a);return `<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num in">${fmt(t.i)}</td><td class="num out">${fmt(t.o)}</td><td class="num">${fmt(t.n)}</td></tr>`}).join('')||`<tr><td colspan="4" class="empty">مفيش أنشطة</td></tr>`}
     </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(g.i)}</td><td class="num out">${fmt(g.o)}</td><td class="num">${fmt(g.n)}</td></tr></tfoot></table>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.8rem;padding:.6rem .7rem;border-radius:.7rem;background:var(--soft,#eef4ff)">
-      <span>رصيد الخزينة</span><b style="font-size:1.15rem">${fmt(kznBal())}</b></div>
     <div class="credit" style="padding-top:1rem">تصميم <b>ريمون إبراهيم</b></div>
   </div>
   ${(DATA.debts||[]).filter(d=>!d.settled).length?`<div class="card"><h2>المدينية (للمتابعة — خارج الإجماليات)</h2>
@@ -489,61 +490,74 @@ function debtsView(){
 
 
 /* ===== الميزانية ===== */
-function kznForm(){
-  const f=FORM.kzn||{type:'in'};
-  return `<div class="card" style="background:var(--soft,#eef4ff)">
-    <h2>${f.type==='in'?'إيداع فى الخزينة':'سحب من الخزينة'}</h2>
-    <label>المبلغ</label><input id="kznAmt" inputmode="decimal" placeholder="0">
-    <label>التاريخ</label><input id="kznDt" type="date" value="${today()}">
-    <label>البيان</label><input id="kznNote" placeholder="مثال: توريد من كانتين">
-    <div class="seg" style="gap:.5rem;margin-top:.6rem">
-      <button class="btn" data-act="kznsave">حفظ</button>
-      <button class="btn ghost" data-act="kzncancel">إلغاء</button>
-    </div>
-  </div>`;
-}
+/* ===== عداد الخزينة (زى عداد دفتر): تاريخ + نشاط + فئة×عدد ===== */
+const AD='٠١٢٣٤٥٦٧٨٩';
+function calcExpr(src){
+ const t=String(src).replace(/[٠-٩]/g,c=>String(AD.indexOf(c))).replace(/٫/g,'.').replace(/،/g,'.').replace(/[×xX*]/g,'*').replace(/[÷/]/g,'/').replace(/[−–—-]/g,'-').replace(/\s+/g,'');
+ if(!t||t.length>80)return null;let p=0;const T=t;
+ const num=()=>{const m=/^(\d+(\.\d*)?|\.\d+)/.exec(T.slice(p));if(!m)throw 0;p+=m[0].length;return parseFloat(m[0])};
+ const pc=v=>{let k=false;while(T[p]==='%'){p++;v=v/100;k=true}return{v:v,pct:k}};
+ const factor=()=>{if(T[p]==='-'){p++;const f=factor();return{v:-f.v,pct:false}}if(T[p]==='('){p++;const e=expr();if(T[p]!==')')throw 0;p++;return pc(e)}return pc(num())};
+ const term=()=>{let a=factor(),single=true;while(T[p]==='*'||T[p]==='/'){const o=T[p++];const b=factor();single=false;if(o==='*')a={v:a.v*b.v,pct:false};else{if(b.v===0)throw 0;a={v:a.v/b.v,pct:false}}}return{v:a.v,pct:single&&a.pct}};
+ const expr=()=>{let a=term().v;while(T[p]==='+'||T[p]==='-'){const o=T[p++];const b=term();const r=b.pct?a*b.v:b.v;a=o==='+'?a+r:a-r}return a};
+ try{const v=expr();if(p!==T.length||!isFinite(v))return null;return Math.round(v*1e6)/1e6}catch(e){return null}}
+function parseDenom(s){const q=String(s).trim().replace(/[٠-٩]/g,c=>String(AD.indexOf(c))).replace(/٫/g,'.');const m=/^(\d+(?:\.\d+)?|\.\d+)\s*(?:[×xX*]|\s)\s*(\d+(?:\.\d+)?|\.\d+)$/.exec(q);if(m){const d=Number(m[1]),c=Number(m[2]);return(d>0&&c>0)?{denom:d,count:c}:null}const v=calcExpr(q);return(v===null||v<=0)?null:{denom:v,count:1}}
+function groupItems(items){const m=new Map();for(const i of items){const g=m.get(i.denom)||{denom:i.denom,count:0,total:0};g.count+=i.count;g.total+=i.denom*i.count;m.set(i.denom,g)}return[...m.values()].sort((a,b)=>b.denom-a.denom)}
+function kcDraft(){if(!FORM.kc)FORM.kc={type:'in',actId:'',date:today(),items:[],input:'',tab:'entry'};return FORM.kc}
+function kznHist(){return (DATA.kzn&&DATA.kzn.hist)||[]}
 function kznView(){
-  const s=kznSum(), bal=kznBal(), mv=kznMoves().slice().reverse();
-  return `<div class="card">
-    <h2>عداد الخزينة</h2>
-    <div style="text-align:center;padding:.4rem 0 .6rem">
-      <div style="font-size:.85rem;opacity:.75">رصيد الخزينة الحالى</div>
-      <div style="font-size:2.1rem;font-weight:800;color:${bal<0?'var(--bad)':'var(--blue2)'}">${fmt(bal)}</div>
-    </div>
-    <div class="kpi3">
-      <div><span>إيداع</span><b>${fmt(s.i)}</b></div>
-      <div><span>سحب</span><b>${fmt(s.o)}</b></div>
-      <div><span>حركات</span><b>${mv.length}</b></div>
-    </div>
-    <div class="seg" style="gap:.5rem;margin-top:.7rem">
-      <button class="btn" data-act="kznnew" data-id="in">إيداع</button>
-      <button class="btn ghost" data-act="kznnew" data-id="out">سحب</button>
-    </div>
-    <div style="margin-top:.7rem"><label>رصيد افتتاحى للخزينة</label>
-      <div style="display:flex;gap:.5rem"><input id="kznOpen" inputmode="decimal" value="${(+((DATA.kzn||{}).opening)||0)}" style="flex:1">
-      <button class="btn ghost sm" data-act="kznopen">حفظ</button></div>
-    </div>
-  </div>
-  ${FORM.kzn?kznForm():''}
-  <div class="card"><h2>حركات الخزينة <span class="chip">${mv.length}</span></h2>
-    ${mv.length?`<table><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>البيان</th><th></th></tr></thead><tbody>
-      ${mv.map(m=>`<tr><td>${esc(m.date||'')}</td><td class="${m.type==='in'?'in':'out'}">${m.type==='in'?'إيداع':'سحب'}</td><td class="num">${fmt(m.amt)}</td><td>${esc(m.note||'')}</td><td><button class="ibtn" data-act="kzndel" data-id="${esc(m.id)}">×</button></td></tr>`).join('')}
-    </tbody></table>`:`<div class="empty">مفيش حركات خزينة</div>`}
+  const d=kcDraft();
+  const tabs=`<div class="kbrow" style="margin-bottom:.6rem"><button class="kb ${d.tab==='entry'?'on':''}" data-act="kctab" data-id="entry">إدخال</button><button class="kb ${d.tab==='hist'?'on':''}" data-act="kctab" data-id="hist">السجل</button></div>`;
+  if(d.tab==='hist'){
+    const h=kznHist().slice().sort((x,y)=>String(y.date).localeCompare(String(x.date))||((+y.at||0)-(+x.at||0)));
+    let ti=0,to=0;h.forEach(r=>{if(r.type==='out')to+=r.total;else ti+=r.total});
+    return tabs+`<div class="card"><div class="kpi3"><div><span>إيراد</span><b>${fmt(ti)}</b></div><div><span>مصروف</span><b>${fmt(to)}</b></div><div><span>الصافي</span><b>${fmt(ti-to)}</b></div></div></div>
+    ${h.length?h.map(r=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:.5rem"><div><b>${esc(r.actName||'')}</b> <small style="font-weight:700;color:${r.type==='out'?'var(--bad)':'var(--blue2)'}">(${r.type==='out'?'مصروف':'إيراد'})</small><div class="hint">${esc(r.date||'')}</div></div><b dir="ltr" style="color:${r.type==='out'?'var(--bad)':'var(--blue2)'}">${fmt(r.total)}</b></div>
+      <div class="hint" style="margin:.3rem 0">${(r.grouped||[]).map(x=>'[فئة '+fmt(x.denom)+': '+fmt(x.count)+' ورقة]').join(' ، ')}</div>
+      <button class="btn ghost sm" data-act="kchdel" data-id="${esc(r.id)}">حذف</button></div>`).join(''):'<div class="card"><div class="empty">مفيش عمليات مرحّلة</div></div>'}`;
+  }
+  const g=groupItems(d.items),total=g.reduce((a,x)=>a+x.total,0),cnt=g.reduce((a,x)=>a+x.count,0);
+  const col=d.type==='out'?'var(--bad)':'var(--blue2)';
+  return tabs+`<div class="card">
+    <div class="kbrow"><button class="kb ${d.type==='in'?'on':''}" data-act="kctype" data-id="in">+ إيراد</button><button class="kb ${d.type==='out'?'on':''}" data-act="kctype" data-id="out">- مصروف</button></div>
+    <label style="margin-top:.7rem">التاريخ</label><input id="kcDate" type="date" value="${esc(d.date||today())}">
+    <label>النشاط</label><select id="kcAct"><option value="">اختر النشاط</option>${DATA.acts.map(a=>`<option value="${esc(a.id)}" ${a.id===d.actId?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+    <label>أدخل الفئة × العدد (مثال: 200×50 أو 200×50+1000)</label>
+    <div style="display:flex;gap:.4rem"><input id="kcIn" type="text" inputmode="text" autocomplete="off" dir="ltr" style="text-align:center;flex:1" value="${esc(d.input||'')}" placeholder="200×50"><button class="btn" style="flex:0 0 3.4rem" data-act="kcadd" aria-label="إضافة">+</button></div>
+    <div dir="ltr" style="display:flex;gap:.3rem;flex-wrap:wrap;margin:.45rem 0">${['×','÷','+','−','%','(',')'].map(o=>`<button type="button" class="btn ghost sm" style="min-width:2.4rem" data-act="kcop" data-id="${o}">${o}</button>`).join('')}<button type="button" class="btn ghost sm" style="min-width:2.4rem" data-act="kcop" data-id="bs">⌫</button></div>
+    <p class="hint">اكتب الفئة ثم × ثم العدد، وبعدين اضغط +</p>
+    <div class="kchips">${d.items.length?d.items.map((it,i)=>`<span class="chip">${fmt(it.denom)} × ${fmt(it.count)} <button class="kx" data-act="kcedit" data-id="${i}">تعديل</button><button class="kx" data-act="kcdel" data-id="${i}">×</button></span>`).join(''):'<p class="hint">لا توجد مدخلات</p>'}</div>
+    <table style="margin-top:.7rem"><thead><tr><th>الفئة</th><th>العدد</th><th>القيمة</th></tr></thead><tbody>${g.length?g.map(x=>`<tr><td>${fmt(x.denom)}</td><td>${fmt(x.count)}</td><td>${fmt(x.total)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">لم يتم إدخال فئات بعد</td></tr>'}</tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:.6rem"><span>إجمالى العدد</span><b dir="ltr">${fmt(cnt)} ورقة</b></div>
+    <div style="text-align:center;padding:.7rem 0"><div class="hint">${d.type==='out'?'إجمالى المصروف الحالى':'إجمالى الإيراد الحالى'}</div><div style="font-size:2rem;font-weight:800;color:${col}">${fmt(total)}</div></div>
+    <div class="kbrow"><button class="kb" data-act="kcclear">مسح الكل</button><button class="kb on" data-act="kcpost">ترحيل وحفظ</button></div>
   </div>`;
 }
-function addKzn(){
-  const aEl=$('#kznAmt'),dEl=$('#kznDt'),nEl=$('#kznNote');
-  const amt=Math.abs(parseFloat(String((aEl&&aEl.value)||'').replace(',','.')));
-  if(!amt||!isFinite(amt)||amt<=0){toast('اكتب مبلغ صحيح');if(aEl)aEl.focus();return}
-  DATA.kzn=DATA.kzn||{opening:0,moves:[]};DATA.kzn.moves=DATA.kzn.moves||[];
-  DATA.kzn.moves.push({id:'k'+(DATA.seq++),type:(FORM.kzn&&FORM.kzn.type)||'in',amt:amt,date:(dEl&&dEl.value)||today(),note:((nEl&&nEl.value)||'').trim(),at:Date.now()});
-  FORM.kzn=null;save();render();toast('اتسجّلت فى الخزينة ✓');
+function kcSync(){const d=kcDraft();const e=$('#kcIn'),a=$('#kcAct'),t=$('#kcDate');if(e)d.input=e.value;if(a)d.actId=a.value;if(t&&t.value)d.date=t.value}
+function kcAdd(){kcSync();const d=kcDraft();const p=parseDenom(d.input);if(!p){toast('صيغة غير صحيحة');return}d.items.push(p);d.input='';render();const e=$('#kcIn');if(e)e.focus()}
+function kcOp(k){const el=$('#kcIn');if(!el)return;const d=kcDraft();let v=el.value,a=el.selectionStart,b=el.selectionEnd;if(a==null){a=b=v.length}
+  if(k==='bs'){if(a!==b){v=v.slice(0,a)+v.slice(b);b=a}else if(a>0){v=v.slice(0,a-1)+v.slice(a);a--;b=a}else return}
+  else{v=v.slice(0,a)+k+v.slice(b);a=b=a+k.length}
+  el.value=v;d.input=v;try{el.focus();el.setSelectionRange(a,a)}catch(e){}}
+function kcPost(){kcSync();const d=kcDraft();const a=actById(d.actId);
+  if(!a){toast('اختار النشاط');return}
+  if(!d.items.length){toast('أدخل فئة واحدة على الأقل قبل الترحيل');return}
+  const g=groupItems(d.items),tt=g.reduce((s,x)=>s+x.total,0);
+  DATA.kzn=DATA.kzn||{hist:[]};DATA.kzn.hist=DATA.kzn.hist||[];
+  const kid='k'+(DATA.seq++),eid='e'+(DATA.seq++);
+  const note='عداد: '+g.map(x=>x.denom+'×'+x.count).join(' + ');
+  a.entries=a.entries||[];
+  a.entries.push({id:eid,kid:kid,date:d.date||today(),rec:'',inc:d.type==='in'?tt:0,add:0,settle:0,exp:d.type==='out'?tt:0,note:note,at:Date.now()});
+  a.u=Date.now();
+  DATA.kzn.hist.push({id:kid,eid:eid,date:d.date||today(),actId:a.id,actName:a.name,type:d.type,items:d.items.map(i=>({denom:i.denom,count:i.count})),grouped:g,total:tt,at:Date.now()});
+  FORM.kc={type:d.type,actId:'',date:d.date||today(),items:[],input:'',tab:'hist'};
+  save();render();toast('اترحّل على '+a.name+' ✓');
 }
-function delKzn(id){
-  const i=kznMoves().findIndex(m=>m.id===id);if(i<0)return;
-  if(!confirm('أحذف الحركة دي من الخزينة؟'))return;
-  DATA.kzn.moves.splice(i,1);save();render();toast('اتحذفت الحركة');
-}
+function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)return;
+  if(!confirm('أحذف العملية دى؟ هتتشال من النشاط كمان.'))return;
+  const r=h[i];const a=actById(r.actId);
+  if(a&&a.entries){const j=a.entries.findIndex(e=>e.kid===id||e.id===r.eid);if(j>=0){a.entries.splice(j,1);a.u=Date.now()}}
+  h.splice(i,1);save();render();toast('اتحذفت العملية')}
 function budgetView(){
   const open=+DATA.opening||0;
   let totInc=0,totExp=0;
@@ -1001,11 +1015,15 @@ document.addEventListener('click',ev=>{
   else if(a==='jtype'){FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
   else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
-  else if(a==='kznnew'){FORM.kzn={type:t.dataset.id==='out'?'out':'in'};render();window.scrollTo(0,0)}
-  else if(a==='kzncancel'){FORM.kzn=null;render()}
-  else if(a==='kznsave'){addKzn()}
-  else if(a==='kzndel'){delKzn(t.dataset.id)}
-  else if(a==='kznopen'){const el=$('#kznOpen');const v=parseFloat(String((el&&el.value)||'').replace(',','.'));if(!isFinite(v)){toast('اكتب رقم صحيح');return}DATA.kzn=DATA.kzn||{opening:0,moves:[]};DATA.kzn.opening=v;save();render();toast('اتحفظ الرصيد الافتتاحى ✓')}
+  else if(a==='kctab'){kcSync();kcDraft().tab=t.dataset.id;render();window.scrollTo(0,0)}
+  else if(a==='kctype'){kcSync();kcDraft().type=t.dataset.id;render()}
+  else if(a==='kcadd'){kcAdd()}
+  else if(a==='kcop'){kcOp(t.dataset.id)}
+  else if(a==='kcclear'){if(confirm('مسح كل المدخلات الحالية؟')){const d=kcDraft();d.items=[];d.input='';render()}}
+  else if(a==='kcpost'){kcPost()}
+  else if(a==='kcdel'){kcSync();kcDraft().items.splice(+t.dataset.id,1);render()}
+  else if(a==='kcedit'){kcSync();const d=kcDraft(),it=d.items[+t.dataset.id];if(it){d.items.splice(+t.dataset.id,1);d.input=it.denom+'*'+it.count;render();const e=$('#kcIn');if(e)e.focus()}}
+  else if(a==='kchdel'){kcHistDel(t.dataset.id)}
   else if(a==='dtype'){FORM.dtype=t.dataset.d;render()}
   else if(a==='dadd'){addDebt()}
   else if(a==='ddel'){delDebt(t.dataset.id)}
