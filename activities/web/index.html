@@ -585,8 +585,21 @@ function syncView(){
 }
 function settingsView(){
   const n=(DATA.acts||[]).length, m=allEntries().length;
+  const lt=localTheme(), lpn=localPin();
+  const c1=(lt&&lt.primary)||'#1e3a8a', c2=(lt&&lt.secondary)||'#2563eb', c3=(lt&&lt.bg)||'#f1f5f9';
+  const pinState=lpn&&lpn.off?'موقوفة على الجهاز ده':(lpn&&lpn.h?'شغالة برقم على الجهاز ده':(accActive()&&ACC&&ACC.pin&&ACC.pin.h?'شغالة برقم الحساب':(accActive()?'مفيش رقم متحدد':'مقفولة من اللوحة')));
   return syncView()+
-  `<div class="card"><h2>نسخة احتياطية</h2>
+  `<div class="card"><h2>الحماية بالرقم السري</h2>
+    <p class="hint">الحالة: <b>${esc(pinState)}</b></p>
+    <p class="hint">لو حبيت رقم مختلف على الجهاز ده، حدّده من هنا. الرقم بيتحفظ مشفّر على الجهاز بس.</p>
+    <input id="pinNewVal" type="password" inputmode="numeric" autocomplete="off" placeholder="رقم جديد من 4 لـ 12 رقم" style="width:100%;margin-top:.6rem;padding:.7rem;border:1px solid var(--line);border-radius:10px;font-family:inherit;text-align:center;letter-spacing:.3rem;font-size:1.05rem">
+    <button class="btn" data-act="pinset" style="width:100%;margin-top:.5rem">حفظ الرقم على الجهاز ده</button>
+    <div class="seg" style="gap:.5rem;margin-top:.6rem">
+      <button class="btn ghost" data-act="pinoff" style="flex:1">إيقاف على الجهاز ده</button>
+      <button class="btn ghost" data-act="pinreset" style="flex:1">رجوع لحماية الحساب</button>
+    </div>
+  </div>
+  <div class="card"><h2>نسخة احتياطية</h2>
     <p class="hint">النسخة بتتحفظ في ملف على جهازك. لو مسحت البرنامج أو غيّرت الموبايل، استورد الملف وترجع كل الأرقام زي ما هي.</p>
     <div class="seg" style="gap:.5rem;margin-top:.6rem">
       <button class="btn" data-act="exp" style="flex:1">تصدير ملف</button>
@@ -596,8 +609,16 @@ function settingsView(){
     <p class="hint" style="margin-top:.5rem">عندك دلوقتي <b>${n}</b> نشاط و<b>${m}</b> حركة.</p>
   </div>
   <div class="card"><h2>الشكل والألوان</h2>
-    <p class="hint">الألوان والخط بيتظبطوا من لوحة التحكم، وبيوصلوا لكل الأجهزة مع أول فتح على النت.</p>
-    ${(CFG&&CFG.theme)?`<p class="hint">الأساسي <b dir="ltr">${esc(CFG.theme.primary||'-')}</b> — الثانوي <b dir="ltr">${esc(CFG.theme.secondary||'-')}</b> — الخلفية <b dir="ltr">${esc(CFG.theme.bg||'-')}</b></p>`:`<p class="hint">مفيش شكل مخصص متحفوظ دلوقتي.</p>`}
+    <p class="hint">اختار ألوان البرنامج من هنا — بتتحفظ على الجهاز ده.</p>
+    <div style="display:flex;gap:.8rem;margin-top:.6rem;flex-wrap:wrap">
+      <label class="hint" style="display:flex;flex-direction:column;gap:.25rem">الأساسي<input type="color" id="lp" value="${c1}" style="width:64px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px"></label>
+      <label class="hint" style="display:flex;flex-direction:column;gap:.25rem">الثانوي<input type="color" id="ls" value="${c2}" style="width:64px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px"></label>
+      <label class="hint" style="display:flex;flex-direction:column;gap:.25rem">الخلفية<input type="color" id="lb" value="${c3}" style="width:64px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px"></label>
+    </div>
+    <div class="seg" style="gap:.5rem;margin-top:.7rem">
+      <button class="btn" data-act="looksave" style="flex:1">حفظ الشكل</button>
+      <button class="btn ghost" data-act="lookreset" style="flex:1">رجوع لشكل اللوحة</button>
+    </div>
   </div>
   <div class="card"><h2>عن البرنامج</h2>
     <p class="hint">تطبيق الأنشطة${codeVer()?' — كود '+esc(codeVer()):''}</p>
@@ -644,6 +665,31 @@ function applyTheme(t){
   if(t.font)document.body.style.fontFamily=t.font;
 }
 
+/* ===== الشكل من داخل البرنامج (بيغلب شكل اللوحة على الجهاز ده) ===== */
+const THEMEK='act5_theme_v1', LPINK='act5_pin_local_v1', LPUNL='act5_unlock_local_v1';
+function localTheme(){try{const t=JSON.parse(localStorage.getItem(THEMEK)||'null');return (t&&(t.primary||t.secondary||t.bg))?t:null}catch(e){return null}}
+function applyLocalTheme(){const t=localTheme();if(t){try{applyTheme(t)}catch(e){}}}
+function saveLocalTheme(){
+  const g=id=>{const e=document.getElementById(id);return e?String(e.value||''):''};
+  const t={primary:g('lp'),secondary:g('ls'),bg:g('lb')};
+  if(!t.primary||!t.secondary||!t.bg){toast('اختار التلات ألوان');return}
+  try{localStorage.setItem(THEMEK,JSON.stringify(t))}catch(e){}
+  applyTheme(t);render();toast('اتحفظ الشكل ✓');
+}
+function resetLocalTheme(){try{localStorage.removeItem(THEMEK)}catch(e){};location.reload()}
+
+/* ===== الحماية بالرقم السري على الجهاز ده ===== */
+function localPin(){try{const v=JSON.parse(localStorage.getItem(LPINK)||'null');return (v&&(v.off||(v.h&&v.s)))?v:null}catch(e){return null}}
+function localPinUnlocked(){try{const l=localPin();return !!(l&&l.h&&localStorage.getItem(LPUNL)===l.h)}catch(e){return false}}
+function setLocalPin(v){
+  const salt=String(Date.now())+'.'+String(Math.floor(Math.random()*1e6));
+  const l={s:salt,h:pinHash(v,salt)};
+  try{localStorage.setItem(LPINK,JSON.stringify(l));localStorage.setItem(LPUNL,l.h)}catch(e){}
+  GATE='ok';PINERR='';render();toast('الحماية اتفعّلت على الجهاز ده ✓');
+}
+function offLocalPin(){try{localStorage.setItem(LPINK,JSON.stringify({off:true}));localStorage.removeItem(LPUNL)}catch(e){};GATE='ok';PINERR='';render();toast('الحماية اتوقفت على الجهاز ده')}
+function clearLocalPin(){try{localStorage.removeItem(LPINK);localStorage.removeItem(LPUNL)}catch(e){};render();toast('رجعت لحماية الحساب')}
+
 /* ===== الصلاحيات وشاشة الدخول ===== */
 const ACCK='act5_acc_v1';
 let ACC=null;try{ACC=JSON.parse(localStorage.getItem(ACCK)||'null')}catch(e){ACC=null}
@@ -651,6 +697,12 @@ let GATE='loading', PINERR='';
 function tryUnlock(){
   const el=$('#pinBox'), v=String((el&&el.value)||'').trim();
   if(!v){PINERR='اكتب الرقم';render();return}
+  const _lp=localPin();
+  if(_lp&&_lp.h){
+    if(pinHash(v,_lp.s)===_lp.h){PINERR='';try{localStorage.setItem(LPUNL,_lp.h)}catch(e){};GATE='ok';render();window.scrollTo(0,0)}
+    else{PINERR='الرقم غلط';render()}
+    return;
+  }
   try{
     if(ACC&&ACC.pin&&ACC.pin.h&&pinHash(v,ACC.pin.s)===ACC.pin.h){PINERR='';pinSetUnlocked(true);GATE='ok';render();window.scrollTo(0,0)}
     else{PINERR='الرقم غلط';render()}
@@ -712,6 +764,9 @@ function pinSetUnlocked(ok){
   try{ if(ok&&ACC&&ACC.pin&&ACC.pin.h)localStorage.setItem('act5_unlock_v1',ACC.pin.h); else localStorage.removeItem('act5_unlock_v1') }catch(e){}
 }
 async function gateEval(){
+  const l=localPin();
+  if(l&&l.off)return 'ok';
+  if(l&&l.h)return localPinUnlocked()?'ok':'locked';
   if(!accActive())return 'ok';
   if(!ACC.pin||!ACC.pin.h)return 'ok';
   return pinUnlocked()?'ok':'locked';
@@ -782,6 +837,13 @@ document.addEventListener('click',ev=>{
   else if(a==='dsettle'){settleDebt(t.dataset.id)}
   else if(a==='sync'){VIEW={v:'sync',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='settings'){VIEW={v:'settings',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='pinset'){const el=document.getElementById('pinNewVal'),v=String((el&&el.value)||'').trim();
+    if(!/^[0-9]{4,12}$/.test(v)){toast('الرقم لازم من 4 لـ 12 رقم (أرقام بس)');return}
+    setLocalPin(v)}
+  else if(a==='pinoff'){offLocalPin()}
+  else if(a==='pinreset'){clearLocalPin()}
+  else if(a==='looksave'){saveLocalTheme()}
+  else if(a==='lookreset'){resetLocalTheme()}
   else if(a==='syin'){syDevice().then(async()=>{SY.msg='تم الدخول ✓';SY.err='';sySave();await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true)}).catch(e=>{SY.err=String(e&&e.message||e);SY.dev=null;sySave();render()})}
   else if(a==='synow'){sySync(false)}
   else if(a==='syout'){SY={};sySave();render();toast('تم الخروج')}
@@ -905,6 +967,7 @@ async function gateBoot(){
   render();
 }
 try{applyTheme(CFG&&CFG.theme)}catch(e){}
+try{applyLocalTheme()}catch(e){}
 setTimeout(gateBoot,600);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)gateBoot()});
 window.addEventListener('online',function(){gateBoot()});
