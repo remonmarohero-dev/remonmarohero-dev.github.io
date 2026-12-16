@@ -640,6 +640,38 @@ async function syFind(at){
   const j=await r.json().catch(()=>({}));
   return j.files&&j.files[0]?j.files[0]:null;
 }
+/* دخول الجهاز من الصفحة نفسها: بيكمّل بنفس الكود وبيتجاهل أى فشل شبكة لحد ما الكود ينتهى */
+async function syDevicePage(){
+  const r=await fetch('https://oauth2.googleapis.com/device/code',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:SYNC_CID,scope:SYSC})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.device_code)throw new Error(d.error||'device');
+  SY.dev={url:d.verification_url||'google.com/device',code:d.user_code};SY.err='';SY.msg='';sySave();render();
+  const dev=d.device_code;
+  let every=Math.max(5,(+d.interval||5))*1000;
+  const until=Date.now()+(+d.expires_in||1800)*1000;
+  let soft='',warned=false;
+  while(Date.now()<until){
+    await new Promise(function(x){setTimeout(x,every)});
+    try{
+      const t=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({client_id:SYNC_CID,client_secret:SYNC_SEC,device_code:dev,grant_type:'urn:ietf:params:oauth:grant-type:device_code'})});
+      const j=await t.json().catch(function(){return {}});
+      if(t.ok&&j.access_token){
+        SY.tok={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000};
+        SY.dev=null;SY.err='';SY.msg='';sySave();return true;
+      }
+      if(j.error==='slow_down'){every+=5000;continue}
+      if(j.error==='authorization_pending'){soft='';if(warned){warned=false;SY.msg='';sySave();render()}continue}
+      if(j.error==='access_denied'){SY.err='تم رفض الإذن';sySave();render();return false}
+      if(j.error==='expired_token')break;
+      soft=String(j.error||('http '+t.status));
+    }catch(e){soft='network'}
+    if(soft&&!warned){warned=true;SY.msg='مستنى موافقتك — لو الشبكة قطعت بنكمّل لوحدنا بنفس الكود';sySave();render()}
+  }
+  SY.err='انتهت مدة الكود — اضغط «تسجيل الدخول بجوجل» تانى';sySave();render();
+  return false;
+}
 async function syGet(at,id){
   const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+at}});
   if(!r.ok)throw new Error('drive '+r.status);
@@ -1202,7 +1234,8 @@ document.addEventListener('click',ev=>{
     (async function(){
       for(let i=0;i<3;i++){
         try{
-          const ok=await syDevice();
+          const impl=(typeof SYNC_SEC!=='undefined'&&SYNC_SEC)?syDevicePage:syDevice;
+          const ok=await impl();
           if(!ok){render();return}
           SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};try{await accProveOwner()}catch(e){};await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true);
           return;
