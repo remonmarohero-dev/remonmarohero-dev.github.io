@@ -812,7 +812,7 @@ async function cfgLoad(){try{
   try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}
   try{applyTheme(CFG.theme)}catch(e){}
   const bu=CFG.bundle;
-  if(bu&&bu.id&&(+bu.ver||0)>(+localStorage.getItem('act5_bundle_ver_v1')||0))bundleFetch(bu.id,+bu.ver||0);
+  /* web build: no bundle swap (bundle = device-flow app) */
 }catch(e){}}
 if(window.__ACT5_BUNDLE){try{localStorage.setItem('act5_bundle_ok_v1','ok');localStorage.removeItem('act5_bundle_try_v1')}catch(e){}}
 function applyTheme(t){
