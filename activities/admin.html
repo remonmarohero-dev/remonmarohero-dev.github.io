@@ -150,20 +150,52 @@ async function who(force){
   if(EMAIL&&!force)return EMAIL;
   const at=await access();
   const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",{headers:{Authorization:"Bearer "+at}});
-  const j=await r.json().catch(()=>({})); EMAIL=((j.user&&j.user.emailAddress)||"").toLowerCase(); return EMAIL;
+  const j=await r.json().catch(()=>({})); EMAIL=((j.user&&j.user.emailAddress)||"").toLowerCase(); try{if(EMAIL)localStorage.setItem("act5_owner_email_v1",EMAIL)}catch(e){} return EMAIL;
 }
 function loadGis(){return new Promise((res,rej)=>{ if(window.google&&google.accounts&&google.accounts.oauth2)return res(); const s=document.createElement("script"); s.src="https://accounts.google.com/gsi/client"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
-async function gisSignIn(){
+async function gisSignIn(silent){
   await loadGis();
   await new Promise((res,rej)=>{
     try{
       const tc=google.accounts.oauth2.initTokenClient({
         client_id:CID, scope:SCOPE,
-        callback:(r)=>{ if(r&&r.access_token){TOK={at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-60)*1000};saveTok(TOK);res()} else rej(new Error((r&&r.error)||"token")) }
+        callback:(r)=>{ if(r&&r.access_token){TOK={at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-60)*1000};saveTok(TOK);res()} else rej(new Error((r&&r.error)||"token")) },
+        error_callback:(e)=>{rej(new Error((e&&(e.type||e.message))||"interaction_required"))}
       });
-      tc.requestAccessToken();
+      tc.requestAccessToken(silent?{prompt:"none"}:{});
     }catch(e){rej(e)}
   });
+}
+async function restoreSession(){
+  const t=loadTok();
+  if(t&&t.exp>Date.now()+60000){TOK=t;try{await who(true)}catch(e){}return}
+  try{await gisSignIn(true);await who(true)}catch(e){}
+}
+function prefillEmail(){
+  const el=$("#pEmail");if(!el||el.value)return;
+  let em=EMAIL||"";
+  try{em=em||localStorage.getItem("act5_owner_email_v1")||""}catch(e){}
+  if(em)el.value=em;
+}
+async function ensureAccRead(){
+  try{if(!SETTINGS)await loadSettings()}catch(e){}
+  const aid=(SETTINGS&&SETTINGS.access&&SETTINGS.access.id)||ACCID;
+  if(!aid)return;
+  ACCID=aid;
+  try{
+    const txt=await driveRead(ACCID);
+    const d=JSON.parse(txt);
+    if(d&&typeof d==="object")ACCF={on:!!d.on,pin:d.pin||null,owner:d.owner||null,users:d.users||[]};
+  }catch(e){}
+  renderAcc();
+}
+function saveWhy(e){
+  const m=String((e&&e.message)||"");
+  if(/nologin/.test(m))return "مش مسجّل دخول بجوجل — اضغط «تسجيل الدخول بجوجل» فوق، وبعد ما يقول «تم الدخول» اضغط حفظ تانى";
+  if(/drive 40[13]/.test(m))return "درايف رفض العملية (توكن منتهى أو صلاحية) — اعمل «خروج» وبعدين سجّل دخول تانى";
+  if(/drive 404/.test(m))return "ملف الصلاحيات مش موجود على الحساب — اضغط «تجهيز / تحديث ملف الحماية» وجرّب تانى";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return "الاتصال بدرايف فشل (النت أو المتصفح منع الطلب) — راجع النت وجرّب تانى";
+  return m||"خطأ غير معروف";
 }
 async function driveUp(fileName,mime,body){
   const at=await access();
@@ -444,8 +476,10 @@ function renderPerm(){
 try{pScrBox()}catch(e){}
 async function boot(){
   try{await loadCfg();}catch(e){}
-  try{await who();}catch(e){}
+  await restoreSession();
   renderAuth();
+  try{await ensureAccRead()}catch(e){}
+  prefillEmail();
   if(EMAIL===OWNER){try{localStorage.setItem('act5_owner_v1','1')}catch(e){}try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
 $("#driveTest").onclick=async()=>{
@@ -504,7 +538,7 @@ $("#pAdd").onclick=async()=>{
     await accWrite();renderAcc();
     $("#pEmail").value="";
     msg($("#pMsg"),"اتحفظ ✓ — "+maskMail(em)+" ("+(mode==="edit"?"إضافة وتعديل":"مشاهدة فقط")+") — التطبيق هياخد الإعدادات أول فتح على النت",true);
-  }catch(e){msg($("#pMsg"),"فشل: "+(e&&e.message||e),false)}
+  }catch(e){msg($("#pMsg"),"فشل الحفظ: "+saveWhy(e),false)}
 };
 $("#pReload").onclick=async()=>{
   msg($("#pMsg"),"بنحدّث…","");
