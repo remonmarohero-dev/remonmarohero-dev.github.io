@@ -950,7 +950,9 @@ function permCalc(){
   const h=em?accHash(em):'';
   const all=P_SCREENS.map(x=>x[0]);
   let p;
-  if(isOwnerDevice()||(h&&ACC&&ACC.owner&&ACC.owner.h&&h===ACC.owner.h))p={m:'edit',s:all,who:em,owner:true};
+  let oh=(ACC&&ACC.owner&&ACC.owner.h)||'';if(!oh){try{oh=String(localStorage.getItem('act5_ownerh_v1')||'')}catch(e){}}
+  /* المالك دايماً كل الشاشات + تعديل، مهما كان متأشّر له فى اللوحة */
+  if(isOwnerDevice()||(h&&oh&&h===oh))p={m:'edit',s:all,who:em,owner:true};
   else if(h&&ACC&&Array.isArray(ACC.users)){
     const u=ACC.users.filter(x=>x&&x.h===h)[0];
     if(u&&u.st!=='off'){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false}}
@@ -960,7 +962,7 @@ function permCalc(){
   try{localStorage.setItem('act5_perm_v1',JSON.stringify(p))}catch(e){}
   return p;
 }
-function canSee(v){const k=permKey(v);if(!PERM)return true;if(k==='home')return true;return PERM.s.indexOf(k)>=0}
+function canSee(v){const k=permKey(v);if(!PERM)return true;if(PERM.owner)return true;if(k==='home')return true;return PERM.s.indexOf(k)>=0}
 function canEdit(){return !!(PERM&&PERM.m==='edit')}
 function applyPerm(){
   const ro=!canEdit();
@@ -978,6 +980,7 @@ async function accLoad(){
     const r=await fetch(driveUrl(id),{cache:'no-store'});if(!r.ok)return;
     const j=await r.json();if(!j||typeof j!=="object")return;
     accSave({on:!!j.on,pin:j.pin||null,owner:j.owner||null,users:j.users||[],at:+j.at||0});
+    try{if(j.owner&&j.owner.h)localStorage.setItem('act5_ownerh_v1',String(j.owner.h))}catch(e){}
   }catch(e){}
 }
 async function syEmail(){
@@ -1101,7 +1104,7 @@ document.addEventListener('click',ev=>{
   const a=t.dataset.act;
   PERM=PERM||permCalc();
   if(!canEdit()&&P_WRITE.indexOf(a)>=0){toast('مشاهدة فقط — مفيش صلاحية إضافة أو تعديل');return}
-  if(!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){toast('الشاشة دى مش متاحة لحسابك');return}
+  if(!(PERM&&PERM.owner)&&!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){toast('الشاشة دى مش متاحة لحسابك');return}
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
   else if(a==='home'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='journal'||a==='budget'||a==='kzn'||a==='debts'||a==='tab:acts'){const vv=a==='tab:acts'?'acts':a;VIEW={v:vv,id:null,month:''};render();window.scrollTo(0,0)}
