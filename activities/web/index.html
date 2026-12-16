@@ -273,15 +273,9 @@ function menuView(){
   const g=grand();
   const tile=(act,label,sub,icon)=>`<button class="mtile" data-act="${act}">
       <span class="mi"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="ml">${label}</span><span class="ms">${sub}</span></button>`;
-  const acct=(SY&&SY.tok)
-    ? `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b><p class="hint">المزامنة على حسابك فى جوجل: <b dir="ltr">${esc(SY.email||'جوجل')}</b></p><p class="hint">البيانات بتتحفظ فى درايف الحساب ده بس.${SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):''}</p>
-        <div style="display:flex;gap:.4rem;margin-top:.4rem"><button class="btn sm" data-act="synow">مزامنة الآن</button><button class="btn ghost sm" data-act="syout">خروج</button></div></div>`
-    : `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b>${knownEmail()?`<p class="hint">الحساب: <b dir="ltr">${esc(knownEmail())}</b> — المزامنة متوقفة لحد ما تسجّل دخول جوجل من جديد.</p>`:`<p class="hint">مش متصل بحساب جوجل</p>`}
-        <button class="btn sm" style="margin-top:.4rem" data-act="syin">تسجيل الدخول بجوجل</button></div>`;
   return `<div class="mwrap">
     <div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
       <h2>الأنشطة الخمسة</h2><p>إيراد ومصروف لكل نشاط</p></div>
-    ${acct}
     <div class="kpi3">
       <div><span>إيراد</span><b>${fmt(g.i)}</b></div>
       <div><span>مصروف</span><b>${fmt(g.o)}</b></div>
@@ -801,7 +795,7 @@ function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
 const SSOK='act5_sso_v1';
 function ssoTok(){try{const t=JSON.parse(localStorage.getItem(SSOK)||'null');if(t&&t.at&&t.exp>Date.now()+60000)return t}catch(e){}return null}
 function ssoAdopt(t){if(!t||!t.at)return false;const exp=+t.exp||(Date.now()+3000000);try{localStorage.setItem(SSOK,JSON.stringify({at:t.at,exp:exp}))}catch(e){};SY.tok={at:t.at,exp:exp};sySave();return true}
-window.addEventListener('message',function(ev){const d=ev&&ev.data;if(d&&d.t==='act5_sso'&&d.at){if(ssoAdopt(d)){try{gateBoot()}catch(e){}}}});
+window.addEventListener('message',function(ev){const d=ev&&ev.data;if(d&&d.t==='act5_sso'&&d.at){if(ssoAdopt(d)){try{gateBoot()}catch(e){};try{sySync(true)}catch(e){}}}});
 async function syTok(){
   const _s=ssoTok();if(_s)return _s.at;
   const t=SY.tok;if(!t||!t.at)throw new Error('nologin');
@@ -972,6 +966,7 @@ function syApplyPull(){
 }
 function settingsView(){
   const lpn=localPin();
+  const pinOk=(lpn&&lpn.off)||localPinUnlocked();
   const pinState=lpn&&lpn.off?'القفل متوقف على الجهاز ده':(lpn&&lpn.h?'القفل شغّال برقم على الجهاز ده':(accActive()&&ACC&&ACC.pin&&ACC.pin.h?'القفل شغّال برقم الحساب':(accActive()?'مفيش رقم متحدد':'مقفول من اللوحة')));
   const sy=SY&&SY.tok?('متصل'+(SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):'')):'مش متصل';
   return `
@@ -982,14 +977,14 @@ function settingsView(){
     </div></div>
   <div class="card"><b>إدارة الأنشطة</b><p class="hint">إضافة نشاط جديد أو تغيير اسم نشاط أو حذفه</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
-  <div class="card"><b>المزامنة مع جوجل</b><p class="hint">${esc(sy)}</p>
-    <button class="btn sm" style="margin-top:.4rem" data-act="sync">فتح</button></div>
+  <div class="card"><b>المزامنة مع جوجل</b><p class="hint">${pinOk?esc(sy):'ادخل الرقم السري الأول عشان المزامنة تفتح.'}</p>
+    ${pinOk?`<button class="btn sm" style="margin-top:.4rem" data-act="sync">فتح</button>`:''}</div>
   <div class="card"><b>النسخ الاحتياطية المحلية</b><p class="hint">بتتحفظ لوحدها قبل أي مزامنة — آخر 5 نسخ.</p>
     ${localBks().length?localBks().map(b=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-top:.35rem"><span class="hint" style="margin:0">${esc(new Date(b.at).toLocaleString('ar-EG'))}</span><button class="btn sm" data-act="bkrestore" data-id="${esc(b.k)}">استرجاع</button></div>`).join(''):'<p class="hint">مفيش نسخ محفوظة لسه.</p>'}</div>
-  <div class="card"><b>جلب من السحابة</b><p class="hint">بيقرأ نسخة جوجل درايف ويعرض اللي فيها قبل أي تغيير، وبعدها تختار تطبّقها.</p>
+  ${pinOk?`<div class="card"><b>جلب من السحابة</b><p class="hint">بيقرأ نسخة جوجل درايف ويعرض اللي فيها قبل أي تغيير، وبعدها تختار تطبّقها.</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="sypull">جلب وعرض</button>
     ${PULLDOC?`<button class="btn sm" style="margin-top:.4rem;margin-right:.3rem" data-act="syapply">تطبيق النسخة السحابية</button>`:''}
-    <p class="hint" style="margin-top:.4rem">${esc(PULLINFO||'')}</p></div>
+    <p class="hint" style="margin-top:.4rem">${esc(PULLINFO||'')}</p></div>`:''}
   <div class="card"><b>تحديث البرنامج</b><p class="hint">بيتأكد إن عندك آخر نسخة، وبيحمّل التحديث لو نزل جديد.</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="updcheck">تحقق من التحديث</button></div>
   <div class="card"><b>تصدير نسخة احتياطية كاملة</b><p class="hint">حفظ ملف البيانات للاسترجاع لاحقاً</p>
@@ -1653,7 +1648,7 @@ document.addEventListener('click',ev=>{
           const impl=(typeof SYNC_SEC!=='undefined'&&SYNC_SEC)?syDevicePage:syDevice;
           const ok=await impl();
           if(!ok){render();return}
-          SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};try{await accProveOwner()}catch(e){};await accLoad();GATE=await gateEval();render();
+          SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};try{await accProveOwner()}catch(e){};await accLoad();GATE=await gateEval();render();try{await sySync(true)}catch(e){}render();
           return;
         }catch(e){
           const m=String(e&&e.message||e);
