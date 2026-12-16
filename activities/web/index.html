@@ -94,6 +94,9 @@ body.gate-only .credit{margin-top:auto;padding-bottom:1.3rem}
 .gate-note{font-size:.72rem;line-height:1.9;color:rgba(255,255,255,.74);font-weight:700;margin:.55rem 0 0}
 body.home-bg .devbox{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
 body.home-bg .devbox .hint{color:rgba(255,255,255,.85)}
+.lockrow{text-align:center;margin:.1rem 0 .8rem}
+.lockbtn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);color:#fff;font-family:inherit;font-weight:800;font-size:.82rem;padding:.55rem 1.1rem;border-radius:.85rem;cursor:pointer}
+.lockbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
 /* ===== الميزانية بشكل ورقة الحساب ===== */
 .bgtop{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .6rem;margin-bottom:.7rem;text-align:center}
 .bgtop .bgname{font-size:.66rem;font-weight:800;line-height:1.8;color:var(--ink)}
@@ -283,6 +286,7 @@ function menuView(){
       <div><span>مصروف</span><b>${fmt(g.o)}</b></div>
       <div><span>الصافي</span><b class="${g.n<0?'neg':'pos'}">${fmt(g.n)}</b></div>
     </div>
+    <div class="lockrow"><button class="lockbtn" data-act="lockapp"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>قفل التطبيق</button></div>
     <div class="mgrid">
       ${tile('acts','الأنشطة','الخمسة أنشطة وكل نشاط لوحده','<path d="M4 7h7v7H4zM13 7h7v4h-7zM13 13h7v7h-7zM4 16h7v5H4z"/>')}
       ${tile('journal','القيود','إيراد ومصروف يومى','<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>')}
@@ -1518,6 +1522,13 @@ document.addEventListener('click',ev=>{
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){window.print()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
+  else if(a==='lockapp'){
+    try{sessionStorage.removeItem(LPUNL);localStorage.removeItem(LPUNL);sessionStorage.removeItem('act5_unlock_v1')}catch(e){}
+    const _l=localPin();
+    if(_l&&_l.h&&!_l.off){GATE='locked';PINERR=''}
+    else{GATE='setup';PINERR=''}
+    render();window.scrollTo(0,0);
+  }
   else if(a==='pinforgot'){pinForgot()}
   else if(a==='unlock'){tryUnlock();if(GATE==='ok'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}}
   else if(a==='exp'){exportFile()}
