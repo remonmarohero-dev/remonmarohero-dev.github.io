@@ -9,7 +9,9 @@
 :root{--blue:#1e3a8a;--blue2:#2563eb;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#059669;--bad:#e11d48;--card:#fff;--r:1rem;--rb:.75rem}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:3.2rem}
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg) url('bg.jpg') center/cover no-repeat fixed;color:var(--ink);padding-bottom:3.2rem}
+body::before{content:'';position:fixed;inset:0;background:rgba(241,245,249,.86);pointer-events:none;z-index:-1}
+.church{background:#fff;border-bottom:1px solid var(--line);color:var(--muted);font-size:.66rem;font-weight:700;text-align:center;padding:.35rem .7rem;line-height:1.7}
 .wrap{max-width:46rem;margin:0 auto;padding:.8rem}
 .topbar{background:var(--blue);color:#fff;padding:.8rem 1rem;padding-top:calc(.8rem + env(safe-area-inset-top));display:flex;align-items:center;gap:.6rem;position:sticky;top:0;z-index:5}
 .topbar h1{font-size:1.05rem;margin:0;font-weight:800;flex:1}
@@ -50,6 +52,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 .del{background:none;border:0;color:var(--bad);font-size:.9rem;cursor:pointer;padding:0 .2rem}
 .empty{text-align:center;color:var(--muted);font-size:.8rem;padding:1rem 0}
 .credit{text-align:center;font-size:.7rem;color:var(--muted);font-weight:700;padding:.9rem 0 .3rem}
+@media print{body{background:#fff !important}body::before{display:none}.tabs{display:none}.church{display:block !important}}
 .credit b{color:var(--blue)}
 .totrow td{font-weight:900;border-top:2px solid var(--line)}
 .monthbar{display:flex;gap:.4rem;align-items:center;margin-bottom:.5rem}
@@ -117,6 +120,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
   <button class="ibtn" id="btnReport" data-act="report">الملخص</button>
   <span class="roTag" id="roTag" style="display:none">مشاهدة فقط</span>
 </div>
+<div class="church">مطرانية الأقباط الأرثوذكس - كنيسة الشهيد العظيم مارمينا - قطاع خدمات الأنبا صموئيل</div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs">
   <button data-act="tab:home">الرئيسية</button>
