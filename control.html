@@ -125,7 +125,6 @@ function injectEmbed(){
 }
 function pick(k){
   var a=APPS[k];if(!a)return;
-  try{localStorage.setItem(K,k)}catch(e){}
   document.title='شاشة التحكم — '+a.t;
   q('#pick').style.display='none';
   q('#wrap').style.display='';
@@ -158,7 +157,7 @@ q('#seg').addEventListener('click',function(ev){
   var b=ev.target.closest('button[data-app]');if(!b)return;
 });
 try{renderLinks()}catch(e){}
-try{var last=localStorage.getItem(K);if(last&&APPS[last])pick(last)}catch(e){}
+/* تفتح دايمًا على الاختيار */
 </script>
 </body>
 </html>
