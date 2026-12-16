@@ -212,7 +212,13 @@ function menuView(){
   const g=grand();
   const tile=(act,label,sub,icon)=>`<button class="mtile" data-act="${act}">
       <span class="mi"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="ml">${label}</span><span class="ms">${sub}</span></button>`;
+  const acct=(SY&&SY.tok)
+    ? `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b><p class="hint">متصل: <span dir="ltr">${esc(SY.email||'')}</span>${SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):''}</p>
+        <div style="display:flex;gap:.4rem;margin-top:.4rem"><button class="btn sm" data-act="synow">مزامنة الآن</button><button class="btn ghost sm" data-act="syout">خروج</button></div></div>`
+    : `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b><p class="hint">مش متصل بحساب جوجل</p>
+        <button class="btn sm" style="margin-top:.4rem" data-act="syin">تسجيل الدخول بجوجل</button></div>`;
   return `<div class="mwrap">
+    ${acct}
     <div class="kpi3">
       <div><span>إيراد</span><b>${fmt(g.i)}</b></div>
       <div><span>مصروف</span><b>${fmt(g.o)}</b></div>
@@ -609,6 +615,22 @@ function saveOpening(){
 const SYNC_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='act5-sync.json';
 const SYK='act5_sync_v1';
 let SY={};try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{}}catch(e){SY={}}
+let SESS=1;try{SESS=(+localStorage.getItem('act5_sess_v1')||0)+1;localStorage.setItem('act5_sess_v1',String(SESS))}catch(e){}
+function acctGate(){try{return !(SY&&SY.tok)&&SESS>1}catch(e){return false}}
+function signGateView(){
+  return `<div class="card" style="max-width:26rem;margin:1.4rem auto;text-align:center">
+    <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(160deg,var(--blue2),var(--blue));display:flex;align-items:center;justify-content:center;margin:0 auto .6rem">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+    </div>
+    <h2 style="justify-content:center">قبل ما تبدأ</h2>
+    <p class="hint">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p>
+    <button class="btn" data-act="syin" style="margin-top:.8rem;width:100%">تسجيل الدخول بجوجل</button>
+    ${SY&&SY.dev?`<p class="hint" style="margin-top:.6rem">افتح <b dir="ltr">${esc(SY.dev.url)}</b> واكتب الكود: <b dir="ltr" style="font-size:1rem">${esc(SY.dev.code)}</b></p>`:''}
+    ${SY&&SY.msg?`<p class="hint" style="color:var(--ok);font-weight:800">${esc(SY.msg)}</p>`:''}
+    ${SY&&SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}
+    <p class="hint" style="font-size:.75rem;margin-top:.6rem">البيانات اللى على الجهاز مش بتتمسح.</p>
+  </div>`;
+}
 function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
 async function syTok(){
   const t=SY.tok;if(!t||!t.at)throw new Error('nologin');
@@ -1015,6 +1037,14 @@ function render(){
     $('#btnBack').style.display='none';$('#btnReport').style.display='none';const _bh0=$('#btnHome');if(_bh0)_bh0.style.display='none';
     if(tb0)tb0.style.display='none';
     $('#app').innerHTML=gateView();
+    return;
+  }
+  if(acctGate()){
+    $('#ttl').textContent='الأنشطة';$('#sub').textContent='';
+    $('#btnBack').style.display='none';$('#btnReport').style.display='none';
+    const _bh1=$('#btnHome');if(_bh1)_bh1.style.display='none';
+    if(tb0)tb0.style.display='none';
+    $('#app').innerHTML=signGateView();
     return;
   }
   PERM=permCalc();
