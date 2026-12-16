@@ -110,7 +110,7 @@ img,textarea,table{max-width:100%}
     </div>
     <div class="row" id="pScreens" style="gap:.9rem"></div>
     <div class="msg" id="pMsg"></div>
-    <p class="muted" style="font-size:.74rem">أى حد مش موجود فى القائمة أو حالته «موقوف»: مشاهدة فقط على الأنشطة والقيود والخزينة والميزانية والملخص، والإعدادات مخفية عنه. المالك (إيميلك) كل حاجة.</p>
+    <p class="muted" style="font-size:.74rem">إيميلك إنت (المالك) دايماً كل الشاشات مع الإضافة والتعديل، مهما اتعلّم عليه هنا — علاماته باينة مقفولة فوق. أى حد تانى مش موجود فى القائمة أو حالته «موقوف»: مشاهدة فقط على الأنشطة والقيود والخزينة والميزانية والملخص، والإعدادات مخفية عنه.</p>
   </div>
   <div class="card">
     <h2>كود البرنامج كامل</h2>
@@ -490,20 +490,30 @@ function pReadBox(){
 function pSetBox(list){
   document.querySelectorAll('#pScreens input[data-ps]').forEach(function(el){el.checked=(list||[]).indexOf(el.dataset.ps)>=0});
 }
+function ownerRowHTML(){
+  const oh=(ACCF&&ACCF.owner&&ACCF.owner.h)||"";
+  const od=(ACCF&&ACCF.owner&&ACCF.owner.d)||"إيميلك";
+  const boxes=PSCR.map(function(z){return '<label style="font-size:.72rem;white-space:nowrap;margin-inline-end:.4rem"><input type="checkbox" checked disabled> '+z[1]+'</label>'}).join('');
+  return '<tr data-h="'+oh+'" style="background:#eef2ff"><td dir="ltr" style="text-align:left"><b>'+od+'</b></td>'+
+    '<td><span class="pill ok">المالك</span></td>'+
+    '<td>'+boxes+'</td>'+
+    '<td style="white-space:nowrap"><span class="muted" style="font-size:.72rem">كل الشاشات دايماً</span></td></tr>';
+}
 function renderPerm(){
   pScrBox();
   const tb=$("#permBody");if(!tb)return;
-  const us=(ACCF&&Array.isArray(ACCF.users))?ACCF.users:[];
-  const cnt=$("#pCount");if(cnt)cnt.textContent=us.length?us.length+" مستخدم":"مفيش مستخدمين";
-  if(!us.length){tb.innerHTML='<tr><td colspan="4" class="muted">مفيش مستخدمين لسه — أى حد غيرك هيدخل مشاهدة فقط على الشاشات الأساسية</td></tr>';return}
-  tb.innerHTML=us.map(function(u){
+  const oh=(ACCF&&ACCF.owner&&ACCF.owner.h)||"";
+  const all=((ACCF&&Array.isArray(ACCF.users))?ACCF.users:[]);
+  const us=all.filter(function(u){return !(oh&&u&&u.h===oh)});
+  const cnt=$("#pCount");if(cnt)cnt.textContent="المالك + "+(us.length?us.length+" مستخدم":"مفيش مستخدمين تانيين");
+  tb.innerHTML=ownerRowHTML()+(us.length?us.map(function(u){
     const st=(u.st==="off")?"off":"on";
     const boxes=PSCR.map(function(z){return '<label style="font-size:.72rem;white-space:nowrap;margin-inline-end:.4rem"><input type="checkbox" data-s="'+z[0]+'"'+(((u.s||[]).indexOf(z[0])>=0)?' checked':'')+'> '+z[1]+'</label>'}).join('');
     return '<tr data-h="'+(u.h||'')+'"><td dir="ltr" style="text-align:left">'+(u.d||'—')+'</td>'+
       '<td><span class="pill '+(st==="off"?"":"ok")+'">'+(st==="off"?"موقوف":"مفعّل")+'</span></td>'+
       '<td>'+boxes+'</td>'+
       '<td style="white-space:nowrap"><button class="btn sm" data-usave="1">حفظ</button> <button class="btn ghost sm" data-utog="1">'+(st==="off"?"تفعيل":"إيقاف")+'</button></td></tr>';
-  }).join('');
+  }).join(''):'<tr><td colspan="4" class="muted">مفيش مستخدمين تانيين لسه — أى حد غيرك هيدخل مشاهدة فقط على الشاشات الأساسية</td></tr>');
 }
 async function boot(){
   try{await loadCfg();}catch(e){}
