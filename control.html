@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شاشة التحكم</title>
+<meta name="theme-color" content="#1e3a8a">
+<style>
+  :root{--blue:#1e3a8a;--blue2:#2563eb;--bg:#f1f5f9;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+  header{background:linear-gradient(160deg,var(--blue2),var(--blue));color:#fff;padding:.7rem .9rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+  header h1{font-size:1rem;margin:0;flex:1;white-space:nowrap}
+  .seg{display:flex;background:rgba(255,255,255,.16);border-radius:99px;padding:3px;gap:3px}
+  .seg button{border:0;background:transparent;color:#fff;font-family:inherit;font-weight:800;font-size:.85rem;padding:.45rem 1rem;border-radius:99px;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--blue)}
+  .seg button[disabled]{opacity:.45;cursor:default}
+  main{padding:1rem .9rem;max-width:44rem;margin:0 auto}
+  .tiles{display:grid;grid-template-columns:1fr;gap:.8rem}
+  @media(min-width:560px){.tiles{grid-template-columns:1fr 1fr}}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:1.1rem;text-align:right;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:.35rem;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  .tile b{font-size:1.15rem;color:var(--blue)}
+  .tile span{font-size:.82rem;color:var(--muted)}
+  .tile:active{transform:scale(.99)}
+  #fr{display:none;border:0;width:100%;height:calc(100vh - 108px);background:var(--bg)}
+  .bar{display:flex;gap:.5rem;align-items:center;margin-bottom:.6rem;flex-wrap:wrap}
+  .bar a,.bar button{font-family:inherit;font-weight:800;font-size:.8rem;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:99px;padding:.4rem .85rem;text-decoration:none;cursor:pointer}
+  .credit{text-align:center;font-size:.72rem;color:var(--muted);padding:.7rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>شاشة التحكم</h1>
+  <div class="seg" id="seg">
+    <button data-app="daftar">دفتر</button>
+    <button data-app="act">الأنشطة</button>
+  </div>
+</header>
+
+<main id="pick">
+  <div class="tiles">
+    <button class="tile" data-app="daftar"><b>دفتر</b><span>الحاسبة والحساب — لوحة صاحب البرنامج</span></button>
+    <button class="tile" data-app="act"><b>الأنشطة</b><span>الأنشطة الخمسة — لوحة صاحب البرنامج</span></button>
+  </div>
+</main>
+
+<div id="wrap" style="display:none">
+  <main style="padding-bottom:0">
+    <div class="bar">
+      <button id="back">رجوع للاختيار</button>
+      <a id="tab" href="#" target="_blank" rel="noopener">فتح فى تاب جديد</a>
+    </div>
+  </main>
+  <iframe id="fr" title="لوحة التحكم"></iframe>
+</div>
+
+<div class="credit">تصميم <b>ريمون إبراهيم</b></div>
+
+<script>
+var APPS={
+  daftar:{t:'دفتر',u:'https://remonmarohero-dev.github.io/daftar/admin.html'},
+  act:{t:'الأنشطة',u:'https://remonmarohero-dev.github.io/activities/admin.html'}
+};
+var K='ctl_app_v1';
+function q(s){return document.querySelector(s)}
+function pick(k){
+  var a=APPS[k];if(!a)return;
+  try{localStorage.setItem(K,k)}catch(e){}
+  document.title='شاشة التحكم — '+a.t;
+  q('#pick').style.display='none';
+  q('#wrap').style.display='';
+  var fr=q('#fr');
+  if(fr.getAttribute('data-src')!==a.u){fr.setAttribute('data-src',a.u);fr.src=a.u}
+  fr.style.display='block';
+  q('#tab').href=a.u;
+  [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.classList.toggle('on',b.dataset.app===k)});
+  try{window.scrollTo(0,0)}catch(e){}
+}
+function home(){
+  try{localStorage.removeItem(K)}catch(e){}
+  document.title='شاشة التحكم';
+  q('#pick').style.display='';
+  q('#wrap').style.display='none';
+  q('#fr').style.display='none';
+  [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.classList.remove('on')});
+}
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest('[data-app]');
+  if(t){pick(t.dataset.app);return}
+  if(ev.target.closest('#back')){home()}
+});
+q('#seg').addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-app]');if(!b)return;
+});
+try{var last=localStorage.getItem(K);if(last&&APPS[last])pick(last)}catch(e){}
+</script>
+</body>
+</html>
