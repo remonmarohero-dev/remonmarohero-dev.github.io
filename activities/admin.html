@@ -494,7 +494,8 @@ $("#pAdd").onclick=async()=>{
   if(!sc.length){msg($("#pMsg"),"اختار شاشة واحدة على الأقل",false);return}
   const mode=($("#pMode")||{}).value==="edit"?"edit":"view";
   try{
-    if(!ACCID)await accEnsure();
+    if(!ACCID){try{await accEnsure()}catch(e){}}
+    if(!ACCID)throw new Error("مش قادر أجهّز ملف الصلاحيات على درايف — جرّب زرار «تجهيز / تحديث ملف الحماية»");
     const h=accHash(em);
     ACCF.users=Array.isArray(ACCF.users)?ACCF.users:[];
     const i=ACCF.users.map(function(u){return u&&u.h}).indexOf(h);
