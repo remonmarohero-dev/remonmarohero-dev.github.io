@@ -9,8 +9,8 @@
 :root{--blue:#1e3a8a;--blue2:#2563eb;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#059669;--bad:#e11d48;--card:#fff;--r:1rem;--rb:.75rem}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg) url('bg.jpg') center/cover no-repeat fixed;color:var(--ink);padding-bottom:3.2rem}
-body::before{content:'';position:fixed;inset:0;background:rgba(241,245,249,.86);pointer-events:none;z-index:-1}
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background-color:var(--bg);background-image:var(--bgimg,none);background-position:center;background-size:cover;background-repeat:no-repeat;background-attachment:fixed;color:var(--ink);padding-bottom:3.2rem}
+body::before{content:'';position:fixed;inset:0;background:rgba(241,245,249,var(--scrim,.86));pointer-events:none;z-index:-1}
 .church{background:#fff;border-bottom:1px solid var(--line);color:var(--muted);font-size:.66rem;font-weight:700;text-align:center;padding:.35rem .7rem;line-height:1.7}
 .wrap{max-width:46rem;margin:0 auto;padding:.8rem}
 .topbar{background:var(--blue);color:#fff;padding:.8rem 1rem;padding-top:calc(.8rem + env(safe-area-inset-top));display:flex;align-items:center;gap:.6rem;position:sticky;top:0;z-index:5}
@@ -52,6 +52,11 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 .del{background:none;border:0;color:var(--bad);font-size:.9rem;cursor:pointer;padding:0 .2rem}
 .empty{text-align:center;color:var(--muted);font-size:.8rem;padding:1rem 0}
 .credit{text-align:center;font-size:.7rem;color:var(--muted);font-weight:700;padding:.9rem 0 .3rem}
+.bgprev{margin-top:.5rem;min-height:110px;border:1px dashed var(--line);border-radius:var(--rb);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.75rem;font-weight:700;overflow:hidden;padding:.3rem}
+.bgprev img{max-width:100%;max-height:150px;display:block;border-radius:.4rem}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;padding:0;border:0;border-radius:99px;background:var(--line);margin:.45rem 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue2);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--blue2);border:2px solid #fff;cursor:pointer}
 @media print{body{background:#fff !important}body::before{display:none}.tabs{display:none}.church{display:block !important}}
 .credit b{color:var(--blue)}
 .totrow td{font-weight:900;border-top:2px solid var(--line)}
@@ -772,6 +777,18 @@ function settingsView(){
     <label class="btn sm" style="margin-top:.4rem;display:inline-block">اختيار ملف<input type="file" id="impFile" accept="application/json,.json" data-act="imp" hidden></label></div>
   <div class="card"><b>الشكل والألوان</b><p class="hint">ألوان البرنامج ولون الخلفية</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="lookopen">فتح</button></div>
+  <div class="card"><b>صورة الخلفية</b>
+    <p class="hint">اختار صورة من جهازك وحدّد وضوحها. بتتحفظ على الجهاز ده بس، ومش بتظهر في الطباعة.</p>
+    <div class="bgprev" id="bgPrev">${bgImg()?'<img src="'+bgImg()+'" alt="">':'مفيش صورة مختارة'}</div>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem">
+      <label class="btn sm" style="display:inline-block">اختيار صورة<input type="file" id="bgFile" accept="image/*" hidden></label>
+      <button class="btn ghost sm" data-act="bgdel">إزالة الصورة</button>
+    </div>
+    <div style="margin-top:.7rem">
+      <label for="bgAlpha">وضوح الصورة <b id="bgv">${bgVis()}%</b></label>
+      <input type="range" id="bgAlpha" min="0" max="85" step="5" value="${bgVis()}">
+      <p class="hint">كل ما تقلّل النسبة، الصورة تبان أهدى والكلام يبقى أوضح.</p>
+    </div></div>
   ${`<div class="card"><b>شاشة التحكم</b><p class="hint">لوحة صاحب البرنامج — تعديل الكود والنشر لكل المستخدمين</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="panel">فتح</button></div>`}
   <div class="card"><b>تصدير تقرير إكسل (CSV)</b><p class="hint">جدول ملخص بالأنشطة والإيراد والمصروف والصافي</p>
@@ -901,6 +918,46 @@ function saveLocalTheme(){
   applyTheme(t);render();toast('اتحفظ الشكل ✓');
 }
 function resetLocalTheme(){try{localStorage.removeItem(THEMEK)}catch(e){};location.reload()}
+
+/* ===== صورة الخلفية: بيختارها المستخدم من جهازه ويتحكم فى وضوحها ===== */
+const BGK='act5_bgimg_v1', BGAK='act5_bgalpha_v1';
+function bgImg(){try{return localStorage.getItem(BGK)||''}catch(e){return ''}}
+function bgVis(){let v=25;try{v=parseInt(localStorage.getItem(BGAK),10)}catch(e){}if(!isFinite(v))v=25;return Math.min(85,Math.max(0,v))}
+function applyBg(){
+  const r=document.documentElement.style;
+  const u=bgImg();
+  if(u)r.setProperty('--bgimg','url("'+u+'")');else r.removeProperty('--bgimg');
+  r.setProperty('--scrim',((100-bgVis())/100).toFixed(2));
+}
+function setBgVis(v){
+  v=Math.min(85,Math.max(0,Math.round(+v||0)));
+  try{localStorage.setItem(BGAK,String(v))}catch(e){}
+  applyBg();
+}
+function pickBgFile(f){
+  if(!f)return;
+  if(!/^image\//.test(String(f.type||''))){toast('اختار صورة');return}
+  const rd=new FileReader();
+  rd.onload=function(){
+    const im=new Image();
+    im.onload=function(){
+      try{
+        const mx=1400, sc=Math.min(1,mx/Math.max(im.width||1,im.height||1));
+        const w=Math.max(1,Math.round((im.width||mx)*sc)), h=Math.max(1,Math.round((im.height||mx)*sc));
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(im,0,0,w,h);
+        let url=cv.toDataURL('image/jpeg',0.82);
+        try{localStorage.setItem(BGK,url)}
+        catch(e1){url=cv.toDataURL('image/jpeg',0.62);try{localStorage.setItem(BGK,url)}catch(e2){toast('الصورة كبيرة — جرّب صورة أصغر');return}}
+        applyBg();render();toast('اتحفظت صورة الخلفية ✓');
+      }catch(e){toast('مش قادر أقرا الصورة')}
+    };
+    im.onerror=function(){toast('مش قادر أقرا الصورة')};
+    im.src=String(rd.result||'');
+  };
+  rd.readAsDataURL(f);
+}
+function clearBg(){try{localStorage.removeItem(BGK)}catch(e){}applyBg();render();toast('اتشالت صورة الخلفية')}
 
 /* ===== الحماية بالرقم السري على الجهاز ده ===== */
 function localPin(){try{const v=JSON.parse(localStorage.getItem(LPINK)||'null');return (v&&(v.off||(v.h&&v.s)))?v:null}catch(e){return null}}
@@ -1235,6 +1292,7 @@ document.addEventListener('click',ev=>{
     DATA.acts.push({id:nextId(),name:nm,c:nextColor(),u:Date.now(),entries:[]});save();render();toast('اتضاف النشاط ✓')}
   else if(a==='looksave'){saveLocalTheme()}
   else if(a==='lookreset'){resetLocalTheme()}
+  else if(a==='bgdel'){clearBg()}
   else if(a==='syin'){SY.err='';SY.msg='';sySave();render();
     (async function(){
       for(let i=0;i<3;i++){
@@ -1261,8 +1319,13 @@ document.addEventListener('change',ev=>{
   if(t.id==='mSel'){VIEW.month=t.value;render()}
   if(t.id==='jMon'){VIEW.month=(t.value==='')?null:t.value;render()}
   if(t.id==='impFile'&&t.files&&t.files[0])importFile(t.files[0]);
+  if(t.id==='bgFile'&&t.files&&t.files[0])pickBgFile(t.files[0]);
   if(t.id==='rFrom'){VIEW.from=t.value;render()}
   if(t.id==='rTo'){VIEW.to=t.value;render()}
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t&&t.id==='bgAlpha'){setBgVis(t.value);const v=document.getElementById('bgv');if(v)v.textContent=bgVis()+'%'}
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Enter'&&VIEW.v==='new'&&ev.target.id==='newName'){ev.preventDefault();addAct()}
@@ -1383,6 +1446,7 @@ async function gateBoot(){
 }
 try{applyTheme(CFG&&CFG.theme)}catch(e){}
 try{applyLocalTheme()}catch(e){}
+try{applyBg()}catch(e){}
 setTimeout(gateBoot,600);
 setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)gateBoot()});
