@@ -993,7 +993,7 @@ function settingsView(){
     <button class="btn sm" style="margin-top:.4rem" data-act="exp">تحميل</button></div>
   <div class="card"><b>استيراد نسخة احتياطية</b><p class="hint">استرجاع البيانات من ملف JSON محفوظ</p>
     <label class="btn sm" style="margin-top:.4rem;display:inline-block">اختيار ملف<input type="file" id="impFile" accept="application/json,.json" data-act="imp" hidden></label></div>
-  <div class="card"><b>الشكل والألوان</b><p class="hint">ألوان البرنامج ولون الخلفية</p>
+  ${isOwnerNow()?`<div class="card"><b>الشكل والألوان</b><p class="hint">ألوان البرنامج ولون الخلفية</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="lookopen">فتح</button></div>
   <div class="card"><b>الكروت</b>
     <p class="hint">لون الكروت وحجمها فى كل الشاشات. بيتحفظوا على الجهاز ده.</p>
@@ -1021,7 +1021,7 @@ function settingsView(){
       <label for="bgAlpha">وضوح الصورة <b id="bgv">${bgVis()}%</b></label>
       <input type="range" id="bgAlpha" min="0" max="85" step="5" value="${bgVis()}">
       <p class="hint">كل ما تقلّل النسبة، الصورة تبان أهدى والكلام يبقى أوضح.</p>
-    </div></div>
+    </div></div>`:''}
   ${`<div class="card"><b>شاشة التحكم</b><p class="hint">لوحة صاحب البرنامج — تعديل الكود والنشر لكل المستخدمين</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="panel">فتح</button></div>`}
   <div class="card"><b>تصدير تقرير إكسل (CSV)</b><p class="hint">جدول ملخص بالأنشطة والإيراد والمصروف والصافي</p>
@@ -1043,6 +1043,7 @@ function manageView(){
     </div></div>`;
 }
 function lookView(){
+  if(!isOwnerNow())return `<div class="card"><b>الشكل والألوان</b><p class="hint">الإعداد ده لصاحب البرنامج بس.</p></div>`;
   const lt=localTheme();
   const c1=(lt&&lt.primary)||'#1e3a8a', c2=(lt&&lt.secondary)||'#2563eb', c3=(lt&&lt.bg)||'#f1f5f9';
   return `<div class="card"><h2>الشكل والألوان</h2>
@@ -1202,11 +1203,13 @@ function applyBg(){
   try{document.body.classList.toggle('has-img',!!u)}catch(e){}
 }
 function setBgVis(v){
+  if(!isOwnerNow())return;
   v=Math.min(85,Math.max(0,Math.round(+v||0)));
   try{localStorage.setItem(BGAK,String(v))}catch(e){}
   applyBg();
 }
 function pickBgFile(f){
+  if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}
   if(!f)return;
   if(!/^image\//.test(String(f.type||''))){toast('اختار صورة');return}
   const rd=new FileReader();
@@ -1246,8 +1249,8 @@ function applyCards(){
   else{r.removeProperty('--card');r.removeProperty('--cardT');r.removeProperty('--cg1');r.removeProperty('--cg2')}
   r.setProperty('--csc',String([0.85,1,1.18][cardSize()]));
 }
-function setCardColor(v){try{v?localStorage.setItem(CCK,v):localStorage.removeItem(CCK)}catch(e){};applyCards()}
-function setCardSize(v){try{localStorage.setItem(CSK,String(v))}catch(e){};applyCards()}
+function setCardColor(v){if(!isOwnerNow())return;try{v?localStorage.setItem(CCK,v):localStorage.removeItem(CCK)}catch(e){};applyCards()}
+function setCardSize(v){if(!isOwnerNow())return;try{localStorage.setItem(CSK,String(v))}catch(e){};applyCards()}
 const BGNAME='act5-bg';
 async function syBgFind(at){
   const q="name contains '"+BGNAME+"' and trashed=false";
@@ -1294,7 +1297,7 @@ async function syBgPull(manual){
     return true;
   }catch(e){if(manual)toast('مش قادر أجيب الصورة: '+(e&&e.message||e));return false}
 }
-function clearBg(){try{localStorage.removeItem(BGK)}catch(e){}applyBg();render();toast('اتشالت صورة الخلفية')}
+function clearBg(){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}try{localStorage.removeItem(BGK)}catch(e){}applyBg();render();toast('اتشالت صورة الخلفية')}
 
 /* ===== الحماية بالرقم السري على الجهاز ده ===== */
 function localPin(){try{const v=JSON.parse(localStorage.getItem(LPINK)||'null');return (v&&(v.off||(v.h&&v.s)))?v:null}catch(e){return null}}
@@ -1398,6 +1401,7 @@ function accHash(em){return sha256hex(String(em||'').trim().toLowerCase())}
 function accActive(){return !!(ACC&&ACC.on)}
 const OWNERK='act5_owner_v1';
 function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
+function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())return true}catch(e){}return false}
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','report'];
@@ -1646,7 +1650,7 @@ document.addEventListener('click',ev=>{
   else if(a==='acts'){VIEW={v:'acts',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='panel'){window.open('https://remonmarohero-dev.github.io/control.html','_blank','noopener')}
   else if(a==='manageopen'){VIEW={v:'manage',id:null,month:''};render();window.scrollTo(0,0)}
-  else if(a==='lookopen'){VIEW={v:'look',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='lookopen'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}VIEW={v:'look',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='pinopen'){VIEW={v:'pinv',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='updcheck'){toast('بنشوف لو فيه تحديث…');setTimeout(function(){
     pageUpdate().then(function(r){
@@ -1689,8 +1693,8 @@ document.addEventListener('click',ev=>{
   else if(a==='looksave'){saveLocalTheme()}
   else if(a==='lookreset'){resetLocalTheme()}
   else if(a==='bgdel'){clearBg()}
-  else if(a==='ccolreset'){setCardColor('');render();toast('رجعت الكروت للأبيض')}
-  else if(a==='csize'){setCardSize(+t.dataset.v);render()}
+  else if(a==='ccolreset'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor('');render();toast('رجعت الكروت للأبيض')}
+  else if(a==='csize'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardSize(+t.dataset.v);render()}
   else if(a==='syin'){SY.err='';SY.msg='';sySave();render();
     (async function(){
       for(let i=0;i<3;i++){
@@ -1709,7 +1713,7 @@ document.addEventListener('click',ev=>{
     })()}
   else if(a==='synow'){if(confirm('هيتم دمج بياناتك مع النسخة السحابية (مش مسح). نكمّل؟'))sySync(false)}
   else if(a==='sypull'){syPull()}
-  else if(a==='bgsync'){syBgPull(true)}
+  else if(a==='bgsync'){if(isOwnerNow())syBgPull(true);else toast('الشكل لصاحب البرنامج بس')}
   else if(a==='syapply'){syApplyPull()}
   else if(a==='bkrestore'){const id=t.dataset.id;let doc=null;try{doc=JSON.parse(localStorage.getItem(id)||'null')}catch(e){}
     if(!doc||!Array.isArray(doc.acts)){toast('النسخة دي مش مقروءة');return}
@@ -1736,14 +1740,14 @@ document.addEventListener('change',ev=>{
   if(t.id==='mSel'){VIEW.month=t.value;render()}
   if(t.id==='jMon'){VIEW.month=(t.value==='')?null:t.value;render()}
   if(t.id==='impFile'&&t.files&&t.files[0])importFile(t.files[0]);
-  if(t.id==='bgFile'&&t.files&&t.files[0])pickBgFile(t.files[0]);
-  if(t.id==='ccol'){setCardColor(String(t.value||''));render()}
+  if(t.id==='bgFile'&&t.files&&t.files[0]){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}pickBgFile(t.files[0]);}
+  if(t.id==='ccol'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor(String(t.value||''));render()}
   if(t.id==='rFrom'){VIEW.from=t.value;render()}
   if(t.id==='rTo'){VIEW.to=t.value;render()}
 });
 document.addEventListener('input',ev=>{
   const t=ev.target;
-  if(t&&t.id==='bgAlpha'){setBgVis(t.value);const v=document.getElementById('bgv');if(v)v.textContent=bgVis()+'%'}
+  if(t&&t.id==='bgAlpha'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setBgVis(t.value);const v=document.getElementById('bgv');if(v)v.textContent=bgVis()+'%'}
   if(t&&t.id==='dSearch'){
     const q=String(t.value||'').trim();
     FORM.dq=q;
