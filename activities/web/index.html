@@ -769,7 +769,7 @@ function settingsView(){
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
   <div class="card"><b>المزامنة مع جوجل</b><p class="hint">${esc(sy)}</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="sync">فتح</button></div>
-  <div class="card"><b>تحديث البرنامج</b><p class="hint">نسخة ${esc(String(ver))}</p>
+  <div class="card"><b>تحديث البرنامج</b><p class="hint">نسخة الصفحة: <b>${esc(pageCodeLabel())}</b>${codeVer()?' — آخر تحديث: '+esc(new Date(+codeVer()).toLocaleString('ar-EG')):''}</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="updcheck">تحقق من التحديث</button></div>
   <div class="card"><b>تصدير نسخة احتياطية كاملة</b><p class="hint">حفظ ملف البيانات للاسترجاع لاحقاً</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="exp">تحميل</button></div>
@@ -840,35 +840,70 @@ function pinView(){
 const CFGK='act5_cfg_v1';
 let CFG={};try{CFG=JSON.parse(localStorage.getItem(CFGK)||'{}')||{}}catch(e){CFG={}}
 function driveUrl(id,k){var kk=k||CFG.key||'';return 'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media'+(kk?'&key='+encodeURIComponent(kk):'')}
-async function pageUpdate(){
+function pageCode(){try{return +localStorage.getItem('act5_page_code_v1')||0}catch(e){return 0}}
+function pageCodeLabel(){const c=pageCode();return c?String(c):'الأصلية'}
+function badCodes(){try{const a=JSON.parse(localStorage.getItem('act5_bad_codes_v1')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+async function pageUpdate(tries){
+  tries=(tries===undefined)?3:tries;
+  let last=false;
+  for(let i=0;i<tries;i++){
+    last=await pageUpdateOnce();
+    if(last==='updated'||last==='current'||last==='skip')return last;
+    await new Promise(function(r){setTimeout(r,2000*(i+1))});
+  }
+  return last;
+}
+async function pageUpdateOnce(){
   try{
-    if(/remonmarohero-dev\.github\.io$/.test(location.hostname))return; /* نسخة الويب دايماً الأحدث */
+    if(/remonmarohero-dev\.github\.io$/.test(location.hostname))return 'current'; /* نسخة الويب دايماً الأحدث */
     const r=await fetch('https://remonmarohero-dev.github.io/activities/version.json?h='+Math.floor(Date.now()/600000),{cache:'no-store'});
-    if(!r.ok)return;
+    if(!r.ok)return false;
     const j=await r.json();
-    const v=+j.code||0;if(!v)return;
+    const v=+j.code||0;if(!v)return false;
     const curPage=+localStorage.getItem('act5_page_code_v1')||0;
-    if(v<=curPage)return;
+    if(v<=curPage)return 'current';
+    if(badCodes().indexOf(v)>=0)return 'skip'; /* نسخة عملت مشكلة قبل كده */
     const src=String(j.app||'https://remonmarohero-dev.github.io/activities/web/');
     let t=await (await fetch(src+'?h='+v,{cache:'no-store'})).text();
-    if(!t||t.length<5000||t.indexOf('</html>')<0||t.indexOf('data-act')<0)return;
+    if(!t||t.length<5000||t.indexOf('</html>')<0||t.indexOf('data-act')<0)return false;
     /* داخل التطبيق (أندرويد/ويندوز): نسخة الويب بتدخل جوجل بطريقة المتصفح، فنحط فيها دخول التطبيق (device flow) من نسختنا الحالية */
     if(typeof SYNC_SEC!=='undefined'){
       const a=t.indexOf('async function syTok(){'),b=t.indexOf('async function syFind(at){');
       const cm=/const SYNC_CID='[^']*',SYSC='([^']*)',SYNAME='([^']*)';/.exec(t);
-      if(a<0||b<=a||!cm)return;
+      if(a<0||b<=a||!cm)return false;
       t=t.slice(0,a)+syTok.toString()+'\n'+syDevice.toString()+'\n'+t.slice(b);
       t=t.replace(cm[0],"const SYNC_CID='"+SYNC_CID+"',SYNC_SEC='"+SYNC_SEC+"',SYSC='"+cm[1]+"',SYNAME='"+cm[2]+"';");
-      if(!/const SYNC_CID='[^']*',SYNC_SEC='[^']+',/.test(t)||t.indexOf('device')<0)return;
+      if(!/const SYNC_CID='[^']*',SYNC_SEC='[^']+',/.test(t)||t.indexOf('device')<0)return false;
     }
     const prev=localStorage.getItem('act5_bundle_v1');if(prev)localStorage.setItem('act5_bundle_prev_v1',prev);
     const stamp=Date.now();
-    localStorage.setItem('act5_bundle_v1',JSON.stringify({ver:stamp,html:t}));
+    localStorage.setItem('act5_bundle_v1',JSON.stringify({ver:stamp,code:v,html:t}));
     localStorage.setItem('act5_bundle_ver_v1',String(stamp));
     localStorage.setItem('act5_page_code_v1',String(v));
     localStorage.setItem('act5_bundle_ok_v1','pending');
     setTimeout(function(){try{location.reload()}catch(e){}},400);
+    return 'updated';
+  }catch(e){return false}
+}
+/* لو النسخة الجديدة فشلت ورجعنا لنسخة قديمة، نرجّع رقم الكود القديم ونفتكر إن النسخة دى عملت مشكلة */
+function pageSelfCheck(){
+  try{
+    let b=null;try{b=JSON.parse(localStorage.getItem('act5_bundle_v1')||'null')}catch(e){b=null}
+    const bc=(b&&+b.code)||0, pc=pageCode();
+    if(b&&pc&&bc&&bc<pc){
+      localStorage.setItem('act5_page_code_v1',String(bc));
+      try{
+        let bad=badCodes();if(bad.indexOf(pc)<0)bad.push(pc);
+        if(bad.length>6)bad=bad.slice(-6);
+        localStorage.setItem('act5_bad_codes_v1',JSON.stringify(bad));
+      }catch(e){}
+    }
   }catch(e){}
+}
+let lastPU=0;
+function pageUpdateSoon(){
+  const now=Date.now();if(now-lastPU<300000)return;lastPU=now;
+  setTimeout(function(){try{pageUpdate()}catch(e){}},800);
 }
 async function bundleFetch(id,ver){try{
   const r=await fetch(driveUrl(id),{cache:'no-store'});if(!r.ok)return;
@@ -1258,7 +1293,13 @@ document.addEventListener('click',ev=>{
   else if(a==='manageopen'){VIEW={v:'manage',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='lookopen'){VIEW={v:'look',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='pinopen'){VIEW={v:'pinv',id:null,month:''};render();window.scrollTo(0,0)}
-  else if(a==='updcheck'){toast('بنشوف لو فيه تحديث…');setTimeout(function(){pageUpdate()},300)}
+  else if(a==='updcheck'){toast('بنشوف لو فيه تحديث…');setTimeout(function(){
+    pageUpdate().then(function(r){
+      if(r==='updated')toast('فيه تحديث — بيتركب دلوقتي');
+      else if(r==='current')toast('عندك أحدث نسخة ('+pageCodeLabel()+')');
+      else if(r==='skip')toast('النسخة الجديدة دى عملت مشكلة قبل كده — هنستنى نسخة بعدها');
+      else toast('مش قادر أوصل للتحديث — جرّب والنت شغال');
+    }).catch(function(){toast('مش قادر أوصل للتحديث')})},300)}
   else if(a==='csvall'){try{
       const rows=[['النشاط','إيراد','مصروف','الصافي']];
       (DATA.acts||[]).forEach(function(x){const t=totalsFor(x);rows.push([x.name,String(t.i),String(t.o),String(t.n)])});
@@ -1448,7 +1489,11 @@ try{applyTheme(CFG&&CFG.theme)}catch(e){}
 try{applyLocalTheme()}catch(e){}
 try{applyBg()}catch(e){}
 setTimeout(gateBoot,600);
+try{pageSelfCheck()}catch(e){}
 setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
+setTimeout(function(){try{pageUpdate()}catch(e){}},25000);
+window.addEventListener('online',function(){try{pageUpdateSoon()}catch(e){}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){try{pageUpdateSoon()}catch(e){}}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)gateBoot()});
 window.addEventListener('online',function(){gateBoot()});
 render();
