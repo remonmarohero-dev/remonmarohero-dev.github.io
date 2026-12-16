@@ -916,8 +916,11 @@ async function bundleFetch(id,ver){try{
   setTimeout(function(){try{location.reload()}catch(e){}},400);
 }catch(e){}}
 async function cfgLoad(){try{
-  const r=await fetch('../config.json?h='+Math.floor(Date.now()/3600000),{cache:'no-store'});
-  if(!r.ok)return;
+  const hh=Math.floor(Date.now()/3600000);
+  let r=null;
+  try{r=await fetch('../config.json?h='+hh,{cache:'no-store'})}catch(e){r=null}
+  if(!r||!r.ok){try{r=await fetch('https://remonmarohero-dev.github.io/activities/config.json?h='+hh,{cache:'no-store'})}catch(e){r=null}}
+  if(!r||!r.ok)return;
   const cfg=await r.json();if(!cfg||typeof cfg!=='object')return;
   const k=cfg.key||CFG.key||'',src=cfg.src||CFG.src||'';
   if(!src)return;
@@ -1033,6 +1036,35 @@ function tryUnlock(){
     if(ACC&&ACC.pin&&ACC.pin.h&&pinHash(v,ACC.pin.s)===ACC.pin.h){PINERR='';markOwnerDevice();pinSetUnlocked(true);GATE='ok';VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
     else{PINERR='الرقم غلط';render()}
   }catch(e){PINERR='حصل خطأ، حاول تاني';render()}
+}
+let FORGOT={busy:false,msg:'',err:''};
+/* استرجاع الرقم: لازم دخول جوجل بحساب صاحب البرنامج، وبعدها بنمسح رقم الجهاز بس — البيانات مش بتتلمس */
+async function pinForgot(){
+  if(FORGOT.busy)return;
+  FORGOT.busy=true;FORGOT.err='';FORGOT.msg='بنتحقق من حساب جوجل…';PINERR='';render();
+  try{
+    if(!(SY&&SY.tok)){
+      const impl=(typeof SYNC_SEC!=='undefined'&&SYNC_SEC)?syDevicePage:syDevice;
+      const ok=await impl();
+      if(!ok){FORGOT.err='الدخول محتاج نت — جرّب تانى والنت شغال';return}
+      try{await syEmail()}catch(e){}
+    }
+    FORGOT.msg='بنتأكد إن الحساب ده حساب صاحب البرنامج…';render();
+    try{await withT(cfgLoad(),5000)}catch(e){}
+    let oh='';try{oh=String(localStorage.getItem('act5_ownerh_v1')||'')}catch(e){}
+    if(!oh){try{await withT(accLoad(),5000)}catch(e){};try{oh=String(localStorage.getItem('act5_ownerh_v1')||'')}catch(e){}}
+    const em=knownEmail();
+    const hh=em?accHash(em):'';
+    let owner=!!(hh&&oh&&hh===oh);
+    if(!owner){try{owner=await accProveOwner()}catch(e){}}
+    if(!owner){FORGOT.err='الحساب اللى دخلت بيه مش حساب صاحب البرنامج — سجّل دخول بالحساب الصح';return}
+    try{localStorage.removeItem('act5_pin_local_v1')}catch(e){}
+    try{sessionStorage.removeItem('act5_unlock_local_v1')}catch(e){}
+    try{markOwnerDevice()}catch(e){}
+    GATE='setup';PINERR='';FORGOT.msg='';FORGOT.err='';
+    toast('اتفتح — حدد رقم جديد');
+  }catch(e){FORGOT.err='مش قادر أتحقق: '+String(e&&e.message||e)}
+  finally{FORGOT.busy=false;render()}
 }
 function accSave(o){ACC=o;try{o?localStorage.setItem(ACCK,JSON.stringify(o)):localStorage.removeItem(ACCK)}catch(e){}}
 function sha256hex(str){
@@ -1204,7 +1236,10 @@ function gateView(){
     <input id="pinBox" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="width:9rem;text-align:center;font-size:1.4rem;letter-spacing:.4rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.7rem auto;display:block">
     <button class="btn" data-act="unlock" style="width:100%">دخول</button>
     <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
-    <p class="hint" style="font-size:.75rem">نسيت الرقم؟ من «الإعدادات» بعد الدخول تقدر تحدده من جديد.</p>`)+acctMini();
+    <button class="btn ghost" data-act="pinforgot" style="width:100%;margin-top:.4rem" ${FORGOT.busy?'disabled':''}>نسيت الرقم؟</button>
+    <p class="hint" style="font-size:.75rem">لو نسيت الرقم: اضغط «نسيت الرقم؟» وسجّل دخول بحساب جوجل بتاع صاحب البرنامج، وبعدها تحدد رقم جديد. البيانات مش بتتأثر.</p>
+    ${FORGOT.msg?`<p class="hint" style="color:var(--muted);font-weight:800">${esc(FORGOT.msg)}</p>`:''}
+    ${FORGOT.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(FORGOT.err)}</p>`:''}`)+acctMini();
   return '';
 }
 function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}catch(e){return ''}}
@@ -1265,6 +1300,7 @@ document.addEventListener('click',ev=>{
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){window.print()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
+  else if(a==='pinforgot'){pinForgot()}
   else if(a==='unlock'){tryUnlock();if(GATE==='ok'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}}
   else if(a==='exp'){exportFile()}
   else if(a==='imp'){$('#impFile').click()}
