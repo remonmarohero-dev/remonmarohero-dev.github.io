@@ -115,7 +115,8 @@ th{font-size:.72rem;color:var(--muted)}
 </div>
 <script>
 const CID="845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com", SCOPE="https://www.googleapis.com/auth/drive";
-const OWNER="remon.marohero@gmail.com";
+const OWNER_H="5bd8b7fc91f33fd67a85dae62cba6fcedfe6220fd083411a2931fa17971340e1";
+function isOwn(e){return sha256hex(String(e||"").trim().toLowerCase())===OWNER_H}
 const SYT='act5_admin_tok_v1';
 const $=s=>document.querySelector(s);
 const msg=(el,txt,ok)=>{if(!el)return;el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
@@ -222,7 +223,7 @@ function codeValid(txt){
 function renderAuth(){
   const t=loadTok();
   $("#authState").textContent=t?("داخل: "+(EMAIL||"…")):"مش داخل";
-  $("#authState").className="pill "+(t&&EMAIL===OWNER?"ok":"");
+  $("#authState").className="pill "+(t&&isOwn(EMAIL)?"ok":"");
   $("#signin").style.display=t?"none":"";
   $("#signout").style.display=t?"":"none";
 }
@@ -400,7 +401,7 @@ async function boot(){
   try{await loadCfg();}catch(e){}
   try{await who();}catch(e){}
   renderAuth();
-  if(EMAIL===OWNER){try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
+  if(isOwn(EMAIL)){try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
 $("#driveTest").onclick=async()=>{
   const out=[];
@@ -468,7 +469,7 @@ $("#pinOn").onchange=async()=>{
     try{
       var e=String(EMAIL||"").toLowerCase();
       if(!e)return;                      /* مش داخل: نسيب العلم زي ما هو */
-      if(e===String(OWNER||"").toLowerCase())localStorage.setItem("shell_owner_v1","1");
+      if(isOwn(e))localStorage.setItem("shell_owner_v1","1");
       else localStorage.removeItem("shell_owner_v1");
     }catch(x){}
   }
