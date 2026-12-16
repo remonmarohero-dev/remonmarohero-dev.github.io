@@ -138,6 +138,9 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
   <button data-act="tab:report">الملخص</button>
 </div>
 <div class="credit">تصميم <b>ريمون إبراهيم</b><span id="cv" style="opacity:.7"></span></div>
+<script>
+(function(){var n=0,t=0;document.addEventListener('click',function(ev){var el=ev.target&&ev.target.closest?ev.target.closest('#cv'):null;if(!el)return;var now=Date.now();if(now-t>1200)n=0;t=now;n++;if(n>=5){n=0;try{var on=localStorage.getItem('act5_owner_v1')==='1';if(on)localStorage.removeItem('act5_owner_v1');else localStorage.setItem('act5_owner_v1','1');toast(on?'وضع المالك اتقفل':'وضع المالك اتفعّل ✓');if(VIEW.v==='settings')render()}catch(e){}}})})();
+</script>
 <div class="toast" id="toast"></div>
 <script>
 const K='act5_data_v2';
@@ -688,11 +691,7 @@ function syncView(){
   <div class="card"><h2>ملاحظة</h2><p class="hint">لو عدّلت على جهازين من غير نت في نفس الوقت، بيتم الأخذ بأحدث تعديل لكل نشاط على حدة.</p></div>`;
 }
 function isOwnerDevice(){
-  try{
-    if(localStorage.getItem('act5_owner_v1')==='1')return true;
-    const e=String((SY&&SY.email)||'').toLowerCase();
-    return e==='remon.marohero@gmail.com';
-  }catch(e){return false}
+  try{return localStorage.getItem('act5_owner_v1')==='1'}catch(e){return false}
 }
 function settingsView(){
   const lpn=localPin();
