@@ -65,16 +65,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .hhero p{margin:.35rem 0 0;font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)}
 body.home-bg::before{background:linear-gradient(155deg,#3b82f6 0%,#1d4ed8 34%,#1e3a8a 70%,#0f2456 100%)}
 body.home-bg .topbar{background:transparent}
-body.home-bg .card,body.home-bg .kpi3>div,body.home-bg .mtile{background:var(--cardT,rgba(255,255,255,.16));border-color:rgba(255,255,255,.26);color:#fff;box-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-body.home-bg .card b,body.home-bg .mtile .ml,body.home-bg .kpi3 b{color:#fff}
-body.home-bg .hint,body.home-bg .kpi3 span,body.home-bg .mtile .ms{color:rgba(255,255,255,.82)}
-body.home-bg .mtile .mi{background:rgba(255,255,255,.2)}
-body.home-bg .mtile .mi svg{stroke:#fff}
-body.home-bg .btn.ghost{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)}
+body.home-bg .card,body.home-bg .kpi3>div,body.home-bg .mtile{background:var(--cardT,rgba(255,255,255,.94));border-color:rgba(255,255,255,.85);color:var(--ink);box-shadow:0 2px 10px rgba(15,23,42,.16)}
+body.home-bg .card b,body.home-bg .mtile .ml,body.home-bg .kpi3 b{color:var(--ink)}
+body.home-bg .hint,body.home-bg .kpi3 span,body.home-bg .mtile .ms{color:#475569}
+body.home-bg .mtile .mi{background:#eef2ff}
+body.home-bg .mtile .mi svg{stroke:var(--blue2)}
+body.home-bg .btn.ghost{background:#f8fafc;color:var(--ink);border-color:var(--line)}
 body.home-bg .credit{color:rgba(255,255,255,.85)}
 body.home-bg .credit b{color:#fff}
 .kpi3 b.pos{color:var(--blue2)}.kpi3 b.neg{color:var(--bad)}
-body.home-bg .kpi3 b.pos{color:#dbeafe}body.home-bg .kpi3 b.neg{color:#fecdd3}
+body.home-bg .kpi3 b.pos{color:#1d4ed8}body.home-bg .kpi3 b.neg{color:#b91c1c}
 /* ===== شاشات الدخول بشكل الدفتر ===== */
 body.gate-only .topbar{display:none}
 body.gate-only .wrap{padding-top:1.5rem;flex:1 1 auto}
@@ -83,17 +83,17 @@ body.gate-only .credit{margin-top:auto;padding-bottom:1.3rem}
 .gcard{max-width:26rem;margin:.2rem auto 1rem;text-align:center;padding:1.15rem 1rem !important}
 .gicon{width:64px;height:64px;border-radius:1.15rem;background:rgba(255,255,255,.2);display:grid;place-items:center;margin:0 auto .75rem}
 .gicon svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.gt{display:block !important;text-align:center;color:#fff !important;font-size:1.06rem;font-weight:900;margin:0 0 .45rem !important}
-.gsub{font-size:.8rem;line-height:1.95;color:rgba(255,255,255,.86);font-weight:700;margin:0}
-.pininp{display:block;width:10.5rem;margin:.9rem auto .75rem;text-align:center;font-size:1.45rem;font-weight:900;letter-spacing:.45rem;padding:.6rem;border-radius:1rem;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.2);color:#fff}
-.pininp::placeholder{color:rgba(255,255,255,.55);letter-spacing:.18rem;font-weight:700}
+.gt{display:block !important;text-align:center;color:var(--ink) !important;font-size:1.06rem;font-weight:900;margin:0 0 .45rem !important}
+.gsub{font-size:.8rem;line-height:1.95;color:#475569;font-weight:700;margin:0}
+.pininp{display:block;width:10.5rem;margin:.9rem auto .75rem;text-align:center;font-size:1.45rem;font-weight:900;letter-spacing:.45rem;padding:.6rem;border-radius:1rem;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.pininp::placeholder{color:#94a3b8;letter-spacing:.18rem;font-weight:700}
 .pin2{width:11rem;margin:.45rem auto;font-size:1.15rem;letter-spacing:.32rem}
 .pin2::placeholder{font-size:.82rem;letter-spacing:0;font-weight:700}
 .gate-err:empty{min-height:0;margin:0}
-.gate-err{min-height:1.2rem;color:#fecdd3;font-weight:800;font-size:.78rem;margin:.5rem 0 0}
-.gate-note{font-size:.72rem;line-height:1.9;color:rgba(255,255,255,.74);font-weight:700;margin:.55rem 0 0}
-body.home-bg .devbox{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
-body.home-bg .devbox .hint{color:rgba(255,255,255,.85)}
+.gate-err{min-height:1.2rem;color:var(--bad);font-weight:800;font-size:.78rem;margin:.5rem 0 0}
+.gate-note{font-size:.72rem;line-height:1.9;color:#475569;font-weight:700;margin:.55rem 0 0}
+body.home-bg .devbox{background:#f8fafc;border-color:var(--line)}
+body.home-bg .devbox .hint{color:#475569}
 .lockrow{text-align:center;margin:.1rem 0 .8rem}
 .lockbtn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);color:#fff;font-family:inherit;font-weight:800;font-size:.82rem;padding:.55rem 1.1rem;border-radius:.85rem;cursor:pointer}
 .lockbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
@@ -781,7 +781,7 @@ function gateHero(sub){
     <h2>الأنشطة الخمسة</h2><p>${sub}</p></div>`;
 }
 function gateLockIcon(){
-  return `<div class="gicon"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>`;
+  return `<div class="gicon" style="background:#eef2ff"><svg viewBox="0 0 24 24" style="stroke:var(--blue2)"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>`;
 }
 function signGateView(){
   return gateHero('إيراد ومصروف لكل نشاط')+`<div class="card gcard">
@@ -1414,7 +1414,7 @@ function devBox(){
   if(!(SY&&SY.dev&&SY.dev.code))return '';
   return `<div class="devbox" style="margin-top:.6rem;border:1px solid var(--line);border-radius:12px;padding:.7rem;background:#f8fafc">
     <p class="hint" style="margin:0 0 .35rem">اكتب الكود ده فى صفحة جوجل:</p>
-    <div dir="ltr" style="font-size:1.35rem;font-weight:900;letter-spacing:.16rem;text-align:center;padding:.2rem 0">${esc(SY.dev.code)}</div>
+    <div dir="ltr" style="font-size:1.6rem;font-weight:900;letter-spacing:.22rem;text-align:center;padding:.45rem .3rem;margin-top:.35rem;background:#eef2ff;border:1px dashed #93b4f7;border-radius:.7rem;color:#1e3a8a">${esc(SY.dev.code)}</div>
     <a class="btn" data-act="devlink" href="https://www.google.com/device" style="display:flex;align-items:center;justify-content:center;margin-top:.45rem;text-decoration:none;width:100%">افتح صفحة جوجل لإدخال الكود</a>
     <button class="btn ghost sm" data-act="devcopy" style="width:100%;margin-top:.4rem">نسخ الكود</button>
   </div>`;
