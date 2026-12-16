@@ -1614,7 +1614,18 @@ document.addEventListener('click',ev=>{
       }
     })()}
   else if(a==='synow'){sySync(false)}
-  else if(a==='syout'){SY={};sySave();try{localStorage.removeItem('act5_owner_email_v1');localStorage.removeItem('act5_signed_v1')}catch(e){};render();toast('تم الخروج')}
+  else if(a==='syout'){
+    SY={};sySave();
+    try{localStorage.removeItem('act5_owner_email_v1');localStorage.removeItem('act5_signed_v1');
+      sessionStorage.removeItem('act5_unlock_v1');sessionStorage.removeItem('act5_unlock_local_v1');
+      localStorage.removeItem('act5_unlock_v1');localStorage.removeItem('act5_unlock_local_v1')}catch(e){}
+    /* الخروج بيرجّع لشاشة الدخول بالرقم السري، مش لتسجيل دخول جوجل */
+    try{
+      const l=localPin();
+      GATE=(l&&l.off)?'ok':((l&&l.h)||(accActive()&&ACC&&ACC.pin&&ACC.pin.h))?'locked':'ok';
+    }catch(e){GATE='ok'}
+    PINERR='';VIEW={v:'home',id:null,month:''};render();toast('تم الخروج')
+  }
   else if(a==='devlink'){const u='https://www.google.com/device';try{if(window.AndroidBridge&&window.AndroidBridge.openUrl){ev.preventDefault();window.AndroidBridge.openUrl(u);return}}catch(e){}}
   else if(a==='devcopy'){copyTxt(String((SY&&SY.dev&&SY.dev.code)||'')).then(function(ok){toast(ok?'اتنسخ الكود ✓':'مش قادر أنسخ — اكتبه بإيدك')})}
 });
