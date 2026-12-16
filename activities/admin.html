@@ -462,7 +462,7 @@ $("#accInit").onclick=async()=>{
   try{await accEnsure();await accShare(ACCID);msg($("#accMsg"),"ملف الصلاحيات جاهز ✓ — "+(ACCF.on?"الفلترة شغالة":"الفلترة مقفولة"),true);renderAcc()}
   catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
 };
-$("#accReload").onclick=async()=>{
+var _ar=$("#accReload");if(_ar)_ar.onclick=async()=>{
   msg($("#accMsg"),"بنحدّث…","");
   try{await accEnsure();msg($("#accMsg"),"اتحدّث من درايف ✓",true)}
   catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
