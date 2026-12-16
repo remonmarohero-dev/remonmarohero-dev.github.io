@@ -65,6 +65,9 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 .tabs button{flex:1;background:none;border:0;padding:.5rem .2rem .6rem;font-family:inherit;font-size:.68rem;font-weight:800;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.15rem}
 .tabs button.on{color:var(--blue2)}
 .tabs button{padding:.75rem .2rem}
+.ro [data-act="add"],.ro [data-act="del"],.ro [data-act="newact"],.ro [data-act="rename"],.ro [data-act="delact"],.ro [data-act="addact"],.ro [data-act="saveact"],.ro [data-act="saveopen"],.ro [data-act="jadd"],.ro [data-act="jdel"],.ro [data-act="kcadd"],.ro [data-act="kcpost"],.ro [data-act="kcdel"],.ro [data-act="kcedit"],.ro [data-act="kchdel"],.ro [data-act="dadd"],.ro [data-act="ddel"],.ro [data-act="dsettle"]{display:none!important}
+.ro .entryForm{display:none}
+.roTag{background:#fef3c7;color:#92400e;border-radius:99px;padding:.15rem .5rem;font-size:.68rem;font-weight:800;margin-inline-start:.4rem}
 .toast{position:fixed;bottom:1rem;right:50%;transform:translateX(50%);background:#0f172a;color:#fff;padding:.6rem 1rem;border-radius:10px;font-size:.8rem;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:20}
 .toast.on{opacity:1}
 .kbrow{display:flex;gap:.4rem}
@@ -134,6 +137,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
   <button class="ibtn" id="btnBack" data-act="home" style="display:none">رجوع</button>
   <button class="ibtn" data-act="settings" title="الإعدادات">⚙️</button>
   <button class="ibtn" id="btnReport" data-act="report">الملخص</button>
+  <span class="roTag" id="roTag" style="display:none">مشاهدة فقط</span>
 </div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs">
@@ -253,7 +257,7 @@ function actView(){
      <span style="flex:1"></span>
      <button class="btn ghost sm" data-act="rename">تعديل الاسم</button>
      <button class="btn danger sm" data-act="delact">حذف النشاط</button></h2>
-    <div class="form">
+    <div class="form entryForm">
       <div><label>التاريخ</label><input type="date" id="dt" value="${today()}"></div>
       <div><label>رقم الإيصال</label><input id="rec" placeholder="اختياري"></div>
       <div><label>البيان</label><input id="note" placeholder="مثال: مشتريات الصبح"></div>
@@ -288,7 +292,7 @@ function actView(){
     </table></div>
   </div>`+
   `<div class="card"><h2>إعدادات النشاط في الميزانية</h2>
-    <div class="form">
+    <div class="form entryForm">
       <div><label>النسبة %</label><input type="number" id="pct" value="${pct}"></div>
       <div><label>الكهرباء</label><input type="number" id="elec" value="${elec}"></div>
       <div class="full"><button class="btn ghost" data-act="saveact">حفظ الإعدادات</button></div>
@@ -352,7 +356,7 @@ function journalView(){
   }).join('');
   const mons=months(); if(mon && mons.indexOf(mon)<0) mons.unshift(mon);
   return `<div class="card"><h2>قيد جديد</h2>
-    <div class="form">
+    <div class="form entryForm">
       <div><label>المبلغ</label><input type="number" id="jAmt" inputmode="decimal" placeholder="0"></div>
       <div><label>التاريخ</label><input type="date" id="jDt" value="${today()}"></div>
       <div><label>رقم الإيصال</label><input id="jRec" placeholder="اختياري"></div>
@@ -465,7 +469,7 @@ function debtsView(){
       <div class="kpi net"><div class="t">الصافي</div><div class="v">${fmt(t.net)}</div></div>
     </div>
     <div class="card"><h2>متابعة المدينية</h2>
-      <div class="form">
+      <div class="form entryForm">
         <div class="full"><label>الاسم</label><input id="dName" placeholder="اسم الشخص أو الجهة"></div>
         <div><label>المبلغ</label><input type="number" id="dAmt" inputmode="decimal" placeholder="0"></div>
         <div><label>التاريخ</label><input type="date" id="dDt" value="${today()}"></div>
@@ -518,7 +522,7 @@ function kznView(){
   }
   const g=groupItems(d.items),total=g.reduce((a,x)=>a+x.total,0),cnt=g.reduce((a,x)=>a+x.count,0);
   const col=d.type==='out'?'var(--bad)':'var(--blue2)';
-  return tabs+`<div class="card">
+  return tabs+`<div class="card entryForm">
     <div class="kbrow"><button class="kb ${d.type==='in'?'on':''}" data-act="kctype" data-id="in">+ إيراد</button><button class="kb ${d.type==='out'?'on':''}" data-act="kctype" data-id="out">- مصروف</button></div>
     <label style="margin-top:.7rem">التاريخ</label><input id="kcDate" type="date" value="${esc(d.date||today())}">
     <label>النشاط</label><select id="kcAct"><option value="">اختر النشاط</option>${DATA.acts.map(a=>`<option value="${esc(a.id)}" ${a.id===d.actId?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
@@ -584,7 +588,7 @@ function budgetView(){
   }).join('');
   const net=open+totInc-totExp;
   return `<div class="card"><h2>رصيد أول المدة</h2>
-      <div class="form"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
+      <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
       <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
     </div>
     ${blocks||'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
@@ -866,6 +870,7 @@ function clearLocalPin(){try{localStorage.removeItem(LPINK);localStorage.removeI
 /* ===== الصلاحيات وشاشة الدخول ===== */
 const ACCK='act5_acc_v1';
 let ACC=null;try{ACC=JSON.parse(localStorage.getItem(ACCK)||'null')}catch(e){ACC=null}
+let PERM=null;
 let GATE='loading', PINERR='';
 function tryUnlock(){
   const el=$('#pinBox'), v=String((el&&el.value)||'').trim();
@@ -912,6 +917,37 @@ function sha256hex(str){
 }
 function accHash(em){return sha256hex(String(em||'').trim().toLowerCase())}
 function accActive(){return !!(ACC&&ACC.on)}
+const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
+const P_CORE=['acts','journal','kzn','budget','report'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','pinsetup','pinset','pinoff','pinreset','renact','delactid','addact2','looksave','lookreset','sync','synow','syout','panel','updcheck'];
+function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
+function permCalc(){
+  let em='';try{em=String((SY&&SY.email)||'').toLowerCase()}catch(e){}
+  const h=em?accHash(em):'';
+  const all=P_SCREENS.map(x=>x[0]);
+  let p;
+  if(h&&ACC&&ACC.owner&&ACC.owner.h&&h===ACC.owner.h)p={m:'edit',s:all,who:em,owner:true};
+  else if(h&&ACC&&Array.isArray(ACC.users)){
+    const u=ACC.users.filter(x=>x&&x.h===h)[0];
+    if(u){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false}}
+    else p={m:'view',s:P_CORE.slice(),who:em,owner:false};
+  }
+  else p={m:'view',s:P_CORE.concat(['settings']),who:em,owner:false}; /* مش مسجّل دخول: مشاهدة فقط + الإعدادات مفتوحة علشان يقدر يسجّل دخول */
+  try{localStorage.setItem('act5_perm_v1',JSON.stringify(p))}catch(e){}
+  return p;
+}
+function canSee(v){const k=permKey(v);if(!PERM)return true;if(k==='home')return true;return PERM.s.indexOf(k)>=0}
+function canEdit(){return !!(PERM&&PERM.m==='edit')}
+function applyPerm(){
+  const ro=!canEdit();
+  try{document.body.classList.toggle('ro',ro)}catch(e){}
+  const tag=$('#roTag');if(tag)tag.style.display=ro?'':'none';
+  const tb=$('#tabs');
+  if(tb)[].forEach.call(tb.querySelectorAll('button'),function(b){const v=String(b.dataset.act||'').split(':')[1]||'';b.style.display=canSee(v)?'':'none'});
+  const g=$('#btnReport');if(g&&!canSee('report'))g.style.display='none';
+  const st=document.querySelector('[data-act="settings"]');if(st)st.style.display=canSee('settings')?'':'none';
+}
+
 async function accLoad(){
   const id=CFG.access&&CFG.access.id;if(!id)return;
   try{
@@ -977,6 +1013,8 @@ function render(){
     $('#app').innerHTML=gateView();
     return;
   }
+  PERM=permCalc();
+  if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   $('#ttl').textContent=a?a.name:(VIEW.v==='home'?'الأنشطة الخمسة':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
@@ -987,12 +1025,16 @@ function render(){
   $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   const cv=$('#cv');if(cv){const c=codeVer();cv.textContent=c?' · كود '+String(c).slice(-6):''}
+  applyPerm();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
   if(VIEW.v==='new'){const n=$('#newName');if(n)setTimeout(()=>{try{n.focus()}catch(e){}},80)}
 }
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act;
+  PERM=PERM||permCalc();
+  if(!canEdit()&&P_WRITE.indexOf(a)>=0){toast('مشاهدة فقط — مفيش صلاحية إضافة أو تعديل');return}
+  if(!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){toast('الشاشة دى مش متاحة لحسابك');return}
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
   else if(a==='home'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='journal'||a==='budget'||a==='kzn'||a==='debts'||a==='tab:acts'){const vv=a==='tab:acts'?'acts':a;VIEW={v:vv,id:null,month:''};render();window.scrollTo(0,0)}
