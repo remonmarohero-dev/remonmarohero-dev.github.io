@@ -561,41 +561,34 @@ function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)retu
 function budgetView(){
   const open=+DATA.opening||0;
   let totInc=0,totExp=0;
-  const incRows=DATA.acts.map(a=>{
-    const t=sumOf(a);totInc+=t.inc;
-    return `<div class="brow"><span>إيرادات ${esc(a.name)}</span><b>${fmt(t.inc)}</b></div>`;
-  }).join('');
-  const expBlocks=DATA.acts.map(a=>{
+  const blocks=DATA.acts.map(a=>{
     const t=sumOf(a);
     const pct=(a.pct===undefined?30:+a.pct)||0;
     const pctAmt=Math.round(t.inc*pct)/100;
     const elec=+a.elec||0;
     const totExpA=t.exp+t.settle+pctAmt+elec;
-    totExp+=totExpA;
-    return `<div class="bhead">${esc(a.name)}</div>
+    const netA=t.inc-totExpA;
+    totInc+=t.inc;totExp+=totExpA;
+    return `<div class="card">
+      <h2>${bdg(a)} ${esc(a.name)}</h2>
+      <div class="bhead" style="color:var(--blue2)">الإيراد</div>
+      <div class="brow"><span>إيرادات ${esc(a.name)}</span><b>${fmt(t.inc)}</b></div>
+      <div class="bhead" style="color:var(--bad)">المصاريف</div>
       <div class="brow"><span>مصاريف</span><b>${fmt(t.exp)}</b></div>
       <div class="brow"><span>سداد مديونيات</span><b>${fmt(t.settle)}</b></div>
       <div class="brow"><span>نسبة ${fmt(pct)}%</span><b>${fmt(pctAmt)}</b></div>
       <div class="brow"><span>الكهرباء</span><b>${fmt(elec)}</b></div>
-      <div class="btot"><span>إجمالي مصروفات ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div>`;
+      <div class="btot"><span>إجمالي مصروفات ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div>
+      <div class="btot"><span>صافي ${esc(a.name)}</span><b style="color:${netA<0?'var(--bad)':'var(--ok)'}">${fmt(netA)}</b></div>
+    </div>`;
   }).join('');
   const net=open+totInc-totExp;
   return `<div class="card"><h2>رصيد أول المدة</h2>
       <div class="form"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
       <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
     </div>
-    <div class="grid2">
-      <div class="card"><h2>الإيرادات</h2>
-        <div class="brow" style="font-weight:900"><span>رصيد أول المدة</span><b>${fmt(open)}</b></div>
-        ${incRows}
-        <div class="btot"><span>إجمالي الإيرادات</span><b>${fmt(totInc)}</b></div>
-      </div>
-      <div class="card"><h2>المصروفات</h2>
-        ${expBlocks||'<div class="empty">مفيش أنشطة</div>'}
-        <div class="btot"><span>إجمالي المصروفات</span><b>${fmt(totExp)}</b></div>
-      </div>
-    </div>
-    <div class="card"><h2>الملخص</h2>
+    ${blocks||'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
+    <div class="card"><h2>الملخص الكلي</h2>
       <div class="brow"><span>رصيد أول المدة</span><b>${fmt(open)}</b></div>
       <div class="brow"><span>إجمالي الإيرادات</span><b>${fmt(totInc)}</b></div>
       <div class="brow"><span>إجمالي المصروفات</span><b>${fmt(totExp)}</b></div>
@@ -789,8 +782,17 @@ async function pageUpdate(){
     const curPage=+localStorage.getItem('act5_page_code_v1')||0;
     if(v<=curPage)return;
     const src=String(j.app||'https://remonmarohero-dev.github.io/activities/web/');
-    const t=await (await fetch(src+'?h='+v,{cache:'no-store'})).text();
+    let t=await (await fetch(src+'?h='+v,{cache:'no-store'})).text();
     if(!t||t.length<5000||t.indexOf('</html>')<0||t.indexOf('data-act')<0)return;
+    /* داخل التطبيق (أندرويد/ويندوز): نسخة الويب بتدخل جوجل بطريقة المتصفح، فنحط فيها دخول التطبيق (device flow) من نسختنا الحالية */
+    if(typeof SYNC_SEC!=='undefined'){
+      const a=t.indexOf('async function syTok(){'),b=t.indexOf('async function syFind(at){');
+      const cm=/const SYNC_CID='[^']*',SYSC='([^']*)',SYNAME='([^']*)';/.exec(t);
+      if(a<0||b<=a||!cm)return;
+      t=t.slice(0,a)+syTok.toString()+'\n'+syDevice.toString()+'\n'+t.slice(b);
+      t=t.replace(cm[0],"const SYNC_CID='"+SYNC_CID+"',SYNC_SEC='"+SYNC_SEC+"',SYSC='"+cm[1]+"',SYNAME='"+cm[2]+"';");
+      if(!/const SYNC_CID='[^']*',SYNC_SEC='[^']+',/.test(t)||t.indexOf('device')<0)return;
+    }
     const prev=localStorage.getItem('act5_bundle_v1');if(prev)localStorage.setItem('act5_bundle_prev_v1',prev);
     const stamp=Date.now();
     localStorage.setItem('act5_bundle_v1',JSON.stringify({ver:stamp,html:t}));
