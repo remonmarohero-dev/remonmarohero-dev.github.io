@@ -77,7 +77,20 @@ th{font-size:.72rem;color:var(--muted)}
     </div>
     <div class="msg" id="pinMsg"></div>
     <div class="row"><button class="btn ghost sm" id="accInit">تجهيز / تحديث ملف الحماية</button></div>
+    <div class="msg" id="accMsg"></div>
     <p class="muted" style="font-size:.74rem">الملف اسمه <b dir="ltr">act5-access.json</b> ومتشارك «أي حد عنده اللينك: قراءة». الرقم مش بيتخزن نص — بيتخزن مشفّر.</p>
+  </div>
+  <div class="card" id="pinResetCard">
+    <h2>لو نسيت الرقم السري</h2>
+    <p class="muted">الأزرار دي بتمسح رقم القفل من <b>الجهاز/المتصفح اللي انت فاتح منه الصفحة دي بس</b>. <b>مفيش أي بيانات بتتمسح</b>: الدفاتر والأنشطة والنسخ الاحتياطية بتفضل زي ما هي. بعد المسح افتح البرنامج وحدّد رقم جديد من الإعدادات.
+<br>ولو نسيت رقم الأنشطة نفسه (اللي بيتطلب أول فتح): حدّد رقم جديد من كارت «الحماية بالرقم السري» فوق، وبيوصل لكل الأجهزة مع أول فتح على النت.</p>
+    <p class="muted" id="prState">…</p>
+    <div class="row">
+      <button class="btn" id="prShell">مسح رقم الشل</button>
+      <button class="btn ghost" id="prDaftar">مسح رقم دفتر</button>
+      <button class="btn ghost" id="prReload">تحديث الحالة</button>
+    </div>
+    <div class="msg" id="prMsg"></div>
   </div>
   <div class="card">
     <h2>كود البرنامج كامل</h2>
@@ -105,7 +118,7 @@ const CID="845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.
 const OWNER="remon.marohero@gmail.com";
 const SYT='act5_admin_tok_v1';
 const $=s=>document.querySelector(s);
-const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
+const msg=(el,txt,ok)=>{if(!el)return;el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
 let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
 
 function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.at&&t.exp>Date.now())return t}catch(e){}return null}
@@ -403,11 +416,11 @@ $("#accInit").onclick=async()=>{
   try{await accEnsure();await accShare(ACCID);msg($("#accMsg"),"ملف الصلاحيات جاهز ✓ — "+(ACCF.on?"الفلترة شغالة":"الفلترة مقفولة"),true);renderAcc()}
   catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
 };
-$("#accReload").onclick=async()=>{
+{const _ar=$("#accReload");if(_ar)_ar.onclick=async()=>{
   msg($("#accMsg"),"بنحدّث…","");
   try{await accEnsure();msg($("#accMsg"),"اتحدّث من درايف ✓",true)}
   catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
-};
+};}
 $("#pinSave").onclick=async()=>{
   const el=$("#pinVal"),v=String((el&&el.value)||"").trim();
   if(!/^[0-9]{4,12}$/.test(v)){msg($("#pinMsg"),"الرقم لازم من 4 لـ 12 رقم (أرقام بس)",false);return}
@@ -428,6 +441,40 @@ $("#pinOn").onchange=async()=>{
     msg($("#pinMsg"),ACCF.on?"الحماية شغالة ✓ — التطبيق هيفتح على شاشة الرقم السري":"الحماية مقفولة ✓",true);
   }catch(e){el.checked=!el.checked;msg($("#pinMsg"),"فشل: "+(e&&e.message||e),false)}
 };
+/* ===== لو نسيت الرقم السري: مسح رقم القفل من الجهاز ده بس ===== */
+(function(){
+  const K1="shell_pin_v1",K2="shell_unlock_v1",K3="shell_rec_v1",K4="shell_pinoff_v1",D1="daftar_app_pin_v1",D2="daftar_pin_off";
+  const g=id=>document.getElementById(id);
+  const has=k=>{try{return !!localStorage.getItem(k)}catch(e){return false}};
+  function state(){const e=g("prState");if(!e)return;
+    e.textContent="على الجهاز ده — رقم الشل: "+(has(K1)?"متحدد":"مش متحدد")+" · رقم دفتر: "+(has(D1)?"متحدد":"مش متحدد")}
+  function say(t,ok){const m=g("prMsg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err")}
+  function on(id,fn){const b=g(id);if(b)b.onclick=fn}
+  on("prShell",function(){
+    try{[K1,K2,K3].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(K4,"1")}catch(e){say("فشل: "+e.message,false);return}
+    state();say("رقم الشل اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
+  });
+  on("prDaftar",function(){
+    try{[D1,D2].forEach(function(k){localStorage.removeItem(k)})}catch(e){say("فشل: "+e.message,false);return}
+    state();say("رقم دفتر اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
+  });
+  on("prReload",state);
+  state();
+})();
+
+/* ===== علم المالك: زرار لوحة التحكم في البرنامج يظهر لصاحب البرنامج بس ===== */
+(function(){
+  function own(){
+    try{
+      var e=String(EMAIL||"").toLowerCase();
+      if(!e)return;                      /* مش داخل: نسيب العلم زي ما هو */
+      if(e===String(OWNER||"").toLowerCase())localStorage.setItem("shell_owner_v1","1");
+      else localStorage.removeItem("shell_owner_v1");
+    }catch(x){}
+  }
+  setInterval(own,1500);own();
+})();
+
 boot();
 </script>
 </body>
