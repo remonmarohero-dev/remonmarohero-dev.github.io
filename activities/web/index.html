@@ -203,7 +203,6 @@ body.home-bg .devbox .hint{color:rgba(255,255,255,.85)}
   <button data-act="tab:budget">الميزانية</button>
   <button data-act="tab:report">الملخص</button>
 </div>
-<div class="credit">تصميم <b>ريمون إبراهيم</b><span id="cv" style="opacity:.7"></span></div>
 <div class="toast" id="toast"></div>
 <script>
 const K='act5_data_v2';
@@ -369,7 +368,6 @@ function reportView(){
     <table><thead><tr><th>النشاط</th><th>إيراد</th><th>مصروف</th><th>الصافي</th></tr></thead><tbody>
     ${DATA.acts.map(a=>{const t=totalsFor(a);return `<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num in">${fmt(t.i)}</td><td class="num out">${fmt(t.o)}</td><td class="num">${fmt(t.n)}</td></tr>`}).join('')||`<tr><td colspan="4" class="empty">مفيش أنشطة</td></tr>`}
     </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(g.i)}</td><td class="num out">${fmt(g.o)}</td><td class="num">${fmt(g.n)}</td></tr></tfoot></table>
-    <div class="credit" style="padding-top:1rem">تصميم <b>ريمون إبراهيم</b></div>
   </div>
   ${(DATA.debts||[]).filter(d=>!d.settled).length?`<div class="card"><h2>المدينية (للمتابعة — خارج الإجماليات)</h2>
     <table><thead><tr><th>مستحق ليّا</th><th>مستحق عليّا</th><th>الصافي</th></tr></thead>
@@ -769,7 +767,7 @@ const SYK='act5_sync_v1';
 let SY={};try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{}}catch(e){SY={}}
 let SESS=1;try{SESS=(+localStorage.getItem('act5_sess_v1')||0)+1;localStorage.setItem('act5_sess_v1',String(SESS))}catch(e){}
 function knownEmail(){try{const a=String((SY&&SY.email)||'');if(a)return a;return String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){return ''}}
-function acctGate(){try{return !(SY&&SY.tok)&&!ssoTok()&&!knownEmail()&&SESS>1}catch(e){return false}}
+function acctGate(){try{return !(SY&&SY.tok)&&!ssoTok()&&!knownEmail()&&localStorage.getItem('act5_signed_v1')!=='1'&&SESS>1}catch(e){return false}}
 function gateHero(sub){
   return `<div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
     <h2>الأنشطة الخمسة</h2><p>${sub}</p></div>`;
@@ -1375,7 +1373,7 @@ async function syEmail(){
   const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+at}});
   const j=await r.json().catch(()=>({}));
   const em=((j.user&&j.user.emailAddress)||'').toLowerCase();
-  if(em){SY.email=em;sySave()}
+  if(em){SY.email=em;sySave();try{localStorage.setItem('act5_owner_email_v1',em);localStorage.setItem('act5_signed_v1','1')}catch(e){}}
   return em;
 }
 function pinHash(pin,salt){var h=sha256hex(String(salt||'')+':'+String(pin||''));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||''));return h}
@@ -1483,7 +1481,7 @@ function render(){
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
-  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الأنشطة الخمسة':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة'));
+  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة'));
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
@@ -1614,7 +1612,7 @@ document.addEventListener('click',ev=>{
       }
     })()}
   else if(a==='synow'){sySync(false)}
-  else if(a==='syout'){SY={};sySave();render();toast('تم الخروج')}
+  else if(a==='syout'){SY={};sySave();try{localStorage.removeItem('act5_owner_email_v1');localStorage.removeItem('act5_signed_v1')}catch(e){};render();toast('تم الخروج')}
   else if(a==='devlink'){const u='https://www.google.com/device';try{if(window.AndroidBridge&&window.AndroidBridge.openUrl){ev.preventDefault();window.AndroidBridge.openUrl(u);return}}catch(e){}}
   else if(a==='devcopy'){copyTxt(String((SY&&SY.dev&&SY.dev.code)||'')).then(function(ok){toast(ok?'اتنسخ الكود ✓':'مش قادر أنسخ — اكتبه بإيدك')})}
 });
