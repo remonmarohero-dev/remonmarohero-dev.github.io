@@ -63,9 +63,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .hhero .hlogo svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hhero h2{margin:0;font-size:1.1rem;font-weight:900;color:#fff}
 .hhero p{margin:.35rem 0 0;font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)}
-body.home-bg::before{background:linear-gradient(155deg,#3b82f6 0%,#1d4ed8 34%,#1e3a8a 70%,#0f2456 100%)}
+body.home-bg::before{background:linear-gradient(160deg,#60a5fa 0%,#2563eb 26%,#1e3a8a 62%,#0f2456 100%)}
+body.home-bg.has-img::before{background:rgba(12,20,40,var(--scrim,.55))}
+body.home-bg{background-color:#1e3a8a}
 body.home-bg .topbar{background:transparent}
-body.home-bg .card,body.home-bg .kpi3>div,body.home-bg .mtile{background:var(--cardT,rgba(255,255,255,.94));border-color:rgba(255,255,255,.85);color:var(--ink);box-shadow:0 2px 10px rgba(15,23,42,.16)}
+body.home-bg .card,body.home-bg .kpi3>div,body.home-bg .mtile,body.home-bg .kpi,body.home-bg .act,body.home-bg .gcard{background:linear-gradient(180deg,var(--cg1,#ffffff) 0%,var(--cg2,#e8f0fe) 100%);border-color:rgba(255,255,255,.9);color:var(--ink);box-shadow:0 3px 14px rgba(9,20,48,.18)}
 body.home-bg .card b,body.home-bg .mtile .ml,body.home-bg .kpi3 b{color:var(--ink)}
 body.home-bg .hint,body.home-bg .kpi3 span,body.home-bg .mtile .ms{color:#475569}
 body.home-bg .mtile .mi{background:#eef2ff}
@@ -917,7 +919,7 @@ async function sySync(silent){
       if(me&&String(f.owners[0].emailAddress).toLowerCase()!==me)throw new Error('ملف المزامنة على حساب جوجل تانى — مش هيكتب فيه');
     }
     const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{}});
-    SY.last=Date.now();SY.fileId=id;SY.msg='تمت المزامنة ✓';SY.err='';sySave();render();
+    SY.last=Date.now();SY.fileId=id;SY.msg='تمت المزامنة ✓';SY.err='';sySave();try{await syBgPull(false)}catch(e){}render();
     if(!silent)toast('تمت المزامنة ✓');
   }catch(e){
     SY.err=String(e&&e.message||e);SY.msg='';sySave();render();
@@ -1008,10 +1010,11 @@ function settingsView(){
       </div>
     </div></div>
   <div class="card"><b>صورة الخلفية</b>
-    <p class="hint">اختار صورة من جهازك وحدّد وضوحها. بتتحفظ على الجهاز ده بس، ومش بتظهر في الطباعة.</p>
+    <p class="hint">اختار صورة من جهازك وحدّد وضوحها. ولو حطيت صورة في درايف باسم يبدأ بـ <b dir="ltr">act5-bg</b> البرنامج بياخدها لوحده مع المزامنة.</p>
     <div class="bgprev" id="bgPrev">${bgImg()?'<img src="'+bgImg()+'" alt="">':'مفيش صورة مختارة'}</div>
     <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem">
       <label class="btn sm" style="display:inline-block">اختيار صورة<input type="file" id="bgFile" accept="image/*" hidden></label>
+      <button class="btn ghost sm" data-act="bgsync">جلب صورة من درايف</button>
       <button class="btn ghost sm" data-act="bgdel">إزالة الصورة</button>
     </div>
     <div style="margin-top:.7rem">
@@ -1196,6 +1199,7 @@ function applyBg(){
   const u=bgImg();
   if(u)r.setProperty('--bgimg','url("'+u+'")');else r.removeProperty('--bgimg');
   r.setProperty('--scrim',((100-bgVis())/100).toFixed(2));
+  try{document.body.classList.toggle('has-img',!!u)}catch(e){}
 }
 function setBgVis(v){
   v=Math.min(85,Math.max(0,Math.round(+v||0)));
@@ -1238,12 +1242,58 @@ function hexA(h,a){
 }
 function applyCards(){
   const r=document.documentElement.style, c=cardColor();
-  if(c){r.setProperty('--card',c);r.setProperty('--cardT',hexA(c,.22))}
-  else{r.removeProperty('--card');r.removeProperty('--cardT')}
+  if(c){r.setProperty('--card',c);r.setProperty('--cardT',hexA(c,.22));r.setProperty('--cg1',c);r.setProperty('--cg2',hexA(c,.86))}
+  else{r.removeProperty('--card');r.removeProperty('--cardT');r.removeProperty('--cg1');r.removeProperty('--cg2')}
   r.setProperty('--csc',String([0.85,1,1.18][cardSize()]));
 }
 function setCardColor(v){try{v?localStorage.setItem(CCK,v):localStorage.removeItem(CCK)}catch(e){};applyCards()}
 function setCardSize(v){try{localStorage.setItem(CSK,String(v))}catch(e){};applyCards()}
+const BGNAME='act5-bg';
+async function syBgFind(at){
+  const q="name contains '"+BGNAME+"' and trashed=false";
+  const r=await fetch('https://www.googleapis.com/drive/v3/files?fields=files(id,name,mimeType,modifiedTime)&q='+encodeURIComponent(q),{headers:{Authorization:'Bearer '+at}});
+  if(!r.ok)return null;
+  const j=await r.json().catch(()=>null);
+  const fs=(j&&j.files)||[];
+  const imgs=fs.filter(f=>/^image\//.test(String(f.mimeType||''))||/\.(jpe?g|png|webp|gif)$/i.test(String(f.name||'')));
+  if(!imgs.length)return null;
+  imgs.sort((a,b)=>String(b.modifiedTime||'').localeCompare(String(a.modifiedTime||'')));
+  return imgs[0];
+}
+function bgFromBlob(b){
+  return new Promise(function(res,rej){
+    const u=URL.createObjectURL(b);const im=new Image();
+    im.onload=function(){
+      try{
+        const mx=1400,sc=Math.min(1,mx/Math.max(im.width||1,im.height||1));
+        const w=Math.max(1,Math.round((im.width||mx)*sc)),h=Math.max(1,Math.round((im.height||mx)*sc));
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(im,0,0,w,h);
+        let url=cv.toDataURL('image/jpeg',0.82);
+        try{localStorage.setItem(BGK,url)}catch(e){url=cv.toDataURL('image/jpeg',0.6);try{localStorage.setItem(BGK,url)}catch(e2){URL.revokeObjectURL(u);rej(new Error('الصورة كبيرة'));return}}
+        URL.revokeObjectURL(u);res(true);
+      }catch(e){URL.revokeObjectURL(u);rej(e)}
+    };
+    im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('مش قادر أقرا الصورة'))};
+    im.src=u;
+  });
+}
+async function syBgPull(manual){
+  try{
+    const at=await syTok();
+    const f=await syBgFind(at);
+    if(!f){if(manual)toast('مفيش صورة اسمها act5-bg في درايف');return false}
+    const stamp=localStorage.getItem('act5_bgstamp_v1')||'';
+    if(String(f.modifiedTime||'')===stamp){if(manual)toast('الصورة محدّثة بالفعل ✓');return false}
+    const r=await fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media',{headers:{Authorization:'Bearer '+at}});
+    if(!r.ok)throw new Error('تحميل الصورة فشل');
+    await bgFromBlob(await r.blob());
+    try{localStorage.setItem('act5_bgstamp_v1',String(f.modifiedTime||''))}catch(e){}
+    applyBg();render();
+    if(manual)toast('اتجابت صورة البرنامج من درايف ✓');
+    return true;
+  }catch(e){if(manual)toast('مش قادر أجيب الصورة: '+(e&&e.message||e));return false}
+}
 function clearBg(){try{localStorage.removeItem(BGK)}catch(e){}applyBg();render();toast('اتشالت صورة الخلفية')}
 
 /* ===== الحماية بالرقم السري على الجهاز ده ===== */
@@ -1351,7 +1401,7 @@ function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','report'];
-const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
 async function accProveOwner(){
@@ -1516,7 +1566,7 @@ function render(){
   PERM=permCalc();
   if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
   try{document.body.classList.remove('gate-only')}catch(e){}
-  try{document.body.classList.toggle('home-bg',VIEW.v==='home')}catch(e){}
+  try{document.body.classList.add('home-bg')}catch(e){}
   try{document.body.classList.toggle('on-budget',VIEW.v==='budget')}catch(e){}
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
@@ -1659,6 +1709,7 @@ document.addEventListener('click',ev=>{
     })()}
   else if(a==='synow'){if(confirm('هيتم دمج بياناتك مع النسخة السحابية (مش مسح). نكمّل؟'))sySync(false)}
   else if(a==='sypull'){syPull()}
+  else if(a==='bgsync'){syBgPull(true)}
   else if(a==='syapply'){syApplyPull()}
   else if(a==='bkrestore'){const id=t.dataset.id;let doc=null;try{doc=JSON.parse(localStorage.getItem(id)||'null')}catch(e){}
     if(!doc||!Array.isArray(doc.acts)){toast('النسخة دي مش مقروءة');return}
