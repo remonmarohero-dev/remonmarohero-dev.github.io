@@ -625,6 +625,13 @@ function syncView(){
   </div>
   <div class="card"><h2>ملاحظة</h2><p class="hint">لو عدّلت على جهازين من غير نت في نفس الوقت، بيتم الأخذ بأحدث تعديل لكل نشاط على حدة.</p></div>`;
 }
+function isOwnerDevice(){
+  try{
+    if(localStorage.getItem('act5_owner_v1')==='1')return true;
+    const e=String((SY&&SY.email)||'').toLowerCase();
+    return e==='remon.marohero@gmail.com';
+  }catch(e){return false}
+}
 function settingsView(){
   const lpn=localPin();
   const pinState=lpn&&lpn.off?'القفل متوقف على الجهاز ده':(lpn&&lpn.h?'القفل شغّال برقم على الجهاز ده':(accActive()&&ACC&&ACC.pin&&ACC.pin.h?'القفل شغّال برقم الحساب':(accActive()?'مفيش رقم متحدد':'مقفول من اللوحة')));
@@ -648,6 +655,8 @@ function settingsView(){
     <label class="btn sm" style="margin-top:.4rem;display:inline-block">اختيار ملف<input type="file" id="impFile" accept="application/json,.json" data-act="imp" hidden></label></div>
   <div class="card"><b>الشكل والألوان</b><p class="hint">ألوان البرنامج ولون الخلفية</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="lookopen">فتح</button></div>
+  ${isOwnerDevice()?`<div class="card"><b>شاشة التحكم</b><p class="hint">لوحة صاحب البرنامج — تعديل الكود والنشر لكل المستخدمين</p>
+    <button class="btn sm" style="margin-top:.4rem" data-act="panel">فتح</button></div>`:''}
   <div class="card"><b>تصدير تقرير إكسل (CSV)</b><p class="hint">جدول ملخص بالأنشطة والإيراد والمصروف والصافي</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="csvall">تصدير</button></div>
   <p class="hint" style="text-align:center">جميع البيانات محفوظة محلياً داخل جهازك ولا تحتاج لأي اتصال بالشبكة.</p>`;
@@ -704,14 +713,16 @@ async function pageUpdate(){
     if(!r.ok)return;
     const j=await r.json();
     const v=+j.code||0;if(!v)return;
-    const cur=+localStorage.getItem('act5_bundle_ver_v1')||0;
-    if(v<=cur)return;
+    const curPage=+localStorage.getItem('act5_page_code_v1')||0;
+    if(v<=curPage)return;
     const src=String(j.app||'https://remonmarohero-dev.github.io/activities/web/');
     const t=await (await fetch(src+'?h='+v,{cache:'no-store'})).text();
     if(!t||t.length<5000||t.indexOf('</html>')<0||t.indexOf('data-act')<0)return;
     const prev=localStorage.getItem('act5_bundle_v1');if(prev)localStorage.setItem('act5_bundle_prev_v1',prev);
-    localStorage.setItem('act5_bundle_v1',JSON.stringify({ver:v,html:t}));
-    localStorage.setItem('act5_bundle_ver_v1',String(v));
+    const stamp=Date.now();
+    localStorage.setItem('act5_bundle_v1',JSON.stringify({ver:stamp,html:t}));
+    localStorage.setItem('act5_bundle_ver_v1',String(stamp));
+    localStorage.setItem('act5_page_code_v1',String(v));
     localStorage.setItem('act5_bundle_ok_v1','pending');
     setTimeout(function(){try{location.reload()}catch(e){}},400);
   }catch(e){}
@@ -937,6 +948,7 @@ document.addEventListener('click',ev=>{
   else if(a==='sync'){VIEW={v:'sync',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='settings'){VIEW={v:'settings',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='acts'){VIEW={v:'acts',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='panel'){window.open('https://remonmarohero-dev.github.io/activities/admin.html','_blank','noopener')}
   else if(a==='manageopen'){VIEW={v:'manage',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='lookopen'){VIEW={v:'look',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='pinopen'){VIEW={v:'pinv',id:null,month:''};render();window.scrollTo(0,0)}
