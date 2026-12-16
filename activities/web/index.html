@@ -133,6 +133,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
   <button data-act="tab:home">الرئيسية</button>
   <button data-act="tab:acts">الأنشطة</button>
   <button data-act="tab:debts">المدينية</button>
+  <button data-act="tab:kzn">الخزينة</button>
   <button data-act="tab:budget">الميزانية</button>
   <button data-act="tab:report">الملخص</button>
 </div>
@@ -146,12 +147,12 @@ let DATA=load(), VIEW={v:'journal',id:null,month:''}, FORM={type:'in',dtype:'in'
 
 function seed(){
   const names=['كانتين','مكتبة','تسالى','مطعم','عصارة'];
-  return {acts:names.map((n,i)=>({id:'a'+(i+1),name:n,c:PAL[i],u:Date.now(),entries:[],pct:30,elec:0})),debts:[],opening:0,seq:1,t:Date.now(),del:{}};
+  return {acts:names.map((n,i)=>({id:'a'+(i+1),name:n,c:PAL[i],u:Date.now(),entries:[],pct:30,elec:0})),debts:[],kzn:{opening:0,moves:[]},opening:0,seq:1,t:Date.now(),del:{}};
 }
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(K)||'null');
-    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(j.opening===undefined)j.opening=0;return j}
+    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={opening:0,moves:[]};if(!Array.isArray(j.kzn.moves))j.kzn.moves=[];if(j.kzn.opening===undefined)j.kzn.opening=0;return j}
     // ترحيل من النسخة القديمة (أنشطة ثابتة ككائن)
     const old=JSON.parse(localStorage.getItem('act5_data_v1')||'null');
     if(old&&old.acts&&!Array.isArray(old.acts)){
@@ -184,6 +185,9 @@ function sumOf(a){
 }
 function totalsFor(a){const t=sumOf(a);return {i:t.inc+t.add+t.settle,o:t.exp,n:t.net}}
 function grand(){let i=0,o=0;DATA.acts.forEach(a=>{const t=totalsFor(a);i+=t.i;o+=t.o});return {i:i,o:o,n:i-o}}
+function kznMoves(){return (DATA.kzn&&DATA.kzn.moves)||[]}
+function kznSum(){let i=0,o=0;kznMoves().forEach(m=>{if(m.type==='in')i+=+m.amt||0;else o+=+m.amt||0});return {i:i,o:o,n:i-o}}
+function kznBal(){return (+((DATA.kzn||{}).opening)||0)+grand().n+kznSum().n}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 function months(){const s=new Set();DATA.acts.forEach(a=>(a.entries||[]).forEach(e=>{if(e.date)s.add(String(e.date).slice(0,7))}));return [...s].sort().reverse()}
 function nextColor(){return PAL[(DATA.acts.length)%PAL.length]}
@@ -210,6 +214,7 @@ function menuView(){
       ${tile('home','الأنشطة','الخمسة أنشطة وكل نشاط لوحده','<path d="M4 7h7v7H4zM13 7h7v4h-7zM13 13h7v7h-7zM4 16h7v5H4z"/>')}
       ${tile('journal','القيود','إيراد ومصروف يومى','<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>')}
       ${tile('settings','الإعدادات','مزامنة ونسخة وشكل ورقم سري','<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>')}
+      ${tile('kzn','الخزينة','رصيد الخزينة وإيداع وسحب','<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18M16 15h2"/>')}
       ${tile('budget','الميزانية','خطة الشهر والمصروف','<path d="M4 19V5M4 19h16"/><path d="M7 15l3.5-4 3 2.5L20 7"/>')}
     </div>
   </div>`;
@@ -293,6 +298,8 @@ function reportView(){
     <table><thead><tr><th>النشاط</th><th>إيراد</th><th>مصروف</th><th>الصافي</th></tr></thead><tbody>
     ${DATA.acts.map(a=>{const t=totalsFor(a);return `<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num in">${fmt(t.i)}</td><td class="num out">${fmt(t.o)}</td><td class="num">${fmt(t.n)}</td></tr>`}).join('')||`<tr><td colspan="4" class="empty">مفيش أنشطة</td></tr>`}
     </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(g.i)}</td><td class="num out">${fmt(g.o)}</td><td class="num">${fmt(g.n)}</td></tr></tfoot></table>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.8rem;padding:.6rem .7rem;border-radius:.7rem;background:var(--soft,#eef4ff)">
+      <span>رصيد الخزينة</span><b style="font-size:1.15rem">${fmt(kznBal())}</b></div>
     <div class="credit" style="padding-top:1rem">تصميم <b>ريمون إبراهيم</b></div>
   </div>
   ${(DATA.debts||[]).filter(d=>!d.settled).length?`<div class="card"><h2>المدينية (للمتابعة — خارج الإجماليات)</h2>
@@ -481,6 +488,61 @@ function debtsView(){
 
 
 /* ===== الميزانية ===== */
+function kznForm(){
+  const f=FORM.kzn||{type:'in'};
+  return `<div class="card" style="background:var(--soft,#eef4ff)">
+    <h2>${f.type==='in'?'إيداع فى الخزينة':'سحب من الخزينة'}</h2>
+    <label>المبلغ</label><input id="kznAmt" inputmode="decimal" placeholder="0">
+    <label>التاريخ</label><input id="kznDt" type="date" value="${today()}">
+    <label>البيان</label><input id="kznNote" placeholder="مثال: توريد من كانتين">
+    <div class="seg" style="gap:.5rem;margin-top:.6rem">
+      <button class="btn" data-act="kznsave">حفظ</button>
+      <button class="btn ghost" data-act="kzncancel">إلغاء</button>
+    </div>
+  </div>`;
+}
+function kznView(){
+  const s=kznSum(), bal=kznBal(), mv=kznMoves().slice().reverse();
+  return `<div class="card">
+    <h2>عداد الخزينة</h2>
+    <div style="text-align:center;padding:.4rem 0 .6rem">
+      <div style="font-size:.85rem;opacity:.75">رصيد الخزينة الحالى</div>
+      <div style="font-size:2.1rem;font-weight:800;color:${bal<0?'var(--bad)':'var(--blue2)'}">${fmt(bal)}</div>
+    </div>
+    <div class="kpi3">
+      <div><span>إيداع</span><b>${fmt(s.i)}</b></div>
+      <div><span>سحب</span><b>${fmt(s.o)}</b></div>
+      <div><span>حركات</span><b>${mv.length}</b></div>
+    </div>
+    <div class="seg" style="gap:.5rem;margin-top:.7rem">
+      <button class="btn" data-act="kznnew" data-id="in">إيداع</button>
+      <button class="btn ghost" data-act="kznnew" data-id="out">سحب</button>
+    </div>
+    <div style="margin-top:.7rem"><label>رصيد افتتاحى للخزينة</label>
+      <div style="display:flex;gap:.5rem"><input id="kznOpen" inputmode="decimal" value="${(+((DATA.kzn||{}).opening)||0)}" style="flex:1">
+      <button class="btn ghost sm" data-act="kznopen">حفظ</button></div>
+    </div>
+  </div>
+  ${FORM.kzn?kznForm():''}
+  <div class="card"><h2>حركات الخزينة <span class="chip">${mv.length}</span></h2>
+    ${mv.length?`<table><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>البيان</th><th></th></tr></thead><tbody>
+      ${mv.map(m=>`<tr><td>${esc(m.date||'')}</td><td class="${m.type==='in'?'in':'out'}">${m.type==='in'?'إيداع':'سحب'}</td><td class="num">${fmt(m.amt)}</td><td>${esc(m.note||'')}</td><td><button class="ibtn" data-act="kzndel" data-id="${esc(m.id)}">×</button></td></tr>`).join('')}
+    </tbody></table>`:`<div class="empty">مفيش حركات خزينة</div>`}
+  </div>`;
+}
+function addKzn(){
+  const aEl=$('#kznAmt'),dEl=$('#kznDt'),nEl=$('#kznNote');
+  const amt=Math.abs(parseFloat(String((aEl&&aEl.value)||'').replace(',','.')));
+  if(!amt||!isFinite(amt)||amt<=0){toast('اكتب مبلغ صحيح');if(aEl)aEl.focus();return}
+  DATA.kzn=DATA.kzn||{opening:0,moves:[]};DATA.kzn.moves=DATA.kzn.moves||[];
+  DATA.kzn.moves.push({id:'k'+(DATA.seq++),type:(FORM.kzn&&FORM.kzn.type)||'in',amt:amt,date:(dEl&&dEl.value)||today(),note:((nEl&&nEl.value)||'').trim(),at:Date.now()});
+  FORM.kzn=null;save();render();toast('اتسجّلت فى الخزينة ✓');
+}
+function delKzn(id){
+  const i=kznMoves().findIndex(m=>m.id===id);if(i<0)return;
+  if(!confirm('أحذف الحركة دي من الخزينة؟'))return;
+  DATA.kzn.moves.splice(i,1);save();render();toast('اتحذفت الحركة');
+}
 function budgetView(){
   const open=+DATA.opening||0;
   let totInc=0,totExp=0;
@@ -909,7 +971,7 @@ function render(){
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
-  $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
+  $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   const cv=$('#cv');if(cv){const c=codeVer();cv.textContent=c?' · كود '+String(c).slice(-6):''}
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -937,10 +999,15 @@ document.addEventListener('click',ev=>{
   else if(a==='exp'){exportFile()}
   else if(a==='imp'){$('#impFile').click()}
   else if(a==='saveopen'){saveOpening()}
-  else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:report'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:report'||a==='tab:kzn'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='jtype'){FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
   else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
+  else if(a==='kznnew'){FORM.kzn={type:t.dataset.id==='out'?'out':'in'};render();window.scrollTo(0,0)}
+  else if(a==='kzncancel'){FORM.kzn=null;render()}
+  else if(a==='kznsave'){addKzn()}
+  else if(a==='kzndel'){delKzn(t.dataset.id)}
+  else if(a==='kznopen'){const el=$('#kznOpen');const v=parseFloat(String((el&&el.value)||'').replace(',','.'));if(!isFinite(v)){toast('اكتب رقم صحيح');return}DATA.kzn=DATA.kzn||{opening:0,moves:[]};DATA.kzn.opening=v;save();render();toast('اتحفظ الرصيد الافتتاحى ✓')}
   else if(a==='dtype'){FORM.dtype=t.dataset.d;render()}
   else if(a==='dadd'){addDebt()}
   else if(a==='ddel'){delDebt(t.dataset.id)}
