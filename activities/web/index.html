@@ -626,7 +626,7 @@ function signGateView(){
     <h2 style="justify-content:center">قبل ما تبدأ</h2>
     <p class="hint">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p>
     <button class="btn" data-act="syin" style="margin-top:.8rem;width:100%">تسجيل الدخول بجوجل</button>
-    ${SY&&SY.dev?`<p class="hint" style="margin-top:.6rem">افتح <b dir="ltr">${esc(SY.dev.url)}</b> واكتب الكود: <b dir="ltr" style="font-size:1rem">${esc(SY.dev.code)}</b></p>`:''}
+    ${devBox()}
     ${SY&&SY.msg?`<p class="hint" style="color:var(--ok);font-weight:800">${esc(SY.msg)}</p>`:''}
     ${SY&&SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}
     <p class="hint" style="font-size:.75rem;margin-top:.6rem">البيانات اللى على الجهاز مش بتتمسح.</p>
@@ -964,7 +964,7 @@ function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','report'];
-const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','pinsetup','pinset','pinoff','pinreset','renact','delactid','addact2','looksave','lookreset','sync','synow','syout','panel','updcheck'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','pinsetup','pinset','pinoff','pinreset','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
 function permCalc(){
   let em='';try{em=String((SY&&SY.email)||'')}catch(e){}
@@ -1032,6 +1032,22 @@ async function gateEval(){
   /* أول فتح: لازم يحدد رقم سري قبل أى حاجة */
   return 'setup';
 }
+function copyTxt(t){
+  return new Promise(function(res){
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){res(true)},function(){res(fb())});return } }catch(e){}
+    res(fb());
+    function fb(){try{var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');document.body.removeChild(a);return !!ok}catch(e){return false}}
+  });
+}
+function devBox(){
+  if(!(SY&&SY.dev&&SY.dev.code))return '';
+  return `<div style="margin-top:.6rem;border:1px solid var(--line);border-radius:12px;padding:.7rem;background:#f8fafc">
+    <p class="hint" style="margin:0 0 .35rem">اكتب الكود ده فى صفحة جوجل:</p>
+    <div dir="ltr" style="font-size:1.35rem;font-weight:900;letter-spacing:.16rem;text-align:center;padding:.2rem 0">${esc(SY.dev.code)}</div>
+    <a class="btn" data-act="devlink" href="https://www.google.com/device" style="display:flex;align-items:center;justify-content:center;margin-top:.45rem;text-decoration:none;width:100%">افتح صفحة جوجل لإدخال الكود</a>
+    <button class="btn ghost sm" data-act="devcopy" style="width:100%;margin-top:.4rem">نسخ الكود</button>
+  </div>`;
+}
 function acctMini(){
   const box=(inner)=>`<div class="card" style="max-width:26rem;margin:.5rem auto 1.2rem;text-align:center">${inner}</div>`;
   const em=String((SY&&SY.email)||'')||(()=>{try{return String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){return ''}})();
@@ -1042,7 +1058,7 @@ function acctMini(){
   return box(`<b>الحساب والمزامنة</b>
     <p class="hint">سجّل دخول جوجل مرة واحدة على الجهاز ده: بعدها البرنامج بيتعرّف عليك من إيميلك، وبيزامن بياناتك على حسابك فى درايف.</p>
     <button class="btn" data-act="syin" style="margin-top:.5rem;width:100%">تسجيل الدخول بجوجل</button>
-    ${SY&&SY.dev?`<p class="hint" style="margin-top:.6rem">افتح <b dir="ltr">${esc(SY.dev.url)}</b> واكتب الكود: <b dir="ltr" style="font-size:1rem">${esc(SY.dev.code)}</b></p>`:''}
+    ${devBox()}
     ${em?`<p class="hint" style="margin-top:.4rem">الحساب المحفوظ على الجهاز: <b dir="ltr">${esc(em)}</b></p>`:''}
     ${SY&&SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}`);
 }
@@ -1190,6 +1206,8 @@ document.addEventListener('click',ev=>{
   else if(a==='syin'){syDevice().then(async()=>{SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true)}).catch(e=>{SY.err=String(e&&e.message||e);SY.dev=null;sySave();render()})}
   else if(a==='synow'){sySync(false)}
   else if(a==='syout'){SY={};sySave();render();toast('تم الخروج')}
+  else if(a==='devlink'){const u='https://www.google.com/device';try{if(window.AndroidBridge&&window.AndroidBridge.openUrl){ev.preventDefault();window.AndroidBridge.openUrl(u);return}}catch(e){}}
+  else if(a==='devcopy'){copyTxt(String((SY&&SY.dev&&SY.dev.code)||'')).then(function(ok){toast(ok?'اتنسخ الكود ✓':'مش قادر أنسخ — اكتبه بإيدك')})}
 });
 document.addEventListener('change',ev=>{
   const t=ev.target;
