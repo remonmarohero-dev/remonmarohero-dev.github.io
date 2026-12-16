@@ -28,6 +28,22 @@ table{width:100%;border-collapse:collapse;font-size:.8rem}
 th,td{padding:.45rem;border-bottom:1px solid var(--line);text-align:right}
 th{font-size:.72rem;color:var(--muted)}
 .code-id{font-family:ui-monospace,monospace;font-size:.72rem;direction:ltr;color:var(--muted)}
+/* ===== mobile ===== */
+html,body{max-width:100%;overflow-x:hidden}
+img,textarea,table{max-width:100%}
+@media (max-width:640px){
+  main,.wrap{padding:.55rem}
+  .card{padding:.8rem;border-radius:.8rem}
+  .card h2{font-size:.9rem}
+  .row{gap:.45rem}
+  .row .btn{flex:1 1 45%}
+  .btn{padding:.7rem .8rem;font-size:.88rem}
+  input,select,textarea{font-size:16px}
+  textarea{height:16rem;min-height:12rem}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  header,.topbar{padding:.65rem .8rem}
+  header h1,.topbar h1{font-size:.9rem}
+}
 </style>
 </head>
 <body>
@@ -77,20 +93,23 @@ th{font-size:.72rem;color:var(--muted)}
     </div>
     <div class="msg" id="pinMsg"></div>
     <div class="row"><button class="btn ghost sm" id="accInit">تجهيز / تحديث ملف الحماية</button></div>
-    <div class="msg" id="accMsg"></div>
     <p class="muted" style="font-size:.74rem">الملف اسمه <b dir="ltr">act5-access.json</b> ومتشارك «أي حد عنده اللينك: قراءة». الرقم مش بيتخزن نص — بيتخزن مشفّر.</p>
   </div>
-  <div class="card" id="pinResetCard">
-    <h2>لو نسيت الرقم السري</h2>
-    <p class="muted">الأزرار دي بتمسح رقم القفل من <b>الجهاز/المتصفح اللي انت فاتح منه الصفحة دي بس</b>. <b>مفيش أي بيانات بتتمسح</b>: الدفاتر والأنشطة والنسخ الاحتياطية بتفضل زي ما هي. بعد المسح افتح البرنامج وحدّد رقم جديد من الإعدادات.
-<br>ولو نسيت رقم الأنشطة نفسه (اللي بيتطلب أول فتح): حدّد رقم جديد من كارت «الحماية بالرقم السري» فوق، وبيوصل لكل الأجهزة مع أول فتح على النت.</p>
-    <p class="muted" id="prState">…</p>
-    <div class="row">
-      <button class="btn" id="prShell">مسح رقم الشل</button>
-      <button class="btn ghost" id="prDaftar">مسح رقم دفتر</button>
-      <button class="btn ghost" id="prReload">تحديث الحالة</button>
+  <div class="card">
+    <h2>صلاحيات المستخدمين</h2>
+    <p class="muted">حدّد لكل مستخدم (بإيميل جوجل اللى بيسجّل بيه فى التطبيق) الشاشات المسموحة وطريقة الاستخدام. التطبيق بيقرا الإعدادات دى أول ما يفتح على النت. الإيميل مش بيتخزن نص — بيتخزن بصمة SHA-256.</p>
+    <div class="row" style="align-items:flex-start">
+      <input id="pEmail" placeholder="إيميل جوجل" dir="ltr" autocomplete="off" style="flex:1;min-width:190px;padding:.6rem;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;text-align:left">
+      <select id="pMode" style="padding:.55rem;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;font-weight:800">
+        <option value="view">مشاهدة فقط</option>
+        <option value="edit">مشاهدة وإضافة وتعديل</option>
+      </select>
     </div>
-    <div class="msg" id="prMsg"></div>
+    <div class="row" id="pScreens" style="gap:.9rem"></div>
+    <div class="row"><button class="btn" id="pAdd">إضافة / تحديث المستخدم</button><button class="btn ghost sm" id="pReload">تحديث من درايف</button></div>
+    <div class="msg" id="pMsg"></div>
+    <table><thead><tr><th>المستخدم</th><th>الشاشات</th><th>الصلاحية</th><th></th></tr></thead><tbody id="permBody"></tbody></table>
+    <p class="muted" style="font-size:.74rem">أى حد مش موجود فى القائمة: مشاهدة فقط على الأنشطة والقيود والخزينة والميزانية والملخص، والإعدادات مخفية عنه. المالك (إيميلك) كل حاجة.</p>
   </div>
   <div class="card">
     <h2>كود البرنامج كامل</h2>
@@ -115,11 +134,10 @@ th{font-size:.72rem;color:var(--muted)}
 </div>
 <script>
 const CID="845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com", SCOPE="https://www.googleapis.com/auth/drive";
-const OWNER_H="5bd8b7fc91f33fd67a85dae62cba6fcedfe6220fd083411a2931fa17971340e1";
-function isOwn(e){return sha256hex(String(e||"").trim().toLowerCase())===OWNER_H}
+const OWNER="remon.marohero@gmail.com";
 const SYT='act5_admin_tok_v1';
 const $=s=>document.querySelector(s);
-const msg=(el,txt,ok)=>{if(!el)return;el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
+const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
 let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
 
 function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.at&&t.exp>Date.now())return t}catch(e){}return null}
@@ -223,7 +241,7 @@ function codeValid(txt){
 function renderAuth(){
   const t=loadTok();
   $("#authState").textContent=t?("داخل: "+(EMAIL||"…")):"مش داخل";
-  $("#authState").className="pill "+(t&&isOwn(EMAIL)?"ok":"");
+  $("#authState").className="pill "+(t&&EMAIL===OWNER?"ok":"");
   $("#signin").style.display=t?"none":"";
   $("#signout").style.display=t?"":"none";
 }
@@ -392,16 +410,43 @@ async function accEnsure(){
   return ACCID;
 }
 function renderAcc(){
+  try{renderPerm()}catch(e){}
   const on=$("#pinOn");if(on)on.checked=!!ACCF.on;
   const box=$("#pinMsg");
   if(box&&!box.textContent) box.textContent=ACCF.pin&&ACCF.pin.h?(ACCF.on?"الحماية شغالة — التطبيق بيطلب رقم سري":"في رقم محفوظ بس الحماية مقفولة"):"مفيش رقم سري متحفظ لسه";
 }
 
+const PSCR=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
+const PDEF=['acts','journal','kzn','budget','report'];
+function pScrBox(){
+  const box=$("#pScreens");if(!box)return;
+  if(box.dataset.built)return;
+  box.innerHTML=PSCR.map(function(z){return '<label style="font-size:.78rem;font-weight:800;white-space:nowrap"><input type="checkbox" data-ps="'+z[0]+'"'+(PDEF.indexOf(z[0])>=0?' checked':'')+'> '+z[1]+'</label>'}).join('');
+  box.dataset.built="1";
+}
+function pReadBox(){
+  const out=[];document.querySelectorAll('#pScreens input[data-ps]').forEach(function(el){if(el.checked)out.push(el.dataset.ps)});return out;
+}
+function pSetBox(list){
+  document.querySelectorAll('#pScreens input[data-ps]').forEach(function(el){el.checked=(list||[]).indexOf(el.dataset.ps)>=0});
+}
+function renderPerm(){
+  pScrBox();
+  const tb=$("#permBody");if(!tb)return;
+  const us=(ACCF&&Array.isArray(ACCF.users))?ACCF.users:[];
+  if(!us.length){tb.innerHTML='<tr><td colspan="4" class="muted">مفيش مستخدمين لسه — أى حد غيرك هيدخل مشاهدة فقط على الشاشات الأساسية</td></tr>';return}
+  tb.innerHTML=us.map(function(u,i){
+    const sc=(u.s||[]).map(function(k){const f=PSCR.filter(function(z){return z[0]===k})[0];return f?f[1]:k}).join(' · ')||'—';
+    return '<tr><td dir="ltr" style="text-align:left">'+(u.d||'—')+'</td><td>'+sc+'</td><td>'+(u.m==='edit'?'إضافة وتعديل':'مشاهدة فقط')+'</td>'+
+      '<td><button class="btn ghost sm" data-pedit="'+i+'">تعديل</button> <button class="btn ghost sm" data-pdel="'+i+'">حذف</button></td></tr>';
+  }).join('');
+}
+try{pScrBox()}catch(e){}
 async function boot(){
   try{await loadCfg();}catch(e){}
   try{await who();}catch(e){}
   renderAuth();
-  if(isOwn(EMAIL)){try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
+  if(EMAIL===OWNER){try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
 $("#driveTest").onclick=async()=>{
   const out=[];
@@ -417,11 +462,11 @@ $("#accInit").onclick=async()=>{
   try{await accEnsure();await accShare(ACCID);msg($("#accMsg"),"ملف الصلاحيات جاهز ✓ — "+(ACCF.on?"الفلترة شغالة":"الفلترة مقفولة"),true);renderAcc()}
   catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
 };
-{const _ar=$("#accReload");if(_ar)_ar.onclick=async()=>{
+$("#accReload").onclick=async()=>{
   msg($("#accMsg"),"بنحدّث…","");
   try{await accEnsure();msg($("#accMsg"),"اتحدّث من درايف ✓",true)}
   catch(e){msg($("#accMsg"),"فشل: "+(e&&e.message||e),false)}
-};}
+};
 $("#pinSave").onclick=async()=>{
   const el=$("#pinVal"),v=String((el&&el.value)||"").trim();
   if(!/^[0-9]{4,12}$/.test(v)){msg($("#pinMsg"),"الرقم لازم من 4 لـ 12 رقم (أرقام بس)",false);return}
@@ -442,61 +487,41 @@ $("#pinOn").onchange=async()=>{
     msg($("#pinMsg"),ACCF.on?"الحماية شغالة ✓ — التطبيق هيفتح على شاشة الرقم السري":"الحماية مقفولة ✓",true);
   }catch(e){el.checked=!el.checked;msg($("#pinMsg"),"فشل: "+(e&&e.message||e),false)}
 };
-/* ===== لو نسيت الرقم السري: مسح رقم القفل من الجهاز ده بس ===== */
-(function(){
-  const K1="shell_pin_v1",K2="shell_unlock_v1",K3="shell_rec_v1",K4="shell_pinoff_v1",D1="daftar_app_pin_v1",D2="daftar_pin_off";
-  const g=id=>document.getElementById(id);
-  const has=k=>{try{return !!localStorage.getItem(k)}catch(e){return false}};
-  function state(){const e=g("prState");if(!e)return;
-    e.textContent="على الجهاز ده — رقم الشل: "+(has(K1)?"متحدد":"مش متحدد")+" · رقم دفتر: "+(has(D1)?"متحدد":"مش متحدد")}
-  function say(t,ok){const m=g("prMsg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err")}
-  function on(id,fn){const b=g(id);if(b)b.onclick=fn}
-  on("prShell",function(){
-    try{[K1,K2,K3].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(K4,"1")}catch(e){say("فشل: "+e.message,false);return}
-    state();say("رقم الشل اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
-  });
-  on("prDaftar",function(){
-    try{[D1,D2].forEach(function(k){localStorage.removeItem(k)})}catch(e){say("فشل: "+e.message,false);return}
-    state();say("رقم دفتر اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
-  });
-  on("prReload",state);
-  state();
-})();
-
-/* ===== علم المالك: زرار لوحة التحكم في البرنامج يظهر لصاحب البرنامج بس ===== */
-(function(){
-  function own(){
-    try{
-      var e=String(EMAIL||"").toLowerCase();
-      if(!e)return;                      /* مش داخل: نسيب العلم زي ما هو */
-      if(isOwn(e))localStorage.setItem("shell_owner_v1","1");
-      else localStorage.removeItem("shell_owner_v1");
-    }catch(x){}
-  }
-  setInterval(own,1500);own();
-})();
+$("#pAdd").onclick=async()=>{
+  const em=String(($("#pEmail")||{}).value||"").trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg($("#pMsg"),"اكتب إيميل جوجل صح",false);return}
+  const sc=pReadBox();
+  if(!sc.length){msg($("#pMsg"),"اختار شاشة واحدة على الأقل",false);return}
+  const mode=($("#pMode")||{}).value==="edit"?"edit":"view";
+  try{
+    if(!ACCID)await accEnsure();
+    const h=accHash(em);
+    ACCF.users=Array.isArray(ACCF.users)?ACCF.users:[];
+    const i=ACCF.users.map(function(u){return u&&u.h}).indexOf(h);
+    const rec={h:h,d:maskMail(em),s:sc,m:mode};
+    if(i>=0)ACCF.users[i]=rec;else ACCF.users.push(rec);
+    await accWrite();renderAcc();
+    $("#pEmail").value="";
+    msg($("#pMsg"),"اتحفظ ✓ — "+maskMail(em)+" ("+(mode==="edit"?"إضافة وتعديل":"مشاهدة فقط")+") — التطبيق هياخد الإعدادات أول فتح على النت",true);
+  }catch(e){msg($("#pMsg"),"فشل: "+(e&&e.message||e),false)}
+};
+$("#pReload").onclick=async()=>{
+  msg($("#pMsg"),"بنحدّث…","");
+  try{await accEnsure();msg($("#pMsg"),"اتحدّث من درايف ✓",true)}
+  catch(e){msg($("#pMsg"),"فشل: "+(e&&e.message||e),false)}
+};
+document.addEventListener("click",async ev=>{
+  const ed=ev.target.closest("button[data-pedit]");
+  const dl=ev.target.closest("button[data-pdel]");
+  if(!ed&&!dl)return;
+  const i=+((ed||dl).dataset.pedit||(ed||dl).dataset.pdel);
+  const u=(ACCF.users||[])[i];if(!u)return;
+  if(ed){$("#pEmail").value=u.d&&u.d.indexOf("@")>=0?u.d:"";pSetBox(u.s||PDEF);$("#pMode").value=u.m==="edit"?"edit":"view";msg($("#pMsg"),"عدّل وبعدين اضغط «إضافة / تحديث المستخدم» — لو الإيميل متخفي، اكتبه كامل",false);return}
+  try{ACCF.users.splice(i,1);await accWrite();renderAcc();msg($("#pMsg"),"اتحذف ✓ — بقى مشاهدة فقط على الشاشات الأساسية",true)}
+  catch(e){msg($("#pMsg"),"فشل: "+(e&&e.message||e),false)}
+});
 
 boot();
 </script>
 </body>
 </html>
-
-<style>
-/* ===== mobile ===== */
-html,body{max-width:100%;overflow-x:hidden}
-img,textarea,table{max-width:100%}
-@media (max-width:640px){
-  main,.wrap{padding:.55rem}
-  .card{padding:.8rem;border-radius:.8rem}
-  .card h2{font-size:.9rem}
-  .row{gap:.45rem}
-  .row .btn{flex:1 1 45%}
-  .btn{padding:.7rem .8rem;font-size:.88rem}
-  input,select,textarea{font-size:16px}
-  textarea{height:16rem;min-height:12rem}
-  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  header,.topbar{padding:.65rem .8rem}
-  header h1,.topbar h1{font-size:.9rem}
-}
-
-</style>
