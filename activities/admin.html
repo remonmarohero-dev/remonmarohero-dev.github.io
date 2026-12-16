@@ -169,7 +169,10 @@ async function gisSignIn(silent){
 async function restoreSession(){
   const t=loadTok();
   if(t&&t.exp>Date.now()+60000){TOK=t;try{await who(true)}catch(e){}return}
-  try{await gisSignIn(true);await who(true)}catch(e){}
+  try{
+    await Promise.race([gisSignIn(true),new Promise(function(r){setTimeout(r,7000)})]);
+    if(TOK)await who(true);
+  }catch(e){}
 }
 function prefillEmail(){
   const el=$("#pEmail");if(!el||el.value)return;
@@ -476,10 +479,10 @@ function renderPerm(){
 try{pScrBox()}catch(e){}
 async function boot(){
   try{await loadCfg();}catch(e){}
-  await restoreSession();
-  renderAuth();
   try{await ensureAccRead()}catch(e){}
   prefillEmail();
+  renderAuth();
+  restoreSession().then(function(){renderAuth();if(EMAIL){prefillEmail();try{ensureAccRead()}catch(e){}}}).catch(function(){});
   if(EMAIL===OWNER){try{localStorage.setItem('act5_owner_v1','1')}catch(e){}try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
 $("#driveTest").onclick=async()=>{
