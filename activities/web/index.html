@@ -213,9 +213,9 @@ function menuView(){
   const tile=(act,label,sub,icon)=>`<button class="mtile" data-act="${act}">
       <span class="mi"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="ml">${label}</span><span class="ms">${sub}</span></button>`;
   const acct=(SY&&SY.tok)
-    ? `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b><p class="hint">متصل: <span dir="ltr">${esc(SY.email||'')}</span>${SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):''}</p>
+    ? `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b><p class="hint">المزامنة على حسابك فى جوجل: <b dir="ltr">${esc(SY.email||'جوجل')}</b></p><p class="hint">البيانات بتتحفظ فى درايف الحساب ده بس.${SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):''}</p>
         <div style="display:flex;gap:.4rem;margin-top:.4rem"><button class="btn sm" data-act="synow">مزامنة الآن</button><button class="btn ghost sm" data-act="syout">خروج</button></div></div>`
-    : `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b><p class="hint">مش متصل بحساب جوجل</p>
+    : `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b>${knownEmail()?`<p class="hint">الحساب: <b dir="ltr">${esc(knownEmail())}</b> — المزامنة متوقفة لحد ما تسجّل دخول جوجل من جديد.</p>`:`<p class="hint">مش متصل بحساب جوجل</p>`}
         <button class="btn sm" style="margin-top:.4rem" data-act="syin">تسجيل الدخول بجوجل</button></div>`;
   return `<div class="mwrap">
     ${acct}
@@ -616,7 +616,8 @@ const SYNC_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercon
 const SYK='act5_sync_v1';
 let SY={};try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{}}catch(e){SY={}}
 let SESS=1;try{SESS=(+localStorage.getItem('act5_sess_v1')||0)+1;localStorage.setItem('act5_sess_v1',String(SESS))}catch(e){}
-function acctGate(){try{return !(SY&&SY.tok)&&SESS>1}catch(e){return false}}
+function knownEmail(){try{const a=String((SY&&SY.email)||'');if(a)return a;return String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){return ''}}
+function acctGate(){try{return !(SY&&SY.tok)&&!ssoTok()&&!knownEmail()&&SESS>1}catch(e){return false}}
 function signGateView(){
   return `<div class="card" style="max-width:26rem;margin:1.4rem auto;text-align:center">
     <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(160deg,var(--blue2),var(--blue));display:flex;align-items:center;justify-content:center;margin:0 auto .6rem">
@@ -632,7 +633,13 @@ function signGateView(){
   </div>`;
 }
 function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
+/* ===== توكن مشترك من شاشة التحكم (الصفحة الأم) ===== */
+const SSOK='act5_sso_v1';
+function ssoTok(){try{const t=JSON.parse(localStorage.getItem(SSOK)||'null');if(t&&t.at&&t.exp>Date.now()+60000)return t}catch(e){}return null}
+function ssoAdopt(t){if(!t||!t.at)return false;const exp=+t.exp||(Date.now()+3000000);try{localStorage.setItem(SSOK,JSON.stringify({at:t.at,exp:exp}))}catch(e){};SY.tok={at:t.at,exp:exp};sySave();return true}
+window.addEventListener('message',function(ev){const d=ev&&ev.data;if(d&&d.t==='act5_sso'&&d.at){if(ssoAdopt(d)){try{gateBoot()}catch(e){}}}});
 async function syTok(){
+  const _s=ssoTok();if(_s)return _s.at;
   const t=SY.tok;if(!t||!t.at)throw new Error('nologin');
   if(t.exp>Date.now()+60000)return t.at;
   throw new Error('انتهت الجلسة — سجّل دخول تاني');
@@ -651,7 +658,7 @@ async function syDevice(){
   });
 }
 async function syFind(at){
-  const r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name,modifiedTime)&q='+encodeURIComponent("name='"+SYNAME+"' and trashed=false"),{headers:{Authorization:'Bearer '+at}});
+  const r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name,modifiedTime,owners)&q='+encodeURIComponent("name='"+SYNAME+"' and trashed=false"),{headers:{Authorization:'Bearer '+at}});
   if(!r.ok)throw new Error('drive '+r.status);
   const j=await r.json().catch(()=>({}));
   return j.files&&j.files[0]?j.files[0]:null;
@@ -696,6 +703,10 @@ async function sySync(silent){
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
       if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
+    }
+    if(f&&f.owners&&f.owners[0]&&f.owners[0].emailAddress){
+      const me=String(SY.email||'').toLowerCase();
+      if(me&&String(f.owners[0].emailAddress).toLowerCase()!==me)throw new Error('ملف المزامنة على حساب جوجل تانى — مش هيكتب فيه');
     }
     const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{}});
     SY.last=Date.now();SY.fileId=id;SY.msg='تمت المزامنة ✓';SY.err='';sySave();render();
@@ -879,16 +890,24 @@ function resetLocalTheme(){try{localStorage.removeItem(THEMEK)}catch(e){};locati
 
 /* ===== الحماية بالرقم السري على الجهاز ده ===== */
 function localPin(){try{const v=JSON.parse(localStorage.getItem(LPINK)||'null');return (v&&(v.off||(v.h&&v.s)))?v:null}catch(e){return null}}
-function localPinUnlocked(){try{const l=localPin();return !!(l&&l.h&&localStorage.getItem(LPUNL)===l.h)}catch(e){return false}}
+function localPinUnlocked(){
+  try{
+    const l=localPin();if(!(l&&l.h))return false;
+    /* علامة الفتح للجلسة دى بس: أول فتح جديد يطلب الرقم تانى */
+    if(sessionStorage.getItem(LPUNL)===l.h)return true;
+    try{if(localStorage.getItem(LPUNL))localStorage.removeItem(LPUNL)}catch(e2){} /* علامة قديمة كانت دائمة */
+    return false;
+  }catch(e){return false}
+}
 function setLocalPin(v){
   try{markOwnerDevice()}catch(e){}
   const salt=String(Date.now())+'.'+String(Math.floor(Math.random()*1e6));
   const l={s:salt,h:pinHash(v,salt)};
-  try{localStorage.setItem(LPINK,JSON.stringify(l));localStorage.setItem(LPUNL,l.h)}catch(e){}
+  try{localStorage.setItem(LPINK,JSON.stringify(l));sessionStorage.setItem(LPUNL,l.h)}catch(e){}
   GATE='ok';PINERR='';VIEW={v:'home',id:null,month:''};render();toast('الحماية اتفعّلت على الجهاز ده ✓');
 }
-function offLocalPin(){try{localStorage.setItem(LPINK,JSON.stringify({off:true}));localStorage.removeItem(LPUNL)}catch(e){};GATE='ok';PINERR='';render();toast('الحماية اتوقفت على الجهاز ده')}
-function clearLocalPin(){try{localStorage.removeItem(LPINK);localStorage.removeItem(LPUNL)}catch(e){};render();toast('رجعت لحماية الحساب')}
+function offLocalPin(){try{localStorage.setItem(LPINK,JSON.stringify({off:true}));localStorage.removeItem(LPUNL);sessionStorage.removeItem(LPUNL)}catch(e){};GATE='ok';PINERR='';render();toast('الحماية اتوقفت على الجهاز ده')}
+function clearLocalPin(){try{localStorage.removeItem(LPINK);localStorage.removeItem(LPUNL);sessionStorage.removeItem(LPUNL)}catch(e){};render();toast('رجعت لحماية الحساب')}
 
 /* ===== الصلاحيات وشاشة الدخول ===== */
 const ACCK='act5_acc_v1';
@@ -900,7 +919,7 @@ function tryUnlock(){
   if(!v){PINERR='اكتب الرقم';render();return}
   const _lp=localPin();
   if(_lp&&_lp.h){
-    if(pinHash(v,_lp.s)===_lp.h){PINERR='';try{localStorage.setItem(LPUNL,_lp.h)}catch(e){};GATE='ok';VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
+    if(pinHash(v,_lp.s)===_lp.h){PINERR='';try{sessionStorage.setItem(LPUNL,_lp.h)}catch(e){};GATE='ok';VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
     else{PINERR='الرقم غلط';render()}
     return;
   }
@@ -948,7 +967,9 @@ const P_CORE=['acts','journal','kzn','budget','report'];
 const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','pinsetup','pinset','pinoff','pinreset','renact','delactid','addact2','looksave','lookreset','sync','synow','syout','panel','updcheck'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
 function permCalc(){
-  let em='';try{em=String((SY&&SY.email)||'').toLowerCase()}catch(e){}
+  let em='';try{em=String((SY&&SY.email)||'')}catch(e){}
+  if(!em){try{em=String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){}}
+  em=em.trim().toLowerCase();
   const h=em?accHash(em):'';
   const all=P_SCREENS.map(x=>x[0]);
   let p;
@@ -993,10 +1014,15 @@ async function syEmail(){
 }
 function pinHash(pin,salt){var h=sha256hex(String(salt||'')+':'+String(pin||''));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||''));return h}
 function pinUnlocked(){
-  try{const u=localStorage.getItem('act5_unlock_v1');return !!(u&&ACC&&ACC.pin&&ACC.pin.h&&u===ACC.pin.h)}catch(e){return false}
+  try{
+    const u=sessionStorage.getItem('act5_unlock_v1');
+    if(u&&ACC&&ACC.pin&&ACC.pin.h&&u===ACC.pin.h)return true;
+    try{if(localStorage.getItem('act5_unlock_v1'))localStorage.removeItem('act5_unlock_v1')}catch(e2){} /* علامة قديمة كانت دائمة */
+    return false;
+  }catch(e){return false}
 }
 function pinSetUnlocked(ok){
-  try{ if(ok&&ACC&&ACC.pin&&ACC.pin.h)localStorage.setItem('act5_unlock_v1',ACC.pin.h); else localStorage.removeItem('act5_unlock_v1') }catch(e){}
+  try{ if(ok&&ACC&&ACC.pin&&ACC.pin.h)sessionStorage.setItem('act5_unlock_v1',ACC.pin.h); else {sessionStorage.removeItem('act5_unlock_v1');localStorage.removeItem('act5_unlock_v1')} }catch(e){}
 }
 async function gateEval(){
   const l=localPin();
@@ -1147,7 +1173,7 @@ document.addEventListener('click',ev=>{
     DATA.acts.push({id:nextId(),name:nm,c:nextColor(),u:Date.now(),entries:[]});save();render();toast('اتضاف النشاط ✓')}
   else if(a==='looksave'){saveLocalTheme()}
   else if(a==='lookreset'){resetLocalTheme()}
-  else if(a==='syin'){syDevice().then(async()=>{SY.msg='تم الدخول ✓';SY.err='';sySave();await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true)}).catch(e=>{SY.err=String(e&&e.message||e);SY.dev=null;sySave();render()})}
+  else if(a==='syin'){syDevice().then(async()=>{SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true)}).catch(e=>{SY.err=String(e&&e.message||e);SY.dev=null;sySave();render()})}
   else if(a==='synow'){sySync(false)}
   else if(a==='syout'){SY={};sySave();render();toast('تم الخروج')}
 });
@@ -1264,6 +1290,8 @@ function importFile(f){
 }
 function withT(p,ms){return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null)},ms)})])}
 async function gateBoot(){
+  try{const _s=ssoTok();if(_s&&!(SY.tok&&SY.tok.at&&SY.tok.exp>=_s.exp)){SY.tok={at:_s.at,exp:_s.exp};sySave()}}catch(e){}
+  if(SY&&SY.tok){try{await withT(syEmail(),3500)}catch(e){}}
   try{await withT(cfgLoad(),3500)}catch(e){}
   try{await withT(accLoad(),2500)}catch(e){}
   function gateSafe(){try{const l=localPin();if(l&&l.off)return 'ok';if(l&&l.h)return localPinUnlocked()?'ok':'locked'}catch(e){}return 'setup'}
