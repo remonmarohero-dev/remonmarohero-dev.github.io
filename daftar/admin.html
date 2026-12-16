@@ -232,6 +232,7 @@ async function boot(){
   try{await loadCfg();}catch(e){}
   try{await who();}catch(e){}
   renderAuth();
+  try{await loadSettings()}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
   if(isOwn(EMAIL)){
     try{await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
   }
