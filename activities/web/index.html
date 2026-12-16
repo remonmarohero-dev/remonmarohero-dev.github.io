@@ -127,6 +127,8 @@ body.home-bg .devbox .hint{color:rgba(255,255,255,.85)}
 @media print{.bgtop,.bgcell{break-inside:avoid}body.on-budget .church{display:none !important}}
 @media print{body{background:#fff !important}body::before{display:none}.tabs{display:none}.church{display:block !important}}
 .credit b{color:var(--blue)}
+/* سطر التصميم مرة واحدة بس: السطر الثابت تحت، وأي سطر جوه الشاشات بيتشال */
+#app .credit{display:none !important}
 .totrow td{font-weight:900;border-top:2px solid var(--line)}
 .monthbar{display:flex;gap:.4rem;align-items:center;margin-bottom:.5rem}
 .monthbar select{flex:1}
@@ -203,7 +205,7 @@ body.home-bg .devbox .hint{color:rgba(255,255,255,.85)}
   <button data-act="tab:budget">الميزانية</button>
   <button data-act="tab:report">الملخص</button>
 </div>
-<div class="credit">تصميم <b>ريمون إبراهيم</b><span id="cv" style="opacity:.7"></span></div>
+<div class="credit">تصميم <b>ريمون إبراهيم</b></div>
 <div class="toast" id="toast"></div>
 <script>
 const K='act5_data_v2';
@@ -935,7 +937,6 @@ function isOwnerDevice(){
 function settingsView(){
   const lpn=localPin();
   const pinState=lpn&&lpn.off?'القفل متوقف على الجهاز ده':(lpn&&lpn.h?'القفل شغّال برقم على الجهاز ده':(accActive()&&ACC&&ACC.pin&&ACC.pin.h?'القفل شغّال برقم الحساب':(accActive()?'مفيش رقم متحدد':'مقفول من اللوحة')));
-  const ver=codeVer()||(typeof APP_VN!=='undefined'?APP_VN:'1');
   const sy=SY&&SY.tok?('متصل'+(SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):'')):'مش متصل';
   return `
   <div class="card"><b>الرقم السري (PIN)</b><p class="hint">${esc(pinState)}</p>
@@ -947,7 +948,7 @@ function settingsView(){
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
   <div class="card"><b>المزامنة مع جوجل</b><p class="hint">${esc(sy)}</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="sync">فتح</button></div>
-  <div class="card"><b>تحديث البرنامج</b><p class="hint">نسخة الصفحة: <b>${esc(pageCodeLabel())}</b>${codeVer()?' — آخر تحديث: '+esc(new Date(+codeVer()).toLocaleString('ar-EG')):''}</p>
+  <div class="card"><b>تحديث البرنامج</b><p class="hint">بيتأكد إن عندك آخر نسخة، وبيحمّل التحديث لو نزل جديد.</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="updcheck">تحقق من التحديث</button></div>
   <div class="card"><b>تصدير نسخة احتياطية كاملة</b><p class="hint">حفظ ملف البيانات للاسترجاع لاحقاً</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="exp">تحميل</button></div>
@@ -1490,7 +1491,6 @@ function render(){
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
   $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
-  const cv=$('#cv');if(cv){const c=codeVer();cv.textContent=c?' · كود '+String(c).slice(-6):''}
   applyPerm();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
   if(VIEW.v==='new'){const n=$('#newName');if(n)setTimeout(()=>{try{n.focus()}catch(e){}},80)}
@@ -1557,7 +1557,7 @@ document.addEventListener('click',ev=>{
   else if(a==='updcheck'){toast('بنشوف لو فيه تحديث…');setTimeout(function(){
     pageUpdate().then(function(r){
       if(r==='updated')toast('فيه تحديث — بيتركب دلوقتي');
-      else if(r==='current')toast('عندك أحدث نسخة ('+pageCodeLabel()+')');
+      else if(r==='current')toast('عندك أحدث نسخة');
       else if(r==='skip')toast('النسخة الجديدة دى عملت مشكلة قبل كده — هنستنى نسخة بعدها');
       else toast('مش قادر أوصل للتحديث — جرّب والنت شغال');
     }).catch(function(){toast('مش قادر أوصل للتحديث')})},300)}
