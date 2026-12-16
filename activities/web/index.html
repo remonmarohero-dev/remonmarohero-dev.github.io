@@ -203,6 +203,7 @@ body.home-bg .devbox .hint{color:rgba(255,255,255,.85)}
   <button data-act="tab:budget">الميزانية</button>
   <button data-act="tab:report">الملخص</button>
 </div>
+<div class="credit">تصميم <b>ريمون إبراهيم</b><span id="cv" style="opacity:.7"></span></div>
 <div class="toast" id="toast"></div>
 <script>
 const K='act5_data_v2';
@@ -368,6 +369,7 @@ function reportView(){
     <table><thead><tr><th>النشاط</th><th>إيراد</th><th>مصروف</th><th>الصافي</th></tr></thead><tbody>
     ${DATA.acts.map(a=>{const t=totalsFor(a);return `<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num in">${fmt(t.i)}</td><td class="num out">${fmt(t.o)}</td><td class="num">${fmt(t.n)}</td></tr>`}).join('')||`<tr><td colspan="4" class="empty">مفيش أنشطة</td></tr>`}
     </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(g.i)}</td><td class="num out">${fmt(g.o)}</td><td class="num">${fmt(g.n)}</td></tr></tfoot></table>
+    <div class="credit" style="padding-top:1rem">تصميم <b>ريمون إبراهيم</b></div>
   </div>
   ${(DATA.debts||[]).filter(d=>!d.settled).length?`<div class="card"><h2>المدينية (للمتابعة — خارج الإجماليات)</h2>
     <table><thead><tr><th>مستحق ليّا</th><th>مستحق عليّا</th><th>الصافي</th></tr></thead>
