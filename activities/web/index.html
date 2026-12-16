@@ -75,6 +75,25 @@ body.home-bg .credit{color:rgba(255,255,255,.85)}
 body.home-bg .credit b{color:#fff}
 .kpi3 b.pos{color:var(--blue2)}.kpi3 b.neg{color:var(--bad)}
 body.home-bg .kpi3 b.pos{color:#dbeafe}body.home-bg .kpi3 b.neg{color:#fecdd3}
+/* ===== شاشات الدخول بشكل الدفتر ===== */
+body.gate-only .topbar{display:none}
+body.gate-only .wrap{padding-top:1.5rem;flex:1 1 auto}
+body.gate-only{min-height:100vh;display:flex;flex-direction:column}
+body.gate-only .credit{margin-top:auto;padding-bottom:1.3rem}
+.gcard{max-width:26rem;margin:.2rem auto 1rem;text-align:center;padding:1.15rem 1rem !important}
+.gicon{width:64px;height:64px;border-radius:1.15rem;background:rgba(255,255,255,.2);display:grid;place-items:center;margin:0 auto .75rem}
+.gicon svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gt{display:block !important;text-align:center;color:#fff !important;font-size:1.06rem;font-weight:900;margin:0 0 .45rem !important}
+.gsub{font-size:.8rem;line-height:1.95;color:rgba(255,255,255,.86);font-weight:700;margin:0}
+.pininp{display:block;width:10.5rem;margin:.9rem auto .75rem;text-align:center;font-size:1.45rem;font-weight:900;letter-spacing:.45rem;padding:.6rem;border-radius:1rem;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.2);color:#fff}
+.pininp::placeholder{color:rgba(255,255,255,.55);letter-spacing:.18rem;font-weight:700}
+.pin2{width:11rem;margin:.45rem auto;font-size:1.15rem;letter-spacing:.32rem}
+.pin2::placeholder{font-size:.82rem;letter-spacing:0;font-weight:700}
+.gate-err:empty{min-height:0;margin:0}
+.gate-err{min-height:1.2rem;color:#fecdd3;font-weight:800;font-size:.78rem;margin:.5rem 0 0}
+.gate-note{font-size:.72rem;line-height:1.9;color:rgba(255,255,255,.74);font-weight:700;margin:.55rem 0 0}
+body.home-bg .devbox{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
+body.home-bg .devbox .hint{color:rgba(255,255,255,.85)}
 /* ===== الميزانية بشكل ورقة الحساب ===== */
 .bgtop{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .6rem;margin-bottom:.7rem;text-align:center}
 .bgtop .bgname{font-size:.66rem;font-weight:800;line-height:1.8;color:var(--ink)}
@@ -751,18 +770,23 @@ let SY={};try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{}}catch(e){SY={}}
 let SESS=1;try{SESS=(+localStorage.getItem('act5_sess_v1')||0)+1;localStorage.setItem('act5_sess_v1',String(SESS))}catch(e){}
 function knownEmail(){try{const a=String((SY&&SY.email)||'');if(a)return a;return String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){return ''}}
 function acctGate(){try{return !(SY&&SY.tok)&&!ssoTok()&&!knownEmail()&&SESS>1}catch(e){return false}}
+function gateHero(sub){
+  return `<div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
+    <h2>الأنشطة الخمسة</h2><p>${sub}</p></div>`;
+}
+function gateLockIcon(){
+  return `<div class="gicon"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>`;
+}
 function signGateView(){
-  return `<div class="card" style="max-width:26rem;margin:1.4rem auto;text-align:center">
-    <div style="width:60px;height:60px;border-radius:.7rem;background:var(--blue2);display:flex;align-items:center;justify-content:center;margin:0 auto .6rem">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
-    </div>
-    <h2 style="justify-content:center">قبل ما تبدأ</h2>
-    <p class="hint">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p>
-    <button class="btn" data-act="syin" style="margin-top:.8rem;width:100%">تسجيل الدخول بجوجل</button>
+  return gateHero('إيراد ومصروف لكل نشاط')+`<div class="card gcard">
+    ${gateLockIcon()}
+    <h2 class="gt">قبل ما تبدأ</h2>
+    <p class="gsub">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p>
+    <button class="btn" data-act="syin" style="margin-top:.9rem">تسجيل الدخول بجوجل</button>
     ${devBox()}
-    ${SY&&SY.msg?`<p class="hint" style="color:var(--ok);font-weight:800">${esc(SY.msg)}</p>`:''}
-    ${SY&&SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}
-    <p class="hint" style="font-size:.75rem;margin-top:.6rem">البيانات اللى على الجهاز مش بتتمسح.</p>
+    ${SY&&SY.msg?`<p class="gate-note" style="color:#fff;font-weight:800">${esc(SY.msg)}</p>`:''}
+    ${SY&&SY.err?`<p class="gate-err">${esc(SY.err)}</p>`:''}
+    <p class="gate-note">البيانات اللى على الجهاز مش بتتمسح.</p>
   </div>`;
 }
 function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
@@ -1383,7 +1407,7 @@ function copyTxt(t){
 }
 function devBox(){
   if(!(SY&&SY.dev&&SY.dev.code))return '';
-  return `<div style="margin-top:.6rem;border:1px solid var(--line);border-radius:12px;padding:.7rem;background:#f8fafc">
+  return `<div class="devbox" style="margin-top:.6rem;border:1px solid var(--line);border-radius:12px;padding:.7rem;background:#f8fafc">
     <p class="hint" style="margin:0 0 .35rem">اكتب الكود ده فى صفحة جوجل:</p>
     <div dir="ltr" style="font-size:1.35rem;font-weight:900;letter-spacing:.16rem;text-align:center;padding:.2rem 0">${esc(SY.dev.code)}</div>
     <a class="btn" data-act="devlink" href="https://www.google.com/device" style="display:flex;align-items:center;justify-content:center;margin-top:.45rem;text-decoration:none;width:100%">افتح صفحة جوجل لإدخال الكود</a>
@@ -1405,28 +1429,29 @@ function acctMini(){
     ${SY&&SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}`);
 }
 function gateView(){
-  const box=(inner)=>`<div class="card" style="max-width:26rem;margin:1.4rem auto;text-align:center">${inner}</div>`;
-  if(GATE==='loading')return box(`<h2 style="justify-content:center">الأنشطة</h2><p class="hint">لحظة…</p>`);
-  if(GATE==='setup')return box(`<div style="width:60px;height:60px;border-radius:.7rem;background:var(--blue2);display:flex;align-items:center;justify-content:center;margin:.2rem auto .8rem">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
-    <h2 style="justify-content:center">حدد رقم سري</h2>
-    <p class="hint">البرنامج بيفتح بالرقم ده. مش هيظهر لحد تانى، وبيتحفظ مشفّر على الجهاز.</p>
-    <input id="pinNew1" type="password" inputmode="numeric" autocomplete="off" placeholder="4 لـ 12 رقم" style="width:11rem;text-align:center;font-size:1.3rem;letter-spacing:.35rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.7rem auto .4rem;display:block">
-    <input id="pinNew2" type="password" inputmode="numeric" autocomplete="off" placeholder="نفس الرقم تانى" style="width:11rem;text-align:center;font-size:1.3rem;letter-spacing:.35rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.2rem auto .7rem;display:block">
-    <button class="btn" data-act="pinsetup" style="width:100%">حفظ وابدأ</button>
-    <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
-    <p class="hint" style="font-size:.75rem">بعد كده لو نسيت الرقم، تقدر تحدده من جديد من الإعدادات بعد الدخول بحساب جوجل.</p>`)+acctMini();
-  if(GATE==='locked')return box(`<div style="width:60px;height:60px;border-radius:.7rem;background:var(--blue2);display:flex;align-items:center;justify-content:center;margin:.2rem auto .8rem">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
-    <h2 style="justify-content:center">ادخل الرقم السري</h2>
-    <p class="hint">البرنامج محمي برقم سري. اكتبه عشان تدخل.</p>
-    <input id="pinBox" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="width:9rem;text-align:center;font-size:1.4rem;letter-spacing:.4rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.7rem auto;display:block">
-    <button class="btn" data-act="unlock" style="width:100%">دخول</button>
-    <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
-    <button class="btn ghost" data-act="pinforgot" style="width:100%;margin-top:.4rem" ${FORGOT.busy?'disabled':''}>نسيت الرقم؟</button>
-    <p class="hint" style="font-size:.75rem">لو نسيت الرقم: اضغط «نسيت الرقم؟» وسجّل دخول بحساب جوجل بتاع صاحب البرنامج، وبعدها تحدد رقم جديد. البيانات مش بتتأثر.</p>
-    ${FORGOT.msg?`<p class="hint" style="color:var(--muted);font-weight:800">${esc(FORGOT.msg)}</p>`:''}
-    ${FORGOT.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(FORGOT.err)}</p>`:''}`)+acctMini();
+  if(GATE==='loading')return gateHero('لحظة…')+`<div class="card gcard"><p class="gsub">بيفتح…</p></div>`;
+  if(GATE==='setup')return gateHero('حدد رقم سري للبرنامج')+`<div class="card gcard">
+    ${gateLockIcon()}
+    <h2 class="gt">حدد رقم سري</h2>
+    <p class="gsub">البرنامج بيفتح بالرقم ده. مش هيظهر لحد تانى، وبيتحفظ مشفّر على الجهاز.</p>
+    <input id="pinNew1" class="pininp pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="4 لـ 12 رقم">
+    <input id="pinNew2" class="pininp pin2" type="password" inputmode="numeric" autocomplete="off" placeholder="نفس الرقم تانى">
+    <button class="btn" data-act="pinsetup" style="margin-top:.55rem">حفظ وابدأ</button>
+    <p class="gate-err" id="pinErr">${esc(PINERR||'')}</p>
+    <p class="gate-note">بعد كده لو نسيت الرقم، تقدر تحدده من جديد من الإعدادات بعد الدخول بحساب جوجل.</p>
+  </div>`+acctMini();
+  if(GATE==='locked')return gateHero('البرنامج محمي برقم سري')+`<div class="card gcard">
+    ${gateLockIcon()}
+    <h2 class="gt">ادخل الرقم السري</h2>
+    <p class="gsub">اكتب الرقم اللي حددته عشان تدخل.</p>
+    <input id="pinBox" class="pininp" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <button class="btn" data-act="unlock">دخول</button>
+    <p class="gate-err" id="pinErr">${esc(PINERR||'')}</p>
+    <button class="btn ghost" data-act="pinforgot" style="margin-top:.1rem" ${FORGOT.busy?'disabled':''}>نسيت الرقم؟</button>
+    <p class="gate-note">لو نسيت الرقم: اضغط «نسيت الرقم؟» وسجّل دخول بحساب جوجل بتاع صاحب البرنامج، وبعدها تحدد رقم جديد. البيانات مش بتتأثر.</p>
+    ${FORGOT.msg?`<p class="gate-note" style="color:#fff;font-weight:800">${esc(FORGOT.msg)}</p>`:''}
+    ${FORGOT.err?`<p class="gate-err">${esc(FORGOT.err)}</p>`:''}
+  </div>`+acctMini();
   return '';
 }
 function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}catch(e){return ''}}
@@ -1434,7 +1459,7 @@ function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}cat
 function render(){
   const tb0=$('#tabs');
   if(GATE!=='ok'){
-    try{document.body.classList.remove('home-bg')}catch(e){}
+    try{document.body.classList.add('home-bg','gate-only')}catch(e){}
     $('#ttl').textContent='الأنشطة';$('#sub').textContent='';
     $('#btnBack').style.display='none';$('#btnReport').style.display='none';const _bh0=$('#btnHome');if(_bh0)_bh0.style.display='none';
     if(tb0)tb0.style.display='none';
@@ -1442,6 +1467,7 @@ function render(){
     return;
   }
   if(acctGate()){
+    try{document.body.classList.add('home-bg','gate-only')}catch(e){}
     $('#ttl').textContent='الأنشطة';$('#sub').textContent='';
     $('#btnBack').style.display='none';$('#btnReport').style.display='none';
     const _bh1=$('#btnHome');if(_bh1)_bh1.style.display='none';
@@ -1451,6 +1477,7 @@ function render(){
   }
   PERM=permCalc();
   if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
+  try{document.body.classList.remove('gate-only')}catch(e){}
   try{document.body.classList.toggle('home-bg',VIEW.v==='home')}catch(e){}
   try{document.body.classList.toggle('on-budget',VIEW.v==='budget')}catch(e){}
   if(tb0)tb0.style.display='';
