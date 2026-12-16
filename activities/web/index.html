@@ -955,7 +955,7 @@ function permCalc(){
   if(isOwnerDevice()||(h&&ACC&&ACC.owner&&ACC.owner.h&&h===ACC.owner.h))p={m:'edit',s:all,who:em,owner:true};
   else if(h&&ACC&&Array.isArray(ACC.users)){
     const u=ACC.users.filter(x=>x&&x.h===h)[0];
-    if(u){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false}}
+    if(u&&u.st!=='off'){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false}}
     else p={m:'view',s:P_CORE.slice(),who:em,owner:false};
   }
   else p={m:'view',s:P_CORE.concat(['settings']),who:em,owner:false}; /* مش مسجّل دخول: مشاهدة فقط + الإعدادات مفتوحة علشان يقدر يسجّل دخول */
