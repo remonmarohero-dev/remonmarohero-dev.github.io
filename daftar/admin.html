@@ -140,9 +140,18 @@ const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"o
 
 function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.at&&t.exp>Date.now())return t}catch(e){}return null}
 function saveTok(t){try{if(t)localStorage.setItem(SYT,JSON.stringify(t));else localStorage.removeItem(SYT)}catch(e){}}
+let REFRESHING=null;
 async function access(){
   if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
-  throw new Error("nologin");
+  if(!REFRESHING){
+    REFRESHING=(async function(){
+      try{await Promise.race([gisSignIn(true),new Promise(function(r){setTimeout(r,8000)})])}catch(e){}
+      if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
+      throw new Error("nologin");
+    })();
+    REFRESHING.then(function(){REFRESHING=null},function(){REFRESHING=null});
+  }
+  return await REFRESHING;
 }
 async function who(force){
   if(EMAIL&&!force)return EMAIL;
@@ -264,7 +273,7 @@ function codeValid(txt){
 }
 function whyErr(e){
   const m=String((e&&e.message)||"");
-  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "المتصفح منع الاتصال بدرايف (CORS). لازم مفتاح درايف (key) في config.json";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "الاتصال بدرايف فشل — راجع النت أو حدّث الصفحة وجرّب تانى (مفتاح درايف موجود فى config.json)";
   if(/nologin/.test(m)) return "لازم تسجل دخول بحساب جوجل الأول";
   if(/expired|invalid_grant/.test(m)) return "تسجيل الدخول انتهى — سجّل دخول تاني";
   if(/drive 40[13]/.test(m)) return "درايف رفض الصلاحية ("+m+")";
