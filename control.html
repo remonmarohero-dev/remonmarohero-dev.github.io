@@ -37,6 +37,7 @@
   .lk .done{color:#047857;font-size:.75rem;font-weight:800;min-height:1rem;margin-top:.35rem;text-align:center}
   .credit{text-align:center;font-size:.72rem;color:var(--muted);padding:.7rem}
 </style>
+<script src="https://accounts.google.com/gsi/client"></script>
 </head>
 <body>
 <header>
@@ -66,6 +67,7 @@
     <div class="bar">
       <button id="back">رجوع للاختيار</button>
       <a id="tab" href="#" target="_blank" rel="noopener">فتح فى تاب جديد</a>
+      <button id="sso" style="display:none">تسجيل الدخول بجوجل</button>
     </div>
   </main>
   <iframe id="fr" title="لوحة التحكم"></iframe>
@@ -157,6 +159,48 @@ q('#seg').addEventListener('click',function(ev){
   var b=ev.target.closest('button[data-app]');if(!b)return;
 });
 try{renderLinks()}catch(e){}
+/* ===== دخول جوجل مرة واحدة هنا، والتوكن يتشارك مع اللوحة ===== */
+var CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com',SCOPE='https://www.googleapis.com/auth/drive',SSOK='act5_sso_v1';
+var TOK=null,REFR=null;
+function ssoTok(){try{var t=JSON.parse(localStorage.getItem(SSOK)||'null');if(t&&t.at&&t.exp>Date.now()+60000)return t}catch(e){}return null}
+function ssoSave(t){try{localStorage.setItem(SSOK,JSON.stringify({at:t.at,exp:t.exp}))}catch(e){}}
+function ssoBtn(){var b=document.getElementById('sso');if(!b)return;b.style.display=ssoTok()?'none':''}
+function pushTok(){
+  var t=ssoTok();if(!t){ssoBtn();return}
+  try{var fr=document.getElementById('fr');if(fr&&fr.contentWindow)fr.contentWindow.postMessage({t:'act5_sso',at:t.at,exp:t.exp},'*')}catch(e){}
+  ssoBtn();
+}
+function gisTok(silent){
+  return new Promise(function(res,rej){
+    function go(){
+      try{
+        var tc=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,
+          callback:function(r){ if(r&&r.access_token){TOK={at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-60)*1000};ssoSave(TOK);res(TOK)} else rej(new Error((r&&r.error)||'token')) },
+          error_callback:function(e){rej(new Error((e&&(e.type||e.message))||'interaction_required'))}});
+        tc.requestAccessToken(silent?{prompt:'none'}:{});
+      }catch(e){rej(e)}
+    }
+    if(window.google&&google.accounts&&google.accounts.oauth2)return go();
+    var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=go;s.onerror=function(){rej(new Error('gis'))};document.head.appendChild(s);
+  });
+}
+function silent(){
+  if(ssoTok()){pushTok();return Promise.resolve()}
+  if(REFR)return REFR;
+  REFR=gisTok(true).then(function(){pushTok()},function(){ssoBtn()}).then(function(){REFR=null;return null},function(){REFR=null;return null});
+  return REFR;
+}
+window.addEventListener('message',function(ev){
+  var d=ev&&ev.data;if(!d||d.t!=='act5_need_sso')return;
+  var t=ssoTok();if(t){pushTok();return}
+  silent();
+});
+document.addEventListener('click',function(ev){
+  if(!ev.target.closest('#sso'))return;
+  gisTok(false).then(function(){pushTok()},function(e){lkDone('الدخول فشل: '+(e&&e.message||e))});
+});
+window.addEventListener('load',function(){setTimeout(silent,400)});
+try{silent()}catch(e){}
 /* تفتح دايمًا على الاختيار */
 </script>
 </body>
