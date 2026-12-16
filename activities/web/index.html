@@ -682,6 +682,25 @@ function settingsView(){
 const CFGK='act5_cfg_v1';
 let CFG={};try{CFG=JSON.parse(localStorage.getItem(CFGK)||'{}')||{}}catch(e){CFG={}}
 function driveUrl(id,k){var kk=k||CFG.key||'';return 'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media'+(kk?'&key='+encodeURIComponent(kk):'')}
+async function pageUpdate(){
+  try{
+    if(/remonmarohero-dev\.github\.io$/.test(location.hostname))return; /* نسخة الويب دايماً الأحدث */
+    const r=await fetch('https://remonmarohero-dev.github.io/activities/version.json?h='+Math.floor(Date.now()/600000),{cache:'no-store'});
+    if(!r.ok)return;
+    const j=await r.json();
+    const v=+j.code||0;if(!v)return;
+    const cur=+localStorage.getItem('act5_bundle_ver_v1')||0;
+    if(v<=cur)return;
+    const src=String(j.app||'https://remonmarohero-dev.github.io/activities/web/');
+    const t=await (await fetch(src+'?h='+v,{cache:'no-store'})).text();
+    if(!t||t.length<5000||t.indexOf('</html>')<0||t.indexOf('data-act')<0)return;
+    const prev=localStorage.getItem('act5_bundle_v1');if(prev)localStorage.setItem('act5_bundle_prev_v1',prev);
+    localStorage.setItem('act5_bundle_v1',JSON.stringify({ver:v,html:t}));
+    localStorage.setItem('act5_bundle_ver_v1',String(v));
+    localStorage.setItem('act5_bundle_ok_v1','pending');
+    setTimeout(function(){try{location.reload()}catch(e){}},400);
+  }catch(e){}
+}
 async function bundleFetch(id,ver){try{
   const r=await fetch(driveUrl(id),{cache:'no-store'});if(!r.ok)return;
   const txt=await r.text();
@@ -1051,6 +1070,7 @@ async function gateBoot(){
 try{applyTheme(CFG&&CFG.theme)}catch(e){}
 try{applyLocalTheme()}catch(e){}
 setTimeout(gateBoot,600);
+setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)gateBoot()});
 window.addEventListener('online',function(){gateBoot()});
 render();
