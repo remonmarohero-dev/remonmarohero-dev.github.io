@@ -943,6 +943,20 @@ const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','ا
 const P_CORE=['acts','journal','kzn','budget','report'];
 const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','pinsetup','pinset','pinoff','pinreset','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
+/* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
+async function accProveOwner(){
+  const id=(CFG&&CFG.access&&CFG.access.id)||'';if(!id)return false;
+  try{
+    const at=await syTok();
+    const g=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media',{headers:{Authorization:'Bearer '+at}});
+    if(!g.ok)return false;
+    const txt=await g.text();if(!txt||txt.charAt(0)!=='{')return false;
+    const p=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(id)+'?uploadType=media',{method:'PATCH',
+      headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:txt});
+    if(!p.ok)return false;
+    markOwnerDevice();return true;
+  }catch(e){return false}
+}
 function permCalc(){
   let em='';try{em=String((SY&&SY.email)||'')}catch(e){}
   if(!em){try{em=String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){}}
@@ -1104,7 +1118,8 @@ document.addEventListener('click',ev=>{
   const a=t.dataset.act;
   PERM=PERM||permCalc();
   if(!canEdit()&&P_WRITE.indexOf(a)>=0){toast('مشاهدة فقط — مفيش صلاحية إضافة أو تعديل');return}
-  if(!(PERM&&PERM.owner)&&!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){toast('الشاشة دى مش متاحة لحسابك');return}
+  if(!(PERM&&PERM.owner)&&!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){
+    toast(PERM&&PERM.who?'الشاشة دى مش متاحة لحسابك':'سجّل دخول جوجل الأول عشان يتعرّف على حسابك');return}
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
   else if(a==='home'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='journal'||a==='budget'||a==='kzn'||a==='debts'||a==='tab:acts'){const vv=a==='tab:acts'?'acts':a;VIEW={v:vv,id:null,month:''};render();window.scrollTo(0,0)}
@@ -1189,7 +1204,7 @@ document.addEventListener('click',ev=>{
         try{
           const ok=await syDevice();
           if(!ok){render();return}
-          SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true);
+          SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};try{await accProveOwner()}catch(e){};await accLoad();GATE=await gateEval();render();if(GATE==='ok')sySync(true);
           return;
         }catch(e){
           const m=String(e&&e.message||e);
@@ -1317,7 +1332,7 @@ function importFile(f){
 function withT(p,ms){return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null)},ms)})])}
 async function gateBoot(){
   try{const _s=ssoTok();if(_s&&!(SY.tok&&SY.tok.at&&SY.tok.exp>=_s.exp)){SY.tok={at:_s.at,exp:_s.exp};sySave()}}catch(e){}
-  if(SY&&SY.tok){try{await withT(syEmail(),3500)}catch(e){}}
+  if(SY&&SY.tok){try{await withT(syEmail(),3500)}catch(e){};try{if(!isOwnerDevice())await withT(accProveOwner(),4000)}catch(e){}}
   try{await withT(cfgLoad(),3500)}catch(e){}
   try{await withT(accLoad(),2500)}catch(e){}
   function gateSafe(){try{const l=localPin();if(l&&l.off)return 'ok';if(l&&l.h)return localPinUnlocked()?'ok':'locked'}catch(e){}return 'setup'}
