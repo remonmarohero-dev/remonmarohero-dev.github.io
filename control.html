@@ -26,6 +26,15 @@
   #fr{display:none;border:0;width:100%;height:calc(100vh - 108px);background:var(--bg)}
   .bar{display:flex;gap:.5rem;align-items:center;margin-bottom:.6rem;flex-wrap:wrap}
   .bar a,.bar button{font-family:inherit;font-weight:800;font-size:.8rem;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:99px;padding:.4rem .85rem;text-decoration:none;cursor:pointer}
+  .lk{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:.9rem;margin-top:.9rem}
+  .lk h2{font-size:.92rem;margin:0 0 .5rem;color:var(--blue)}
+  .lk .row{display:flex;align-items:center;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+  .lk .row:last-child{border-bottom:0}
+  .lk .nm{font-size:.8rem;font-weight:800;min-width:4.2rem;color:var(--ink)}
+  .lk .u{flex:1;font-size:.78rem;direction:ltr;text-align:left;color:var(--blue2);word-break:break-all}
+  .lk button{font-family:inherit;font-weight:800;font-size:.72rem;border:1px solid var(--line);background:#f8fafc;color:var(--blue);border-radius:99px;padding:.3rem .7rem;cursor:pointer;white-space:nowrap}
+  .lk .all{width:100%;margin-top:.8rem;background:var(--blue2);color:#fff;border:0;border-radius:.7rem;padding:.65rem;font-size:.85rem;font-weight:800;cursor:pointer}
+  .lk .done{color:#047857;font-size:.75rem;font-weight:800;min-height:1rem;margin-top:.35rem;text-align:center}
   .credit{text-align:center;font-size:.72rem;color:var(--muted);padding:.7rem}
 </style>
 </head>
@@ -42,6 +51,13 @@
   <div class="tiles">
     <button class="tile" data-app="daftar"><b>دفتر</b><span>الحاسبة والحساب — لوحة صاحب البرنامج</span></button>
     <button class="tile" data-app="act"><b>الأنشطة</b><span>الأنشطة الخمسة — لوحة صاحب البرنامج</span></button>
+  </div>
+
+  <div class="lk" id="lkBox">
+    <h2>اللينكات — جاهزة للبعت بعد أى تحديث</h2>
+    <div id="lkRows"></div>
+    <button class="all" id="lkAll">نسخ كل اللينكات</button>
+    <div class="done" id="lkDone"></div>
   </div>
 </main>
 
@@ -62,6 +78,39 @@ var APPS={
   daftar:{t:'دفتر',u:'https://remonmarohero-dev.github.io/daftar/admin.html'},
   act:{t:'الأنشطة',u:'https://remonmarohero-dev.github.io/activities/admin.html'}
 };
+var LINKS={
+  daftar:[['موبايل','https://is.gd/daftarmobile'],['متصفح','https://is.gd/daftarbrowser'],['ويندوز','https://is.gd/daftarwindows']],
+  act:[['موبايل','https://is.gd/act5mobile'],['متصفح','https://is.gd/act5browser'],['ويندوز','https://is.gd/act5windows']]
+};
+var LNAMES={daftar:'دفتر',act:'الأنشطة'};
+function copyText(t){
+  return new Promise(function(res){
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){res(true)},function(){res(fallback(t))});return}
+    }catch(e){}
+    res(fallback(t));
+    function fallback(x){try{var a=document.createElement('textarea');a.value=x;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');document.body.removeChild(a);return !!ok}catch(e){return false}}
+  });
+}
+function lkDone(t){var d=document.getElementById('lkDone');if(d){d.textContent=t;setTimeout(function(){d.textContent=''},2200)}}
+function renderLinks(){
+  var box=document.getElementById('lkRows');if(!box)return;
+  var h='';
+  ['daftar','act'].forEach(function(k){
+    h+='<h2 style="margin-top:.6rem">'+LNAMES[k]+'</h2>';
+    LINKS[k].forEach(function(r){
+      h+='<div class="row"><span class="nm">'+r[0]+'</span><span class="u">'+r[1]+'</span><button data-cp="'+r[1]+'">نسخ</button></div>';
+    });
+  });
+  box.innerHTML=h;
+}
+function allLinks(){
+  var out=[];
+  ['daftar','act'].forEach(function(k){
+    LINKS[k].forEach(function(r){out.push(LNAMES[k]+' — '+r[0]+': '+r[1])});
+  });
+  return out.join('\n');
+}
 var K='ctl_app_v1';
 function q(s){return document.querySelector(s)}
 function injectEmbed(){
@@ -101,10 +150,14 @@ document.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-app]');
   if(t){pick(t.dataset.app);return}
   if(ev.target.closest('#back')){home()}
+  var cp=ev.target.closest('[data-cp]');
+  if(cp){copyText(cp.getAttribute('data-cp')).then(function(ok){lkDone(ok?'اتنسخ ✓':'مش قادر أنسخ — انسخه بصباعك')});return}
+  if(ev.target.closest('#lkAll')){copyText(allLinks()).then(function(ok){lkDone(ok?'كل اللينكات اتنسخت ✓':'مش قادر أنسخ')});return}
 });
 q('#seg').addEventListener('click',function(ev){
   var b=ev.target.closest('button[data-app]');if(!b)return;
 });
+try{renderLinks()}catch(e){}
 try{var last=localStorage.getItem(K);if(last&&APPS[last])pick(last)}catch(e){}
 </script>
 </body>
