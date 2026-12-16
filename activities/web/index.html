@@ -11,25 +11,25 @@
 html,body{margin:0;padding:0}
 body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background-color:var(--bg);background-image:var(--bgimg,none);background-position:center;background-size:cover;background-repeat:no-repeat;background-attachment:fixed;color:var(--ink);padding-bottom:3.2rem}
 body::before{content:'';position:fixed;inset:0;background:rgba(241,245,249,var(--scrim,.86));pointer-events:none;z-index:-1}
-.church{background:#fff;border-bottom:1px solid var(--line);color:var(--muted);font-size:.66rem;font-weight:700;text-align:center;padding:.35rem .7rem;line-height:1.7}
+.church{display:none;background:#fff;border-bottom:1px solid var(--line);color:var(--muted);font-size:.66rem;font-weight:700;text-align:center;padding:.35rem .7rem;line-height:1.7}
 .wrap{max-width:46rem;margin:0 auto;padding:.8rem}
 .topbar{background:var(--blue);color:#fff;padding:.8rem 1rem;padding-top:calc(.8rem + env(safe-area-inset-top));display:flex;align-items:center;gap:.6rem;position:sticky;top:0;z-index:5}
 .topbar h1{font-size:1.05rem;margin:0;font-weight:800;flex:1}
 .topbar .sub{font-size:.68rem;opacity:.85;font-weight:600}
 .ibtn{background:rgba(255,255,255,.16);border:0;color:#fff;font-size:.8rem;font-weight:700;padding:.45rem .7rem;border-radius:.7rem;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:.3rem}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.7rem 0}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .5rem;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(.7rem*var(--csc,1)) .5rem;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .kpi .t{font-size:.68rem;color:var(--muted);font-weight:700;margin-bottom:.2rem}
 .kpi .v{font-size:1rem;font-weight:900;direction:ltr;unicode-bidi:plaintext}
 .kpi.in .v{color:var(--ok)}.kpi.out .v{color:var(--bad)}.kpi.net .v{color:var(--blue2)}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
-.act{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.85rem;box-shadow:0 1px 2px rgba(0,0,0,.04);text-align:right;cursor:pointer;font-family:inherit;color:inherit;width:100%}
+.act{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(.85rem*var(--csc,1));box-shadow:0 1px 2px rgba(0,0,0,.04);text-align:right;cursor:pointer;font-family:inherit;color:inherit;width:100%}
 .act .nm{font-weight:900;font-size:.95rem;display:flex;align-items:center;gap:.35rem;margin-bottom:.4rem}
 .act .row{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);font-weight:700;margin-top:.15rem}
 .act .row b{direction:ltr;unicode-bidi:plaintext;font-weight:900;color:var(--ink)}
 .act .net{margin-top:.45rem;border-top:1px dashed var(--line);padding-top:.4rem;display:flex;justify-content:space-between;font-size:.8rem;font-weight:900}
 .em{display:inline-flex;width:1.4rem;height:1.4rem;border-radius:50%;color:#fff;font-size:.72rem;font-weight:900;align-items:center;justify-content:center;vertical-align:middle;margin-left:.15rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.9rem;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:.8rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(.9rem*var(--csc,1));box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:.8rem}
 .card h2{font-size:.9rem;margin:0 0 .6rem;font-weight:900;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 .form .full{grid-column:1/-1}
@@ -57,6 +57,24 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;padding:0;border:0;border-radius:99px;background:var(--line);margin:.45rem 0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue2);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--blue2);border:2px solid #fff;cursor:pointer}
+/* ===== الرئيسية بشكل الدفتر: تدرج أزرق وكروت شفافة ===== */
+.hhero{text-align:center;color:#fff;padding:.2rem 0 .9rem}
+.hhero .hlogo{width:4rem;height:4rem;border-radius:1rem;background:rgba(255,255,255,.18);display:grid;place-items:center;margin:0 auto .7rem}
+.hhero .hlogo svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hhero h2{margin:0;font-size:1.1rem;font-weight:900;color:#fff}
+.hhero p{margin:.35rem 0 0;font-size:.78rem;font-weight:700;color:rgba(255,255,255,.85)}
+body.home-bg::before{background:linear-gradient(155deg,#3b82f6 0%,#1d4ed8 34%,#1e3a8a 70%,#0f2456 100%)}
+body.home-bg .topbar{background:transparent}
+body.home-bg .card,body.home-bg .kpi3>div,body.home-bg .mtile{background:var(--cardT,rgba(255,255,255,.16));border-color:rgba(255,255,255,.26);color:#fff;box-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.home-bg .card b,body.home-bg .mtile .ml,body.home-bg .kpi3 b{color:#fff}
+body.home-bg .hint,body.home-bg .kpi3 span,body.home-bg .mtile .ms{color:rgba(255,255,255,.82)}
+body.home-bg .mtile .mi{background:rgba(255,255,255,.2)}
+body.home-bg .mtile .mi svg{stroke:#fff}
+body.home-bg .btn.ghost{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.32)}
+body.home-bg .credit{color:rgba(255,255,255,.85)}
+body.home-bg .credit b{color:#fff}
+.kpi3 b.pos{color:var(--blue2)}.kpi3 b.neg{color:var(--bad)}
+body.home-bg .kpi3 b.pos{color:#dbeafe}body.home-bg .kpi3 b.neg{color:#fecdd3}
 @media print{body{background:#fff !important}body::before{display:none}.tabs{display:none}.church{display:block !important}}
 .credit b{color:var(--blue)}
 .totrow td{font-weight:900;border-top:2px solid var(--line)}
@@ -101,11 +119,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 /* ===== شاشة القائمة ===== */
 .mwrap{padding:.2rem 0 .5rem}
 .kpi3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.8rem}
-.kpi3>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .4rem;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.kpi3>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(.7rem*var(--csc,1)) .4rem;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .kpi3 span{display:block;font-size:.72rem;color:var(--muted);font-weight:800}
 .kpi3 b{font-size:1.05rem;font-weight:900;color:var(--ink)}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
-.mtile{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:1rem .7rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);min-height:7.4rem;justify-content:center}
+.mtile{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:calc(1rem*var(--csc,1)) .7rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);min-height:calc(7.4rem*var(--csc,1));justify-content:center}
 .mtile:active{transform:scale(.98)}
 .mtile .mi{width:2.5rem;height:2.5rem;border-radius:.7rem;background:rgba(37,99,235,.12);display:flex;align-items:center;justify-content:center}
 .mtile .mi svg{width:24px;height:24px;fill:none;stroke:var(--blue2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -205,11 +223,13 @@ function menuView(){
     : `<div class="card" style="padding:.75rem"><b>الحساب والمزامنة</b>${knownEmail()?`<p class="hint">الحساب: <b dir="ltr">${esc(knownEmail())}</b> — المزامنة متوقفة لحد ما تسجّل دخول جوجل من جديد.</p>`:`<p class="hint">مش متصل بحساب جوجل</p>`}
         <button class="btn sm" style="margin-top:.4rem" data-act="syin">تسجيل الدخول بجوجل</button></div>`;
   return `<div class="mwrap">
+    <div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
+      <h2>الأنشطة الخمسة</h2><p>إيراد ومصروف لكل نشاط</p></div>
     ${acct}
     <div class="kpi3">
       <div><span>إيراد</span><b>${fmt(g.i)}</b></div>
       <div><span>مصروف</span><b>${fmt(g.o)}</b></div>
-      <div><span>الصافي</span><b style="color:${g.n<0?'var(--bad)':'var(--blue2)'}">${fmt(g.n)}</b></div>
+      <div><span>الصافي</span><b class="${g.n<0?'neg':'pos'}">${fmt(g.n)}</b></div>
     </div>
     <div class="mgrid">
       ${tile('acts','الأنشطة','الخمسة أنشطة وكل نشاط لوحده','<path d="M4 7h7v7H4zM13 7h7v4h-7zM13 13h7v7h-7zM4 16h7v5H4z"/>')}
@@ -777,6 +797,20 @@ function settingsView(){
     <label class="btn sm" style="margin-top:.4rem;display:inline-block">اختيار ملف<input type="file" id="impFile" accept="application/json,.json" data-act="imp" hidden></label></div>
   <div class="card"><b>الشكل والألوان</b><p class="hint">ألوان البرنامج ولون الخلفية</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="lookopen">فتح</button></div>
+  <div class="card"><b>الكروت</b>
+    <p class="hint">لون الكروت وحجمها فى كل الشاشات. بيتحفظوا على الجهاز ده.</p>
+    <div style="display:flex;gap:.7rem;align-items:flex-end;flex-wrap:wrap;margin-top:.5rem">
+      <label class="hint" style="display:flex;flex-direction:column;gap:.25rem">لون الكروت<input type="color" id="ccol" value="${cardColor()||'#ffffff'}" style="width:64px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px"></label>
+      <button class="btn ghost sm" data-act="ccolreset">رجوع للأبيض</button>
+    </div>
+    <div style="margin-top:.7rem">
+      <label>حجم الكروت</label>
+      <div class="seg" style="gap:.4rem;margin-top:.35rem">
+        <button class="btn ${cardSize()===0?'':'ghost'} sm" data-act="csize" data-v="0">صغير</button>
+        <button class="btn ${cardSize()===1?'':'ghost'} sm" data-act="csize" data-v="1">متوسط</button>
+        <button class="btn ${cardSize()===2?'':'ghost'} sm" data-act="csize" data-v="2">كبير</button>
+      </div>
+    </div></div>
   <div class="card"><b>صورة الخلفية</b>
     <p class="hint">اختار صورة من جهازك وحدّد وضوحها. بتتحفظ على الجهاز ده بس، ومش بتظهر في الطباعة.</p>
     <div class="bgprev" id="bgPrev">${bgImg()?'<img src="'+bgImg()+'" alt="">':'مفيش صورة مختارة'}</div>
@@ -995,6 +1029,25 @@ function pickBgFile(f){
   };
   rd.readAsDataURL(f);
 }
+/* ===== لون الكروت وحجمها ===== */
+const CCK='act5_cardcolor_v1', CSK='act5_cardsize_v1';
+function cardColor(){try{return localStorage.getItem(CCK)||''}catch(e){return ''}}
+function cardSize(){let v=1;try{v=parseInt(localStorage.getItem(CSK),10)}catch(e){}if(!(v>=0&&v<=2))v=1;return v}
+function hexA(h,a){
+  h=String(h||'').replace('#','');
+  if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  const n=parseInt(h,16);
+  if(!isFinite(n))return 'rgba(255,255,255,'+a+')';
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+}
+function applyCards(){
+  const r=document.documentElement.style, c=cardColor();
+  if(c){r.setProperty('--card',c);r.setProperty('--cardT',hexA(c,.22))}
+  else{r.removeProperty('--card');r.removeProperty('--cardT')}
+  r.setProperty('--csc',String([0.85,1,1.18][cardSize()]));
+}
+function setCardColor(v){try{v?localStorage.setItem(CCK,v):localStorage.removeItem(CCK)}catch(e){};applyCards()}
+function setCardSize(v){try{localStorage.setItem(CSK,String(v))}catch(e){};applyCards()}
 function clearBg(){try{localStorage.removeItem(BGK)}catch(e){}applyBg();render();toast('اتشالت صورة الخلفية')}
 
 /* ===== الحماية بالرقم السري على الجهاز ده ===== */
@@ -1247,6 +1300,7 @@ function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}cat
 function render(){
   const tb0=$('#tabs');
   if(GATE!=='ok'){
+    try{document.body.classList.remove('home-bg')}catch(e){}
     $('#ttl').textContent='الأنشطة';$('#sub').textContent='';
     $('#btnBack').style.display='none';$('#btnReport').style.display='none';const _bh0=$('#btnHome');if(_bh0)_bh0.style.display='none';
     if(tb0)tb0.style.display='none';
@@ -1263,6 +1317,7 @@ function render(){
   }
   PERM=permCalc();
   if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
+  try{document.body.classList.toggle('home-bg',VIEW.v==='home')}catch(e){}
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   $('#ttl').textContent=a?a.name:(VIEW.v==='home'?'الأنشطة الخمسة':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
@@ -1370,6 +1425,8 @@ document.addEventListener('click',ev=>{
   else if(a==='looksave'){saveLocalTheme()}
   else if(a==='lookreset'){resetLocalTheme()}
   else if(a==='bgdel'){clearBg()}
+  else if(a==='ccolreset'){setCardColor('');render();toast('رجعت الكروت للأبيض')}
+  else if(a==='csize'){setCardSize(+t.dataset.v);render()}
   else if(a==='syin'){SY.err='';SY.msg='';sySave();render();
     (async function(){
       for(let i=0;i<3;i++){
@@ -1397,6 +1454,7 @@ document.addEventListener('change',ev=>{
   if(t.id==='jMon'){VIEW.month=(t.value==='')?null:t.value;render()}
   if(t.id==='impFile'&&t.files&&t.files[0])importFile(t.files[0]);
   if(t.id==='bgFile'&&t.files&&t.files[0])pickBgFile(t.files[0]);
+  if(t.id==='ccol'){setCardColor(String(t.value||''));render()}
   if(t.id==='rFrom'){VIEW.from=t.value;render()}
   if(t.id==='rTo'){VIEW.to=t.value;render()}
 });
@@ -1524,6 +1582,7 @@ async function gateBoot(){
 try{applyTheme(CFG&&CFG.theme)}catch(e){}
 try{applyLocalTheme()}catch(e){}
 try{applyBg()}catch(e){}
+try{applyCards()}catch(e){}
 setTimeout(gateBoot,600);
 try{pageSelfCheck()}catch(e){}
 setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
