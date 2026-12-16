@@ -1116,7 +1116,7 @@ function render(){
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act;
-  PERM=PERM||permCalc();
+  PERM=permCalc();
   if(!canEdit()&&P_WRITE.indexOf(a)>=0){toast('مشاهدة فقط — مفيش صلاحية إضافة أو تعديل');return}
   if(!(PERM&&PERM.owner)&&!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){
     toast(PERM&&PERM.who?'الشاشة دى مش متاحة لحسابك':'سجّل دخول جوجل الأول عشان يتعرّف على حسابك');return}
@@ -1331,12 +1331,16 @@ function importFile(f){
 }
 function withT(p,ms){return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null)},ms)})])}
 async function gateBoot(){
-  try{const _s=ssoTok();if(_s&&!(SY.tok&&SY.tok.at&&SY.tok.exp>=_s.exp)){SY.tok={at:_s.at,exp:_s.exp};sySave()}}catch(e){}
-  if(SY&&SY.tok){try{await withT(syEmail(),3500)}catch(e){};try{if(!isOwnerDevice())await withT(accProveOwner(),4000)}catch(e){}}
-  try{await withT(cfgLoad(),3500)}catch(e){}
-  try{await withT(accLoad(),2500)}catch(e){}
   function gateSafe(){try{const l=localPin();if(l&&l.off)return 'ok';if(l&&l.h)return localPinUnlocked()?'ok':'locked'}catch(e){}return 'setup'}
-  try{GATE=(await withT(gateEval(),4000))||gateSafe()}catch(e){GATE=gateSafe()}
+  /* أول رسم بسرعة باللى متخزن على الجهاز، وبعدها بنكمّل قراءة الحساب ونرسم تانى */
+  try{GATE=(await withT(gateEval(),1200))||gateSafe()}catch(e){GATE=gateSafe()}
+  render();
+  try{const _s=ssoTok();if(_s&&!(SY.tok&&SY.tok.at&&SY.tok.exp>=_s.exp)){SY.tok={at:_s.at,exp:_s.exp};sySave()}}catch(e){}
+  try{await withT(cfgLoad(),4000)}catch(e){}
+  try{await withT(accLoad(),3000)}catch(e){}
+  try{if(!ACC)await withT(accLoad(),2000)}catch(e){}
+  if(SY&&SY.tok){try{await withT(syEmail(),3000)}catch(e){};try{if(!isOwnerDevice())await withT(accProveOwner(),4000)}catch(e){}}
+  try{GATE=(await withT(gateEval(),1500))||gateSafe()}catch(e){}
   render();
 }
 try{applyTheme(CFG&&CFG.theme)}catch(e){}
