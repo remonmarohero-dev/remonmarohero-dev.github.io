@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b3f9e">
+<title>اختر البرنامج</title>
+<style>
+:root{
+  --g1:#e2bd63;--g2:#c9a06a;--g3:#6f6a9e;--g4:#3b3f9e;
+  --card:rgba(255,255,255,.26);--cardBd:rgba(255,255,255,.38);
+  --ink:#fff;--r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 32%,var(--g3) 64%,var(--g4) 100%);
+  background-attachment:fixed;color:var(--ink);display:flex;flex-direction:column;
+  min-height:100vh;overflow-x:hidden
+}
+.wrap{flex:1;width:100%;max-width:34rem;margin:0 auto;padding:1.2rem 1.1rem 1.6rem;display:flex;flex-direction:column}
+.logo{width:74px;height:74px;border-radius:20px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.35);
+  display:flex;align-items:center;justify-content:center;margin:.6rem auto .9rem;box-shadow:0 6px 18px rgba(30,41,59,.18)}
+h1{font-size:1.7rem;margin:.1rem 0 .35rem;text-align:center;font-weight:900;letter-spacing:.2px;text-shadow:0 2px 10px rgba(30,41,59,.25)}
+.sub{text-align:center;font-size:.95rem;margin:0 0 1.4rem;opacity:.95;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.tile{background:var(--card);border:1px solid var(--cardBd);border-radius:var(--r);padding:1.05rem .5rem;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.55rem;cursor:pointer;
+  color:#fff;font-family:inherit;font-size:1rem;font-weight:800;backdrop-filter:blur(6px);
+  box-shadow:0 4px 14px rgba(30,41,59,.12);transition:transform .08s ease,background .15s ease;text-align:center;min-height:6.1rem}
+.tile:active{transform:scale(.97);background:rgba(255,255,255,.36)}
+.tile svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.secttl{font-size:.85rem;font-weight:800;opacity:.9;margin:1.15rem 0 .55rem;display:flex;align-items:center;gap:.5rem}
+.secttl:before{content:"";flex:1;height:1px;background:rgba(255,255,255,.35)}
+.secttl:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.35)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}
+.acts .tile{min-height:4.6rem;font-size:.85rem;padding:.8rem .3rem;gap:.4rem}
+.acts .tile svg{width:24px;height:24px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1.3rem}
+.tool{background:rgba(255,255,255,.24);border:1px solid var(--cardBd);border-radius:14px;padding:.75rem .6rem;
+  display:flex;align-items:center;justify-content:center;gap:.45rem;color:#fff;font-family:inherit;font-size:.92rem;font-weight:800;cursor:pointer}
+.tool:active{background:rgba(255,255,255,.34)}
+.tool svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.foot{margin-top:auto;padding-top:1.6rem;text-align:center;font-size:.8rem;opacity:.9;line-height:2}
+.foot a{color:#fff;opacity:.85}
+.credit{text-align:center;font-size:.9rem;font-weight:800;margin-top:1.1rem;opacity:.95}
+
+/* ---- overlay / sheets ---- */
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;z-index:60}
+.ov.on{display:flex}
+.sheet{background:#fff;color:#0f172a;border-radius:18px 18px 0 0;width:100%;max-height:86vh;overflow:auto;padding:1rem 1rem 1.2rem}
+.sheet h3{font-size:1rem;margin:.1rem 0 .7rem;color:#1e3a8a}
+.sheet .row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.55rem}
+.sheet .btn{flex:1 1 45%;background:#eef2ff;color:#1e3a8a;border:0;border-radius:11px;padding:.8rem;font-family:inherit;font-size:.9rem;font-weight:800;cursor:pointer;text-align:center;text-decoration:none}
+.sheet .btn.pri{background:#2563eb;color:#fff}
+.sheet .note{font-size:.78rem;color:#64748b;line-height:1.9;margin:.4rem 0 0}
+.sheet label{font-size:.78rem;font-weight:800;display:block;margin:.5rem 0 .2rem}
+.sheet input[type=color]{width:56px;height:34px;border:1px solid #e2e8f0;border-radius:8px;padding:2px;background:#fff}
+.sheet .colors{display:flex;gap:.7rem;flex-wrap:wrap}
+
+/* ---- lock ---- */
+.lock{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:1rem;
+  background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 32%,var(--g3) 64%,var(--g4) 100%)}
+.lock.on{display:flex}
+.lock .box{background:rgba(255,255,255,.94);color:#0f172a;border-radius:18px;padding:1.3rem;width:100%;max-width:22rem;text-align:center;box-shadow:0 12px 34px rgba(15,23,42,.25)}
+.lock h2{font-size:1.05rem;margin:.2rem 0 .3rem;color:#1e3a8a}
+.lock p{font-size:.82rem;color:#64748b;margin:.2rem 0 .6rem;line-height:1.8}
+.lock input{width:9.5rem;text-align:center;font-size:1.5rem;letter-spacing:.45rem;padding:.65rem;border:1px solid #cbd5e1;border-radius:12px;margin:.4rem auto .7rem;display:block;font-family:inherit}
+.lock button{background:#2563eb;color:#fff;border:0;border-radius:11px;padding:.8rem;width:100%;font-family:inherit;font-size:.95rem;font-weight:800;cursor:pointer}
+.lock .err{color:#dc2626;font-size:.8rem;font-weight:800;min-height:1.2rem}
+.lock .link{background:transparent;color:#1e3a8a;text-decoration:underline;font-weight:800;font-size:.82rem;padding:.55rem .4rem;width:100%;margin-top:.15rem}
+
+/* ---- forgot / recovery ---- */
+.ov#ovForgot,.ov#ovCode{z-index:90}
+.sheet .inp{width:100%;padding:.75rem;border:1px solid #e2e8f0;border-radius:11px;font-family:inherit;font-size:1rem;text-align:center;margin-bottom:.5rem;color:#0f172a}
+.sheet .inp.code{direction:ltr;letter-spacing:.16em;font-weight:800;text-transform:uppercase}
+.sheet .step{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.7rem .8rem;margin:.4rem 0 .6rem;font-size:.82rem;line-height:2;color:#334155}
+.sheet .step b{color:#1e3a8a}
+.bigcode{font-family:ui-monospace,Consolas,monospace;direction:ltr;font-size:1.3rem;font-weight:900;letter-spacing:.1em;text-align:center;background:#0f172a;color:#fff;border-radius:12px;padding:.95rem .5rem;margin:.6rem 0;user-select:all;word-break:break-all}
+#fgGo{width:100%;flex:none}
+
+/* ---- section view ---- */
+#section{position:fixed;inset:0;background:#f1f5f9;display:none;flex-direction:column;z-index:40}
+#section.on{display:flex}
+.sbar{background:linear-gradient(90deg,#1e3a8a,#2563eb);color:#fff;padding:.55rem .7rem;display:flex;align-items:center;gap:.6rem;flex-shrink:0}
+.sbar h2{font-size:.95rem;margin:0;flex:1;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbar button{background:rgba(255,255,255,.18);border:0;color:#fff;font-family:inherit;font-size:.82rem;font-weight:800;padding:.45rem .7rem;border-radius:10px;cursor:pointer}
+#frame{flex:1;width:100%;border:0;background:#f1f5f9}
+@media (max-width:380px){
+  h1{font-size:1.45rem}
+  .tile{font-size:.9rem;min-height:5.6rem}
+  .acts .tile{font-size:.78rem}
+  .tool{font-size:.85rem}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h10a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M6 19a2 2 0 0 1 2-2h10"/></svg>
+  </div>
+  <h1>اختر البرنامج</h1>
+  <p class="sub">تقدر ترجع وتختار التاني في أي وقت</p>
+
+  <div class="grid">
+    <button class="tile" data-open="daftar" data-view="bank">
+      <svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><path d="M5 10v9M9.5 10v9M14.5 10v9M19 10v9"/><path d="M3 21h18"/></svg>
+      عداد الإيداع البنكي
+    </button>
+    <button class="tile" data-open="daftar" data-view="cash">
+      <svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M7 12h2M11 12h2M15 12h2"/></svg>
+      عداد الخزينة
+    </button>
+    <button class="tile" data-open="daftar" data-view="calc">
+      <svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 18.5h2M12 18.5h2M16 18.5h.01"/></svg>
+      الآلة الحاسبة
+    </button>
+    <button class="tile" data-open="daftar" data-view="ledger">
+      <svg viewBox="0 0 24 24"><path d="M6 3h10a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M6 19a2 2 0 0 1 2-2h10"/><path d="M10 8h5"/></svg>
+      دفتر الحسابات
+    </button>
+    <button class="tile" data-open="daftar" data-view="car">
+      <svg viewBox="0 0 24 24"><path d="M4 16l1.6-5A2 2 0 0 1 7.5 9.5h9a2 2 0 0 1 1.9 1.5L20 16"/><rect x="3" y="16" width="18" height="3.5" rx="1.4"/><circle cx="7.5" cy="19" r=".7"/><circle cx="16.5" cy="19" r=".7"/></svg>
+      مصاريف السيارة
+    </button>
+    <button class="tile" data-open="daftar" data-view="sheet">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 9v11M15 9v11"/></svg>
+      جدول الحساب
+    </button>
+  </div>
+
+  <div class="secttl">الأنشطة</div>
+  <div class="acts" id="acts"></div>
+
+  <div class="tools">
+    <button class="tool" data-tool="sync">
+      <svg viewBox="0 0 24 24"><path d="M17.5 18.5H7a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 10.2a4.2 4.2 0 0 1 .5 8.3z"/></svg>
+      المزامنة
+    </button>
+    <button class="tool" data-tool="look">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 1 0 0 18c1.4 0 1.9-.9 1.4-1.9s0-2 1.4-2H17a4 4 0 0 0 4-4c0-4.5-4-10-9-10z"/><circle cx="7.5" cy="11" r=".9"/><circle cx="11" cy="7.5" r=".9"/><circle cx="15.5" cy="8.5" r=".9"/></svg>
+      المظهر والخلفية
+    </button>
+    <button class="tool" data-tool="panel" id="toolPanel" style="display:none">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7.5 13h3M7.5 16.5h6"/></svg>
+      لوحة التحكم
+    </button>
+    <button class="tool" data-tool="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
+      الإعدادات
+    </button>
+    <button class="tool" data-tool="lock">
+      <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+      قفل التطبيق
+    </button>
+  </div>
+
+  <div class="foot">الإصدار 1 · <a href="#" id="privacy">الخصوصية</a></div>
+  <div class="credit">تصميم ريمون إبراهيم</div>
+</div>
+
+<!-- ===== section view ===== -->
+<div id="section">
+  <div class="sbar">
+    <button id="back">رجوع</button>
+    <h2 id="secTitle">دفتر الحساب</h2>
+  </div>
+  <iframe id="frame" src="about:blank" allow="clipboard-write"></iframe>
+</div>
+
+<!-- ===== sheets ===== -->
+<div class="ov" id="ovSettings"><div class="sheet">
+  <h3>الإعدادات</h3>
+  <div class="row">
+    <button class="btn" data-exp="daftar">تصدير نسخة دفتر</button>
+    <button class="btn" data-imp="daftar">استيراد نسخة دفتر</button>
+  </div>
+  <div class="row">
+    <button class="btn" data-exp="act">تصدير نسخة الأنشطة</button>
+    <button class="btn" data-imp="act">استيراد نسخة الأنشطة</button>
+  </div>
+  <div class="row" id="panelRow" style="display:none">
+    <button class="btn" data-panel="daftar">لوحة تحكم دفتر</button>
+    <button class="btn" data-panel="act">لوحة تحكم الأنشطة</button>
+  </div>
+  <h3 style="margin-top:.9rem">الحماية بالرقم السري</h3>
+  <div class="row">
+    <input id="pinNew" type="password" inputmode="numeric" autocomplete="off" placeholder="رقم سري جديد (4-12 رقم)"
+      style="flex:1 1 100%;padding:.75rem;border:1px solid #e2e8f0;border-radius:11px;font-family:inherit;font-size:1rem;text-align:center;letter-spacing:.3rem">
+  </div>
+  <div class="row">
+    <button class="btn pri" id="pinSave">حفظ الرقم وتشغيل الحماية</button>
+    <button class="btn" id="pinOff">إلغاء الحماية</button>
+  </div>
+  <div class="row"><button class="btn" id="recNew">كود استرجاع جديد</button></div>
+  <div class="row"><button class="btn pri" data-close>تمام</button></div>
+  <p class="note">لو نسيت الرقم: من شاشة القفل اضغط «نسيت الرقم؟». وكود الاسترجاع بيظهر مرة واحدة وقت ما تحدّد الرقم.</p>
+  <p class="note">بيانات كل قسم منفصلة تمامًا: دفتر لوحده والأنشطة لوحدها، ولكل قسم ملف مزامنة ونسخة احتياطية خاصة بيه. النسخ الاحتياطي والاستيراد بيتموا من جوه القسم نفسه.</p>
+</div></div>
+
+<div class="ov" id="ovLook"><div class="sheet">
+  <h3>المظهر والخلفية</h3>
+  <div class="colors">
+    <div><label>فوق</label><input type="color" id="c1" value="#e2bd63"></div>
+    <div><label>وسط ١</label><input type="color" id="c2" value="#c9a06a"></div>
+    <div><label>وسط ٢</label><input type="color" id="c3" value="#6f6a9e"></div>
+    <div><label>تحت</label><input type="color" id="c4" value="#3b3f9e"></div>
+  </div>
+  <div class="row" style="margin-top:.8rem">
+    <button class="btn pri" id="lookSave">حفظ</button>
+    <button class="btn" id="lookReset">الافتراضي</button>
+  </div>
+  <div class="row"><button class="btn" data-close>إلغاء</button></div>
+</div></div>
+
+<div class="ov" id="ovSync"><div class="sheet">
+  <h3>المزامنة</h3>
+  <p class="note">كل قسم له مزامنته الخاصة على حساب جوجل بتاعك.</p>
+  <div class="row">
+    <button class="btn pri" data-sync="daftar">مزامنة دفتر الحساب</button>
+    <button class="btn pri" data-sync="act">مزامنة الأنشطة</button>
+  </div>
+  <div class="row"><button class="btn" data-close>إلغاء</button></div>
+</div></div>
+
+<div class="ov" id="ovPanel"><div class="sheet">
+  <h3>لوحة التحكم</h3>
+  <p class="note">اللوحة بتفتح بحساب جوجل بتاع صاحب البرنامج بس. مفيش حد تانى يقدر يدخلها.</p>
+  <div class="row">
+    <button class="btn" data-panel="daftar">لوحة تحكم دفتر</button>
+    <button class="btn" data-panel="act">لوحة تحكم الأنشطة</button>
+  </div>
+  <div class="row"><button class="btn pri" data-close>تمام</button></div>
+</div></div>
+
+<div class="ov" id="ovPriv"><div class="sheet">
+  <h3>الخصوصية</h3>
+  <p class="note">بياناتك المحاسبية وبيانات الأنشطة بتتخزن على جهازك، ولو شغّلت المزامنة بتتخزن في ملف على Google Drive بتاعك انت. مفيش أي بيانات بتوصل للمطوّر، ومفيش أي بيع أو مشاركة مع أي حد.</p>
+  <div class="row"><button class="btn pri" data-close>تمام</button></div>
+</div></div>
+
+<div class="ov" id="ovForgot"><div class="sheet">
+  <h3>نسيت الرقم السري؟</h3>
+  <div class="step">
+    <b>الطريقة الأولى — من لوحة التحكم:</b><br>
+    افتح «لوحة تحكم دفتر» أو «لوحة تحكم الأنشطة» ← كارت «لو نسيت الرقم السري» ← اضغط «مسح رقم الشل» ← وبعدين افتح البرنامج وحدّد رقم جديد من الإعدادات.<br>
+    <b>بياناتك مش هتتمسح.</b>
+  </div>
+  <div class="row">
+    <button class="btn" id="fgPanelD">لوحة تحكم دفتر</button>
+    <button class="btn" id="fgPanelA">لوحة تحكم الأنشطة</button>
+  </div>
+  <h3 style="margin-top:1rem">الطريقة التانية — كود الاسترجاع</h3>
+  <div id="fgNoRec" class="note" style="display:none">مفيش كود استرجاع محفوظ على الجهاز ده (الرقم ده اتحفظ قبل التحديث). استخدم لوحة التحكم من فوق.</div>
+  <div id="fgForm">
+    <p class="note">اكتب كود الاسترجاع اللي حفظته وقت ما حدّدت الرقم، وبعدها حدّد رقم جديد.</p>
+    <label>كود الاسترجاع</label>
+    <input id="fgCode" class="inp code" autocomplete="off" placeholder="XXXX-XXXX-XXXX">
+    <label>الرقم الجديد</label>
+    <input id="fgPin1" class="inp" type="password" inputmode="numeric" autocomplete="off" placeholder="4 لـ 12 رقم">
+    <label>تأكيد الرقم الجديد</label>
+    <input id="fgPin2" class="inp" type="password" inputmode="numeric" autocomplete="off" placeholder="نفس الرقم تاني">
+    <button class="btn pri" id="fgGo">حدّد الرقم الجديد</button>
+    <p class="err" id="fgErr" style="color:#dc2626;font-size:.8rem;font-weight:800;min-height:1.3rem;margin:.4rem 0 0"></p>
+  </div>
+  <div class="row" style="margin-top:.6rem"><button class="btn" data-close>إلغاء</button></div>
+  <p class="note">تغيير الرقم أو مسحه مش بيمسح أي بيانات — الدفاتر والأنشطة بتفضل زي ما هي.</p>
+</div></div>
+
+<div class="ov" id="ovCode"><div class="sheet">
+  <h3>كود الاسترجاع — اكتبه واحفظه</h3>
+  <p class="note">الكود ده بيظهر مرة واحدة بس. لو نسيت الرقم السري، بيه تحدد رقم جديد من شاشة القفل، والبيانات مش بتتمسح.</p>
+  <div class="bigcode" id="codeTxt">—</div>
+  <div class="row"><button class="btn" id="codeCopy">نسخ الكود</button><button class="btn pri" data-close>حفظته ✓</button></div>
+  <p class="note" id="codeHint">الكود القديم (لو كان فيه) بقى ملغي.</p>
+</div></div>
+
+<!-- ===== lock ===== -->
+<div class="lock" id="lock">
+  <div class="box">
+    <h2>ادخل الرقم السري</h2>
+    <p>البرنامج محمي برقم سري.</p>
+    <input id="pinBox" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <button id="pinGo">دخول</button>
+    <button class="link" id="pinForgot">نسيت الرقم؟</button>
+    <p class="err" id="pinErr"></p>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   الشل المدموج — دفتر الحساب + الأنشطة الخمسة
+   • الحماية: رقم سري محلي (PIN) — عدّل PIN تحت أو خلّيه مقفول.
+   • كل قسم بيتحمّل في إطار مستقل بكوده الحالي، وبياناته منفصلة.
+   ============================================================ */
+const PIN={on:false,s:"",h:""};   /* ← لوحة التحكم بتكتب السطر ده */
+const SAME=(/^https?:$/.test(location.protocol)&&/remonmarohero-dev\.github\.io$/.test(location.hostname));
+const BASE=SAME?"..":"https://remonmarohero-dev.github.io";
+/* نسخة الموبايل/ويندوز بتشيل نسخة كل قسم معاها في نفس المجلد */
+const LOCALAPP=/^file:$/.test(location.protocol);
+const SRC=LOCALAPP?{daftar:"daftar.html",act:"act5.html"}:{daftar:BASE+"/daftar/web/",act:BASE+"/activities/web/"};
+/* زرار لوحة التحكم لصاحب البرنامج بس */
+const OWN_BUILD=false;   /* ← true في نسخة الموبايل/ويندوز بتاعة ريمون */
+const OWNK="shell_owner_v1";
+const PANEL={daftar:BASE+"/daftar/admin.html",act:BASE+"/activities/admin.html"};
+const ACTS=["كانتين","مكتبة","تسالى","مطعم","عصارة"];
+const UNLOCK="shell_unlock_v1",LOOKK="shell_look_v1",PINK="shell_pin_v1",PINKOFF="shell_pinoff_v1",RECK="shell_rec_v1";
+function curPin(){
+  try{if(localStorage.getItem(PINKOFF)==="1")return null}catch(e){}
+  try{const p=JSON.parse(localStorage.getItem(PINK)||"null");if(p&&p.h)return p}catch(e){}return PIN}
+function setPin(v){const salt=String(Date.now())+String(Math.floor(Math.random()*1e6));
+  const p={on:true,s:salt,h:pinHash(v,salt)};
+  try{localStorage.setItem(PINK,JSON.stringify(p));localStorage.removeItem(PINKOFF)}catch(e){}
+  const code=newCode();setRec(code);setUnlocked(true);return code}
+function clearPin(){try{localStorage.removeItem(PINK);localStorage.removeItem(UNLOCK);localStorage.removeItem(RECK);localStorage.setItem(PINKOFF,"1")}catch(e){}}
+/* كود الاسترجاع: بيظهر مرة واحدة وقت تحديد الرقم، وبيتخزن مشفّر بس */
+const RCA="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+function newCode(){let s="";const a=new Uint8Array(12);
+  if(window.crypto&&window.crypto.getRandomValues)window.crypto.getRandomValues(a);
+  else for(let i=0;i<12;i++)a[i]=Math.floor(Math.random()*256);
+  for(let i=0;i<12;i++)s+=RCA[a[i]%RCA.length];
+  return s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12)}
+function normCode(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function setRec(code){const salt=String(Date.now())+"."+String(Math.floor(Math.random()*1e6));
+  const r={s:salt,h:pinHash(normCode(code),salt)};try{localStorage.setItem(RECK,JSON.stringify(r))}catch(e){}return r}
+function curRec(){try{const r=JSON.parse(localStorage.getItem(RECK)||"null");if(r&&r.h)return r}catch(e){}return null}
+function recOk(code){const r=curRec();if(!r)return false;return pinHash(normCode(code),r.s)===r.h}
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+
+function sha256hex(str){
+  function rr(v,n){return (v>>>n)|(v<<(32-n))}
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var b=[],i,c;
+  for(i=0;i<str.length;i++){c=str.charCodeAt(i);
+    if(c<128)b.push(c);
+    else if(c<2048){b.push(192|(c>>6),128|(c&63))}
+    else if(c<55296||c>=57344){b.push(224|(c>>12),128|((c>>6)&63),128|(c&63))}
+    else{i++;c=65536+(((c&1023)<<10)|(str.charCodeAt(i)&1023));b.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63))}
+  }
+  var L=b.length*8;b.push(128);
+  while(b.length%64!==56)b.push(0);
+  for(i=7;i>=0;i--)b.push(Math.floor(L/Math.pow(2,8*i))&255);
+  var w=new Array(64),off,a,bb,cc,d,e,f,g,h,S0,S1,ch,mj,t1,t2;
+  for(off=0;off<b.length;off+=64){
+    for(i=0;i<16;i++)w[i]=((b[off+i*4]<<24)|(b[off+i*4+1]<<16)|(b[off+i*4+2]<<8)|b[off+i*4+3])|0;
+    for(i=16;i<64;i++){S0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3);S1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+S0+w[i-7]+S1)|0}
+    a=H[0];bb=H[1];cc=H[2];d=H[3];e=H[4];f=H[5];g=H[6];h=H[7];
+    for(i=0;i<64;i++){
+      S1=rr(e,6)^rr(e,11)^rr(e,25);ch=(e&f)^((~e)&g);t1=(h+S1+ch+K[i]+w[i])|0;
+      S0=rr(a,2)^rr(a,13)^rr(a,22);mj=(a&bb)^(a&cc)^(bb&cc);t2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=bb;bb=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
+}
+function pinHash(pin,salt){var h=sha256hex(String(salt||"")+":"+String(pin||""));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||""));return h}
+function unlocked(){const p=curPin();try{return !!(p&&p.h&&sessionStorage.getItem(UNLOCK)===p.h)}catch(e){return false}}
+function setUnlocked(v){const p=curPin();try{v&&p&&p.h?sessionStorage.setItem(UNLOCK,p.h):sessionStorage.removeItem(UNLOCK)}catch(e){}}
+
+/* ---------- look ---------- */
+function applyLook(){
+  let l=null;try{l=JSON.parse(localStorage.getItem(LOOKK)||"null")}catch(e){}
+  if(!l||!l.c1)return;
+  const r=document.documentElement.style;
+  r.setProperty("--g1",l.c1);r.setProperty("--g2",l.c2);r.setProperty("--g3",l.c3);r.setProperty("--g4",l.c4);
+  try{document.querySelector('meta[name=theme-color]').setAttribute('content',l.c4)}catch(e){}
+}
+function saveLook(){
+  const l={c1:$("#c1").value,c2:$("#c2").value,c3:$("#c3").value,c4:$("#c4").value};
+  try{localStorage.setItem(LOOKK,JSON.stringify(l))}catch(e){}
+  applyLook();closeAll();
+}
+function resetLook(){try{localStorage.removeItem(LOOKK)}catch(e){};const r=document.documentElement.style;
+  r.setProperty("--g1","#e2bd63");r.setProperty("--g2","#c9a06a");r.setProperty("--g3","#6f6a9e");r.setProperty("--g4","#3b3f9e");closeAll()}
+
+/* ---------- activities tiles ---------- */
+function renderActs(){
+  const box=$("#acts");
+  const ICONS=[
+    '<path d="M5 8h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/><path d="M4 21h14"/>',
+    '<path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M6 18a2 2 0 0 1 2-2h11"/><path d="M10 8h6"/>',
+    '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="1.6"/>',
+    '<path d="M6 3v8a2 2 0 0 0 4 0V3"/><path d="M8 11v10"/><path d="M16 3c-1.7 1.4-2.5 3.4-2.5 6.5 0 2 .8 3 2.5 3s2.5-1 2.5-3C18.5 6.4 17.7 4.4 16 3z"/><path d="M16 12.5V21"/>',
+    '<path d="M6 7h9l-1.2 8.5a3 3 0 0 1-3 2.6H10a3 3 0 0 1-3-2.6z"/><path d="M15 9h2a2 2 0 0 1 0 4h-2.4"/><path d="M9 3.5c0 1-1 1.5-1 2.5M12.5 3.5c0 1-1 1.5-1 2.5"/>'
+  ];
+  box.innerHTML=ACTS.map(function(n,i){
+    return '<button class="tile" data-act="'+i+'">'+
+      '<svg viewBox="0 0 24 24">'+(ICONS[i]||ICONS[0])+'</svg>'+
+      n+'</button>';
+  }).join("");
+}
+
+/* ---------- sections ---------- */
+let cur=null,loaded={};
+function openSection(k,view){
+  cur=k;
+  if(!loaded[k]){ $("#frame").src=SRC[k]; loaded[k]=1 }
+  $("#secTitle").textContent=k==="daftar"?"دفتر الحساب":"الأنشطة الخمسة";
+  $("#section").classList.add("on");
+  if(view)setTimeout(function(){try{$("#frame").contentWindow.postMessage({shell:"view",view:view},"*")}catch(e){}},900);
+}
+function closeSection(){$("#section").classList.remove("on")}
+
+/* ---------- sheets ---------- */
+function closeAll(){$$(".ov").forEach(o=>o.classList.remove("on"))}
+function openOv(id){closeAll();$(id).classList.add("on")}
+
+/* ---------- gate ---------- */
+function gate(){
+  const p=curPin();
+  if(p&&p.on&&p.h&&!unlocked()){$("#lock").classList.add("on");setTimeout(function(){try{$("#pinBox").focus()}catch(e){}},120);return false}
+  $("#lock").classList.remove("on");return true;
+}
+function tryPin(){
+  const v=String(($("#pinBox").value||"")).trim();
+  if(!v){$("#pinErr").textContent="اكتب الرقم";return}
+  const p=curPin();
+  if(!p||!p.h){$("#lock").classList.remove("on");return}
+  if(pinHash(v,p.s)===p.h){setUnlocked(true);$("#pinErr").textContent="";$("#pinBox").value="";$("#lock").classList.remove("on")}
+  else $("#pinErr").textContent="الرقم غلط";
+}
+function showCode(code,hint){
+  $("#codeTxt").textContent=code;
+  $("#codeHint").textContent=hint||"الكود القديم (لو كان فيه) بقى ملغي.";
+  $("#codeCopy").textContent="نسخ الكود";
+  openOv("#ovCode");
+}
+
+/* ---------- wiring ---------- */
+document.addEventListener("click",function(ev){
+  const t=ev.target.closest("[data-open],[data-act],[data-tool],[data-exp],[data-imp],[data-panel],[data-sync],[data-close]");
+  if(!t)return;
+  if(t.hasAttribute("data-close")){closeAll();return}
+  if(t.hasAttribute("data-open")){openSection(t.dataset.open,t.dataset.view);return}
+  if(t.hasAttribute("data-act")){openSection("act","act:"+t.dataset.act);return}
+  if(t.hasAttribute("data-exp")){
+    const k=t.dataset.exp,w=$("#frame").contentWindow;
+    if(cur!==k){openSection(k)}
+    setTimeout(function(){
+      try{
+        const w2=$("#frame").contentWindow;
+        if(k==="daftar"&&typeof w2.exportAll==="function")w2.exportAll();
+        else if(k==="act"&&typeof w2.exportFile==="function")w2.exportFile();
+        else alert("افتح القسم الأول ثم استخدم زر التصدير جواه");
+      }catch(e){alert("افتح القسم الأول ثم استخدم زر التصدير جواه")}
+    },700);
+    closeAll();return;
+  }
+  if(t.hasAttribute("data-imp")){
+    const k=t.dataset.imp;openSection(k);closeAll();
+    setTimeout(function(){try{
+      const w=$("#frame").contentWindow,d=w.document;
+      const f=d.getElementById("impFile");if(f)f.click();
+    }catch(e){}},700);
+    return;
+  }
+  if(t.hasAttribute("data-panel")){window.open(PANEL[t.dataset.panel],"_blank","noopener");return}
+  if(t.hasAttribute("data-sync")){
+    const k=t.dataset.sync;closeAll();openSection(k);
+    setTimeout(function(){try{
+      const w=$("#frame").contentWindow;
+      if(k==="act"&&typeof w.sySync==="function")w.sySync(false);
+      else if(k==="daftar"&&typeof w.syncNow==="function")w.syncNow(true);
+    }catch(e){}},900);
+    return;
+  }
+  const tool=t.dataset.tool;
+  if(tool==="panel")openOv("#ovPanel");
+  if(tool==="sync")openOv("#ovSync");
+  if(tool==="look")openOv("#ovLook");
+  if(tool==="settings")openOv("#ovSettings");
+  if(tool==="lock"){setUnlocked(false);gate()}
+});
+$("#back").onclick=closeSection;
+$("#pinGo").onclick=tryPin;
+$("#pinBox").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();tryPin()}});
+$("#lookSave").onclick=saveLook;
+$("#lookReset").onclick=resetLook;
+$("#privacy").onclick=function(e){e.preventDefault();openOv("#ovPriv")};
+$("#pinSave").onclick=function(){
+  const v=String(($("#pinNew").value||"")).trim();
+  if(!/^[0-9]{4,12}$/.test(v)){alert("الرقم لازم من 4 لـ 12 رقم (أرقام بس)");return}
+  const code=setPin(v);$("#pinNew").value="";
+  showCode(code,"الحماية اتفعّلت ✓ — ده كود الاسترجاع. اكتبه واحفظه في مكان أمين.");
+};
+$("#pinOff").onclick=function(){clearPin();closeAll();alert("الحماية اتلغت ✓ — بياناتك زي ما هي")};
+$("#recNew").onclick=function(){
+  const p=curPin();
+  if(!p||!p.h){alert("حدّد رقم سري الأول، وبعدها يظهر كود الاسترجاع");return}
+  const code=newCode();setRec(code);showCode(code,"ده كود جديد — الكود اللي قبله بقى ملغي.");
+};
+$("#pinForgot").onclick=function(){
+  const r=curRec();
+  $("#fgErr").textContent="";$("#fgCode").value="";$("#fgPin1").value="";$("#fgPin2").value="";
+  $("#fgForm").style.display=r?"":"none";
+  $("#fgNoRec").style.display=r?"none":"";
+  openOv("#ovForgot");
+};
+$("#fgPanelD").onclick=function(){window.open(PANEL.daftar,"_blank","noopener")};
+$("#fgPanelA").onclick=function(){window.open(PANEL.act,"_blank","noopener")};
+$("#fgGo").onclick=function(){
+  const c=normCode($("#fgCode").value),p1=String(($("#fgPin1").value||"")).trim(),p2=String(($("#fgPin2").value||"")).trim();
+  if(!c){$("#fgErr").textContent="اكتب كود الاسترجاع";return}
+  if(!recOk(c)){$("#fgErr").textContent="كود الاسترجاع غلط";return}
+  if(!/^[0-9]{4,12}$/.test(p1)){$("#fgErr").textContent="الرقم لازم من 4 لـ 12 رقم (أرقام بس)";return}
+  if(p1!==p2){$("#fgErr").textContent="الرقمين مش زي بعض";return}
+  const code=setPin(p1);
+  closeAll();$("#lock").classList.remove("on");$("#pinBox").value="";$("#pinErr").textContent="";
+  showCode(code,"اتحدد رقم جديد ✓ — ده كود الاسترجاع الجديد، احفظه.");
+};
+$("#codeCopy").onclick=function(){
+  const t=$("#codeTxt").textContent,b=$("#codeCopy");
+  function done(){b.textContent="اتنسخ ✓";setTimeout(function(){b.textContent="نسخ الكود"},1600)}
+  function sel(){try{const r=document.createRange();r.selectNodeContents($("#codeTxt"));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("copy");done()}catch(e){alert("حدد الكود وانسخه بإيدك")}}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,sel);else sel();
+};
+
+function isOwner(){if(OWN_BUILD)return true;try{return localStorage.getItem(OWNK)==="1"}catch(e){return false}}
+function applyOwner(){
+  const on=isOwner();
+  const t=$("#toolPanel");if(t)t.style.display=on?"":"none";
+  const r=$("#panelRow");if(r)r.style.display=on?"":"none";
+}
+renderActs();
+applyLook();
+applyOwner();
+gate();
+</script>
+</body>
+</html>
