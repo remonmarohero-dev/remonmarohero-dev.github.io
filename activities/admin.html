@@ -446,7 +446,7 @@ async function boot(){
   try{await loadCfg();}catch(e){}
   try{await who();}catch(e){}
   renderAuth();
-  if(EMAIL===OWNER){try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
+  if(EMAIL===OWNER){try{localStorage.setItem('act5_owner_v1','1')}catch(e){}try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
 $("#driveTest").onclick=async()=>{
   const out=[];
