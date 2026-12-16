@@ -36,6 +36,18 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 <body>
 <header><h1>لوحة تحكم دفتر</h1><span id="who" class="muted" style="color:#c7d2fe"></span></header>
 <main>
+  <div class="card" id="pinResetCard">
+    <h2>لو نسيت الرقم السري</h2>
+    <p class="muted">الأزرار دي بتمسح رقم القفل من <b>الجهاز/المتصفح اللي انت فاتح منه الصفحة دي بس</b>. <b>مفيش أي بيانات بتتمسح</b>: الدفاتر والأنشطة والنسخ الاحتياطية بتفضل زي ما هي. بعد المسح افتح البرنامج وحدّد رقم جديد من الإعدادات.
+<br>ولو نسيت رقم دفتر: زر «مسح رقم دفتر» فوق بيمسحه من الجهاز ده بس، وبعدها تحدد رقم جديد من شاشة القفل.</p>
+    <p class="muted" id="prState">…</p>
+    <div class="row">
+      <button class="btn" id="prShell">مسح رقم الشل</button>
+      <button class="btn ghost" id="prDaftar">مسح رقم دفتر</button>
+      <button class="btn ghost" id="prReload">تحديث الحالة</button>
+    </div>
+    <div class="msg" id="prMsg"></div>
+  </div>
   <div class="card" id="authCard">
     <h2>الدخول</h2>
     <p class="muted" id="authMsg">بتدخل بحساب جوجل بتاع صاحب البرنامج. كل أمر هنا بيتأكد منه السيرفر.</p>
@@ -337,6 +349,40 @@ document.addEventListener("click",async ev=>{
   }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
   b.disabled=false;
 });
+/* ===== لو نسيت الرقم السري: مسح رقم القفل من الجهاز ده بس ===== */
+(function(){
+  const K1="shell_pin_v1",K2="shell_unlock_v1",K3="shell_rec_v1",K4="shell_pinoff_v1",D1="daftar_app_pin_v1",D2="daftar_pin_off";
+  const g=id=>document.getElementById(id);
+  const has=k=>{try{return !!localStorage.getItem(k)}catch(e){return false}};
+  function state(){const e=g("prState");if(!e)return;
+    e.textContent="على الجهاز ده — رقم الشل: "+(has(K1)?"متحدد":"مش متحدد")+" · رقم دفتر: "+(has(D1)?"متحدد":"مش متحدد")}
+  function say(t,ok){const m=g("prMsg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err")}
+  function on(id,fn){const b=g(id);if(b)b.onclick=fn}
+  on("prShell",function(){
+    try{[K1,K2,K3].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(K4,"1")}catch(e){say("فشل: "+e.message,false);return}
+    state();say("رقم الشل اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
+  });
+  on("prDaftar",function(){
+    try{[D1,D2].forEach(function(k){localStorage.removeItem(k)})}catch(e){say("فشل: "+e.message,false);return}
+    state();say("رقم دفتر اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
+  });
+  on("prReload",state);
+  state();
+})();
+
+/* ===== علم المالك: زرار لوحة التحكم في البرنامج يظهر لصاحب البرنامج بس ===== */
+(function(){
+  function own(){
+    try{
+      var e=String(EMAIL||"").toLowerCase();
+      if(!e)return;                      /* مش داخل: نسيب العلم زي ما هو */
+      if(e===String(OWNER||"").toLowerCase())localStorage.setItem("shell_owner_v1","1");
+      else localStorage.removeItem("shell_owner_v1");
+    }catch(x){}
+  }
+  setInterval(own,1500);own();
+})();
+
 boot();
 </script>
 </body>
