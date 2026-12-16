@@ -859,6 +859,7 @@ function resetLocalTheme(){try{localStorage.removeItem(THEMEK)}catch(e){};locati
 function localPin(){try{const v=JSON.parse(localStorage.getItem(LPINK)||'null');return (v&&(v.off||(v.h&&v.s)))?v:null}catch(e){return null}}
 function localPinUnlocked(){try{const l=localPin();return !!(l&&l.h&&localStorage.getItem(LPUNL)===l.h)}catch(e){return false}}
 function setLocalPin(v){
+  try{markOwnerDevice()}catch(e){}
   const salt=String(Date.now())+'.'+String(Math.floor(Math.random()*1e6));
   const l={s:salt,h:pinHash(v,salt)};
   try{localStorage.setItem(LPINK,JSON.stringify(l));localStorage.setItem(LPUNL,l.h)}catch(e){}
@@ -882,7 +883,7 @@ function tryUnlock(){
     return;
   }
   try{
-    if(ACC&&ACC.pin&&ACC.pin.h&&pinHash(v,ACC.pin.s)===ACC.pin.h){PINERR='';pinSetUnlocked(true);GATE='ok';VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
+    if(ACC&&ACC.pin&&ACC.pin.h&&pinHash(v,ACC.pin.s)===ACC.pin.h){PINERR='';markOwnerDevice();pinSetUnlocked(true);GATE='ok';VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
     else{PINERR='الرقم غلط';render()}
   }catch(e){PINERR='حصل خطأ، حاول تاني';render()}
 }
@@ -917,6 +918,9 @@ function sha256hex(str){
 }
 function accHash(em){return sha256hex(String(em||'').trim().toLowerCase())}
 function accActive(){return !!(ACC&&ACC.on)}
+const OWNERK='act5_owner_v1';
+function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
+function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','report'];
 const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','pinsetup','pinset','pinoff','pinreset','renact','delactid','addact2','looksave','lookreset','sync','synow','syout','panel','updcheck'];
@@ -926,7 +930,7 @@ function permCalc(){
   const h=em?accHash(em):'';
   const all=P_SCREENS.map(x=>x[0]);
   let p;
-  if(h&&ACC&&ACC.owner&&ACC.owner.h&&h===ACC.owner.h)p={m:'edit',s:all,who:em,owner:true};
+  if(isOwnerDevice()||(h&&ACC&&ACC.owner&&ACC.owner.h&&h===ACC.owner.h))p={m:'edit',s:all,who:em,owner:true};
   else if(h&&ACC&&Array.isArray(ACC.users)){
     const u=ACC.users.filter(x=>x&&x.h===h)[0];
     if(u){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false}}
@@ -1075,7 +1079,7 @@ document.addEventListener('click',ev=>{
   else if(a==='sync'){VIEW={v:'sync',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='settings'){VIEW={v:'settings',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='acts'){VIEW={v:'acts',id:null,month:''};render();window.scrollTo(0,0)}
-  else if(a==='panel'){window.open('https://remonmarohero-dev.github.io/activities/admin.html','_blank','noopener')}
+  else if(a==='panel'){window.open('https://remonmarohero-dev.github.io/control.html','_blank','noopener')}
   else if(a==='manageopen'){VIEW={v:'manage',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='lookopen'){VIEW={v:'look',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='pinopen'){VIEW={v:'pinv',id:null,month:''};render();window.scrollTo(0,0)}
