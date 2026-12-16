@@ -74,6 +74,13 @@ function pick(k){
   if(fr.getAttribute('data-src')!==a.u){fr.setAttribute('data-src',a.u);fr.src=a.u}
   fr.style.display='block';
   q('#tab').href=a.u;
+  fr.onload=function(){
+    try{
+      var d=fr.contentDocument;if(!d)return;
+      var st=d.getElementById('ctlEmbed');
+      if(!st){st=d.createElement('style');st.id='ctlEmbed';st.textContent='header,.hdr,.topbar{display:none!important}main,.wrap{padding-top:.6rem!important}';d.head.appendChild(st)}
+    }catch(e){}
+  };
   [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.classList.toggle('on',b.dataset.app===k)});
   try{window.scrollTo(0,0)}catch(e){}
 }
