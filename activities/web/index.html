@@ -91,6 +91,20 @@ body.home-bg .kpi3 b.pos{color:#dbeafe}body.home-bg .kpi3 b.neg{color:#fecdd3}
 .bgrow.tot b{color:var(--blue)}
 .bgcell.exp .bgrow.tot b{color:#b91c1c}
 .bgrow.open b{color:var(--blue2)}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:.5rem;width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--rb);padding:.6rem .7rem;margin-bottom:.4rem;font-family:inherit;cursor:pointer;text-align:right}
+.drow .dn{display:flex;align-items:center;gap:.4rem;font-weight:900;font-size:.9rem;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .db{font-weight:900;font-size:.9rem;direction:ltr;unicode-bidi:plaintext;color:var(--muted);white-space:nowrap}
+.drow .db.due{color:var(--bad)}
+.dchip{font-style:normal;font-size:.6rem;font-weight:900;padding:.1rem .35rem;border-radius:999px;background:rgba(5,150,105,.12);color:#047857}
+.dchip.out{background:rgba(225,29,72,.1);color:#be123c}
+.shead,.srow{display:grid;grid-template-columns:4.6rem 3.2rem 1fr 1fr 1.2rem;gap:.3rem;align-items:center;padding:.45rem .1rem;border-bottom:1px solid var(--line);font-size:.72rem}
+.shead{font-size:.64rem;color:var(--muted);font-weight:900}
+.srow .sd{color:var(--muted);font-weight:700;font-size:.66rem;direction:ltr;text-align:right}
+.srow .st{font-weight:900;color:var(--blue)}
+.srow .st.pay{color:var(--ok)}
+.srow .sa{font-weight:900;direction:ltr;text-align:right;color:var(--bad)}
+.srow .sa.pay{color:var(--ok)}
+.srow .sr{font-weight:900;direction:ltr;text-align:right;color:var(--ink)}
 @media print{.bgtop,.bgcell{break-inside:avoid}body.on-budget .church{display:none !important}}
 @media print{body{background:#fff !important}body::before{display:none}.tabs{display:none}.church{display:block !important}}
 .credit b{color:var(--blue)}
@@ -185,7 +199,7 @@ function seed(){
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(K)||'null');
-    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={hist:[]};if(!Array.isArray(j.kzn.hist))j.kzn.hist=[];return j}
+    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(!Array.isArray(j.ents))j.ents=[];if(!Array.isArray(j.dtx))j.dtx=[];if(!j.mig)j.mig=0;if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={hist:[]};if(!Array.isArray(j.kzn.hist))j.kzn.hist=[];return j}
     // ترحيل من النسخة القديمة (أنشطة ثابتة ككائن)
     const old=JSON.parse(localStorage.getItem('act5_data_v1')||'null');
     if(old&&old.acts&&!Array.isArray(old.acts)){
@@ -475,53 +489,127 @@ function rptView(){
 }
 
 /* ===== متابعة المدينية (منفصلة تمامًا — مش بتترحّل على الأنشطة) ===== */
+/* ===== المدينية بشكل دفتر: أسماء + حركات + رصيد جارى + كشف حساب ===== */
+function ents(){return DATA.ents||[]}
+function dtxs(){return DATA.dtx||[]}
+function entIdOf(name,dir){let h=5381;const t=String(name||'').trim().toLowerCase()+'|'+(dir||'in');for(let i=0;i<t.length;i++){h=((h*33)^t.charCodeAt(i))>>>0}return 'g'+h.toString(36)}
+function entById(id){return ents().filter(e=>e.id===id)[0]||null}
+function entBal(id){let b=0;dtxs().forEach(t=>{if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return Math.round(b*100)/100}
+function entTx(id){return dtxs().filter(t=>t.entId===id).sort((a,b)=>(String(a.date||'').localeCompare(String(b.date||'')))||((+a.at||0)-(+b.at||0)))}
 function debtTotals(){
   let a=0,b=0;
-  (DATA.debts||[]).forEach(d=>{if(d.settled)return;d.dir==='in'?a+=+d.amt:b+=+d.amt});
+  ents().forEach(e=>{const v=entBal(e.id);if(v>0){if(e.dir==='out')b+=v;else a+=v}});
   return {in:a,out:b,net:a-b};
 }
+/* تحويل المدينيات القديمة لحركات على اسم صاحبها — معرّفات ثابتة عشان ما تتكررش على جهازين */
+function migrateDebts(){
+  if(DATA.mig)return false;
+  const old=DATA.debts||[];
+  DATA.ents=DATA.ents||[];DATA.dtx=DATA.dtx||[];
+  let added=0;
+  old.forEach(d=>{
+    if(!d||!d.name)return;
+    const dir=(d.dir==='out'?'out':'in');
+    const eid=entIdOf(d.name,dir);
+    if(!entById(eid)){DATA.ents.push({id:eid,name:String(d.name).trim(),dir:dir,at:+d.at||Date.now(),u:+d.at||Date.now()});added++}
+    const mid='m'+(d.id||eid+String(d.amt));
+    if(!dtxs().some(t=>t.id===mid)){
+      DATA.dtx.push({id:mid,entId:eid,type:'inv',amt:+d.amt||0,date:d.date||today(),note:d.note||'',at:+d.at||Date.now()});
+    }
+    if(d.settled){
+      const pid='p'+(d.id||eid+String(d.amt));
+      if(!dtxs().some(t=>t.id===pid)){
+        DATA.dtx.push({id:pid,entId:eid,type:'pay',amt:+d.amt||0,date:d.date||today(),note:'تسوية',at:(+d.at||Date.now())+1});
+      }
+    }
+  });
+  DATA.mig=Date.now();
+  save();
+  return added>0;
+}
+function dtForm(ent){
+  const f=FORM.dt||{type:'inv'};
+  const list=ents().map(e=>`<option value="${esc(e.name)}"></option>`).join('');
+  return `<div class="card"><h2>${f.type==='pay'?'سداد / تحصيل':'فاتورة / آجل'}</h2>
+    <div class="form entryForm">
+      <div class="full"><label>الاسم</label><input id="dtName" list="dtNames" value="${esc(ent?ent.name:(FORM.dtName||''))}" placeholder="اسم الشخص أو الجهة" ${ent?'readonly':''}>
+        <datalist id="dtNames">${list}</datalist></div>
+      ${ent?'':`<div class="full"><label>الاتجاه</label><div class="seg">
+        <button data-act="dtdir" data-d="in" class="${(FORM.dtDir||'in')==='out'?'':'on'}">ليّا (عليه)</button>
+        <button data-act="dtdir" data-d="out" class="${(FORM.dtDir||'in')==='out'?'on':''}">عليّا (أنا عليه)</button></div></div>`}
+      <div><label>المبلغ</label><input type="number" id="dtAmt" inputmode="decimal" placeholder="0"></div>
+      <div><label>التاريخ</label><input type="date" id="dtDate" value="${today()}"></div>
+      <div class="full"><label>ملاحظة (اختياري)</label><input id="dtNote"></div>
+      <div class="full" style="display:flex;gap:.5rem">
+        <button class="btn" data-act="dtadd" data-id="${ent?esc(ent.id):''}" style="flex:1">حفظ</button>
+        <button class="btn ghost" data-act="dtclose" style="flex:0 0 auto">إلغاء</button>
+      </div>
+    </div></div>`;
+}
 function debtsView(){
-  const all=DATA.debts||[];
-  const open=all.filter(d=>!d.settled).sort((x,y)=>(+y.at||0)-(+x.at||0));
-  const done=all.filter(d=>d.settled).sort((x,y)=>(+y.at||0)-(+x.at||0)).slice(0,10);
+  const all=ents().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
   const t=debtTotals();
-  const row=(d,settled)=>`<tr>
-      <td>${esc(d.name||'')}</td>
-      <td style="white-space:nowrap">${d.dir==='in'?'<span style="color:var(--ok);font-weight:900">ليّا</span>':'<span style="color:var(--bad);font-weight:900">عليّا</span>'}</td>
-      <td class="num">${fmt(d.amt)}</td>
-      <td style="white-space:nowrap">${esc(d.date||'')}</td>
-      <td>${d.note?esc(d.note):'<span style="color:var(--muted)">—</span>'}</td>
-      <td style="white-space:nowrap">${settled?'':`<button class="btn ghost sm" data-act="dsettle" data-id="${esc(d.id)}">تسوية</button> `}<button class="del" data-act="ddel" data-id="${esc(d.id)}">✕</button></td>
-    </tr>`;
+  const df=FORM.df||'all', dq=String(FORM.dq||'').trim();
+  const rows=all.filter(e=>{
+    const v=entBal(e.id);
+    if(df==='due'&&!(v>0))return false;
+    if(df==='zero'&&Math.abs(v)>0.009)return false;
+    if(dq&&String(e.name).indexOf(dq)<0)return false;
+    return true;
+  });
+  const row=e=>{const v=entBal(e.id);
+    return `<button class="drow" data-act="entopen" data-id="${esc(e.id)}" data-name="${esc(e.name)}">
+      <span class="dn">${esc(e.name)}<i class="dchip ${e.dir==='out'?'out':''}">${e.dir==='out'?'عليّا':'ليّا'}</i></span>
+      <span class="db ${v>0?'due':''}">${fmt(v)}</span></button>`;};
   return `<div class="kpis">
       <div class="kpi in"><div class="t">مستحق ليّا</div><div class="v">${fmt(t.in)}</div></div>
       <div class="kpi out"><div class="t">مستحق عليّا</div><div class="v">${fmt(t.out)}</div></div>
       <div class="kpi net"><div class="t">الصافي</div><div class="v">${fmt(t.net)}</div></div>
     </div>
     <div class="card"><h2>متابعة المدينية</h2>
-      <div class="form entryForm">
-        <div class="full"><label>الاسم</label><input id="dName" placeholder="اسم الشخص أو الجهة"></div>
-        <div><label>المبلغ</label><input type="number" id="dAmt" inputmode="decimal" placeholder="0"></div>
-        <div><label>التاريخ</label><input type="date" id="dDt" value="${today()}"></div>
-        <div class="full"><label>الاتجاه</label><div class="seg">
-          <button data-act="dtype" data-d="in" class="${FORM.dtype==='out'?'':'on'}">ليّا (عليه)</button>
-          <button data-act="dtype" data-d="out" class="${FORM.dtype==='out'?'on':''}">عليّا (أنا عليه)</button>
-        </div></div>
-        <div class="full"><label>ملاحظة (اختياري)</label><input id="dNote"></div>
-        <div class="full"><button class="btn" data-act="dadd">إضافة</button></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn" data-act="dtnew" data-t="inv" style="flex:1;background:var(--ok)">＋ فاتورة / آجل</button>
+        <button class="btn" data-act="dtnew" data-t="pay" style="flex:1;background:var(--bad)">－ سداد / تحصيل</button>
       </div>
-      <p class="hint">المدينية للمتابعة بس — مش بتدخل في إيراد ولا مصروف ولا صافي الأنشطة.</p>
+      <p class="hint">كل اسم ليه رصيد جارى: الفاتورة بتزوّد الرصيد والسداد بيقلّله. المدينية للمتابعة بس — مش بتدخل فى إيراد ولا مصروف ولا صافي الأنشطة.</p>
     </div>
-    <div class="card"><h2>مفتوحة (${open.length})</h2>
-      <table><thead><tr><th>الاسم</th><th>الاتجاه</th><th>المبلغ</th><th>التاريخ</th><th>ملاحظة</th><th></th></tr></thead><tbody>
-      ${open.length?open.map(d=>row(d,false)).join(''):`<tr><td colspan="6" class="empty">مفيش مديونيات مفتوحة</td></tr>`}
-      </tbody></table>
-    </div>
-    ${done.length?`<div class="card"><h2>اتسوّت (آخر ${done.length})</h2>
-      <table><thead><tr><th>الاسم</th><th>الاتجاه</th><th>المبلغ</th><th>التاريخ</th><th>ملاحظة</th><th></th></tr></thead><tbody>
-      ${done.map(d=>row(d,true)).join('')}</tbody></table></div>`:''}`;
+    ${FORM.dt?dtForm(null):''}
+    <div class="card"><h2>الأسماء <span class="chip">${rows.length}</span></h2>
+      <input id="dSearch" placeholder="ابحث بالاسم" value="${esc(dq)}" style="margin-bottom:.5rem">
+      <div class="seg" style="gap:.4rem;margin-bottom:.6rem">
+        <button class="${df==='all'?'':'ghost'} btn sm" data-act="dfilter" data-f="all">الكل</button>
+        <button class="${df==='due'?'':'ghost'} btn sm" data-act="dfilter" data-f="due">عليهم رصيد</button>
+        <button class="${df==='zero'?'':'ghost'} btn sm" data-act="dfilter" data-f="zero">خالص</button>
+      </div>
+      ${rows.length?rows.map(row).join(''):'<div class="empty">مفيش أسماء</div>'}
+    </div>`;
 }
-
+function stmtView(){
+  const e=entById(VIEW.id);
+  if(!e)return `<div class="card"><div class="empty">الاسم مش موجود</div><button class="btn ghost" data-act="tab:debts">رجوع</button></div>`;
+  const tx=entTx(e.id);
+  let run=0;
+  const rows=tx.map(t=>{run+=(t.type==='inv'?1:-1)*(+t.amt||0);
+    return {t:t,run:Math.round(run*100)/100};});
+  const body=rows.slice().reverse().map(r=>`<div class="srow">
+      <div class="sd">${esc(r.t.date||'')}</div>
+      <div class="st ${r.t.type==='pay'?'pay':''}">${r.t.type==='pay'?'سداد':'فاتورة'}</div>
+      <div class="sa ${r.t.type==='pay'?'pay':''}">${r.t.type==='pay'?'−':'+'}${fmt(r.t.amt)}</div>
+      <div class="sr">${fmt(r.run)}</div>
+      <button class="del" data-act="dtdel" data-id="${esc(r.t.id)}">✕</button>
+    </div>`).join('');
+  const v=entBal(e.id);
+  return `<div class="card"><h2>${esc(e.name)} <i class="dchip ${e.dir==='out'?'out':''}">${e.dir==='out'?'عليّا':'ليّا'}</i></h2>
+    <p class="hint">الرصيد الحالى: <b style="color:${v>0?'var(--bad)':'var(--ok)'};font-size:1rem">${fmt(v)}</b></p>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
+      <button class="btn" data-act="dtnew" data-t="inv" data-id="${esc(e.id)}" style="flex:1;background:var(--ok)">＋ فاتورة / آجل</button>
+      <button class="btn" data-act="dtnew" data-t="pay" data-id="${esc(e.id)}" style="flex:1;background:var(--bad)">－ سداد / تحصيل</button>
+    </div></div>
+    ${FORM.dt?dtForm(e):''}
+    <div class="card"><h2>كشف الحساب <span class="chip">${rows.length}</span></h2>
+      ${rows.length?`<div class="shead"><div class="sd">التاريخ</div><div class="st">النوع</div><div class="sa">المبلغ</div><div class="sr">الرصيد</div><div></div></div>${body}`:'<div class="empty">مفيش حركات</div>'}
+    </div>`;
+}
 
 /* ===== الميزانية ===== */
 /* ===== عداد الخزينة (زى عداد دفتر): تاريخ + نشاط + فئة×عدد ===== */
@@ -768,7 +856,15 @@ function mergeDoc(local,remote){
   const putD=(d)=>{const ex=dm[d.id];if(!ex||(+d.at||0)>(+ex.at||0))dm[d.id]={id:d.id,name:d.name,dir:d.dir,amt:+d.amt||0,date:d.date,note:d.note,at:+d.at||0,settled:!!d.settled};};
   ((remote.debts)||[]).forEach(putD);((local.debts)||[]).forEach(putD);
   const debts=Object.keys(dm).map(k=>dm[k]).filter(d=>(del[d.id]||0)<=(+d.at||0)).sort((x,y)=>(+x.at||0)-(+y.at||0));
-  return {acts:acts,debts:debts,opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del};
+  const em={};
+  const putE=(e)=>{if(!e||!e.id)return;const ex=em[e.id];if(!ex||(+e.u||0)>(+ex.u||0))em[e.id]={id:e.id,name:e.name,dir:e.dir==='out'?'out':'in',at:+e.at||0,u:+e.u||0};};
+  ((remote.ents)||[]).forEach(putE);((local.ents)||[]).forEach(putE);
+  const entsO=Object.keys(em).map(k=>em[k]).filter(e=>(del[e.id]||0)<=(+e.u||0));
+  const xm={};
+  const putX=(x)=>{if(!x||!x.id)return;const ex=xm[x.id];if(!ex||(+x.at||0)>(+ex.at||0))xm[x.id]={id:x.id,entId:x.entId,type:x.type==='pay'?'pay':'inv',amt:+x.amt||0,date:x.date,note:x.note||'',at:+x.at||0};};
+  ((remote.dtx)||[]).forEach(putX);((local.dtx)||[]).forEach(putX);
+  const dtxO=Object.keys(xm).map(k=>xm[k]).filter(x=>(del[x.id]||0)<=(+x.at||0)).sort((a,b)=>(+a.at||0)-(+b.at||0));
+  return {acts:acts,debts:debts,ents:entsO,dtx:dtxO,mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del};
 }
 async function sySync(silent){
   try{
@@ -785,7 +881,7 @@ async function sySync(silent){
       const me=String(SY.email||'').toLowerCase();
       if(me&&String(f.owners[0].emailAddress).toLowerCase()!==me)throw new Error('ملف المزامنة على حساب جوجل تانى — مش هيكتب فيه');
     }
-    const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{}});
+    const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{}});
     SY.last=Date.now();SY.fileId=id;SY.msg='تمت المزامنة ✓';SY.err='';sySave();render();
     if(!silent)toast('تمت المزامنة ✓');
   }catch(e){
@@ -1359,12 +1455,13 @@ function render(){
   try{document.body.classList.toggle('on-budget',VIEW.v==='budget')}catch(e){}
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
-  $('#ttl').textContent=a?a.name:(VIEW.v==='home'?'الأنشطة الخمسة':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
+  const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
+  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الأنشطة الخمسة':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة'));
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
-  $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
+  $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   const cv=$('#cv');if(cv){const c=codeVer();cv.textContent=c?' · كود '+String(c).slice(-6):''}
   applyPerm();
@@ -1413,6 +1510,13 @@ document.addEventListener('click',ev=>{
   else if(a==='kcedit'){kcSync();const d=kcDraft(),it=d.items[+t.dataset.id];if(it){d.items.splice(+t.dataset.id,1);d.input=it.denom+'*'+it.count;render();const e=$('#kcIn');if(e)e.focus()}}
   else if(a==='kchdel'){kcHistDel(t.dataset.id)}
   else if(a==='dtype'){FORM.dtype=t.dataset.d;render()}
+  else if(a==='dtnew'){FORM.dt={type:t.dataset.t==='pay'?'pay':'inv'};FORM.dtName=t.dataset.id?(entById(t.dataset.id)||{}).name||'':'';if(t.dataset.id){VIEW={v:'stmt',id:t.dataset.id,month:''}}render();window.scrollTo(0,0)}
+  else if(a==='dtclose'){FORM.dt=null;render()}
+  else if(a==='dtdir'){FORM.dtDir=t.dataset.d;render()}
+  else if(a==='dfilter'){FORM.df=t.dataset.f;render()}
+  else if(a==='entopen'){VIEW={v:'stmt',id:t.dataset.id,month:''};FORM.dt=null;render();window.scrollTo(0,0)}
+  else if(a==='dtadd'){addDtx(t.dataset.id||'')}
+  else if(a==='dtdel'){delDtx(t.dataset.id)}
   else if(a==='dadd'){addDebt()}
   else if(a==='ddel'){delDebt(t.dataset.id)}
   else if(a==='dsettle'){settleDebt(t.dataset.id)}
@@ -1500,6 +1604,14 @@ document.addEventListener('change',ev=>{
 document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t&&t.id==='bgAlpha'){setBgVis(t.value);const v=document.getElementById('bgv');if(v)v.textContent=bgVis()+'%'}
+  if(t&&t.id==='dSearch'){
+    const q=String(t.value||'').trim();
+    FORM.dq=q;
+    document.querySelectorAll('.drow').forEach(function(r){
+      const nm=String(r.dataset.name||'');
+      r.style.display=(!q||nm.indexOf(q)>=0)?'':'none';
+    });
+  }
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Enter'&&VIEW.v==='new'&&ev.target.id==='newName'){ev.preventDefault();addAct()}
@@ -1583,6 +1695,27 @@ function delDebt(id){
   DATA.del=DATA.del||{};DATA.del[id]=Date.now();
   save();render();toast('اتحذف');
 }
+function addDtx(entId){
+  const nEl=$('#dtName'),aEl=$('#dtAmt'),dEl=$('#dtDate'),noEl=$('#dtNote');
+  const name=String((nEl&&nEl.value)||'').trim();
+  if(!name){toast('اكتب الاسم');if(nEl)nEl.focus();return}
+  const amt=Math.abs(parseFloat(String((aEl&&aEl.value)||'').replace(',','.')));
+  if(!amt||!isFinite(amt)||amt<=0){toast('اكتب مبلغ صحيح');if(aEl)aEl.focus();return}
+  const dir=entId?(entById(entId)||{}).dir||'in':(FORM.dtDir==='out'?'out':'in');
+  const eid=entId||entIdOf(name,dir);
+  DATA.ents=DATA.ents||[];DATA.dtx=DATA.dtx||[];
+  if(!entById(eid)){DATA.ents.push({id:eid,name:name,dir:dir,at:Date.now(),u:Date.now()})}
+  const type=(FORM.dt&&FORM.dt.type==='pay')?'pay':'inv';
+  DATA.dtx.push({id:'x'+(DATA.seq++)+Date.now().toString(36),entId:eid,type:type,amt:amt,date:(dEl&&dEl.value)||today(),note:((noEl&&noEl.value)||'').trim(),at:Date.now()});
+  FORM.dt=null;save();
+  if(!entId)VIEW={v:'stmt',id:eid,month:''};
+  render();toast(type==='pay'?'اتسجل السداد ✓':'اتسجلت الفاتورة ✓');
+}
+function delDtx(id){
+  const i=(DATA.dtx||[]).findIndex(x=>x.id===id);if(i<0)return;
+  if(!confirm('أحذف الحركة دى من الكشف؟'))return;
+  DATA.dtx.splice(i,1);DATA.del=DATA.del||{};DATA.del[id]=Date.now();save();render();toast('اتحذفت الحركة');
+}
 function settleDebt(id){
   const d=(DATA.debts||[]).find(x=>x.id===id);if(!d)return;
   if(!confirm('تسوية «'+d.name+'» بمبلغ '+fmt(d.amt)+'؟ هتتشال من المفتوح.'))return;
@@ -1622,6 +1755,7 @@ try{applyTheme(CFG&&CFG.theme)}catch(e){}
 try{applyLocalTheme()}catch(e){}
 try{applyBg()}catch(e){}
 try{applyCards()}catch(e){}
+try{migrateDebts()}catch(e){}
 setTimeout(gateBoot,600);
 try{pageSelfCheck()}catch(e){}
 setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
