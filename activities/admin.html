@@ -493,7 +493,7 @@ function pSetBox(list){
 function ownerRowHTML(){
   const oh=(ACCF&&ACCF.owner&&ACCF.owner.h)||"";
   const od=(ACCF&&ACCF.owner&&ACCF.owner.d)||"إيميلك";
-  const boxes=PSCR.map(function(z){return '<label style="font-size:.72rem;white-space:nowrap;margin-inline-end:.4rem"><input type="checkbox" checked disabled> '+z[1]+'</label>'}).join('');
+  const boxes=(typeof PSCR!=='undefined'&&PSCR?PSCR:[]).map(function(z){return '<label style="font-size:.72rem;white-space:nowrap;margin-inline-end:.4rem"><input type="checkbox" checked disabled> '+z[1]+'</label>'}).join('');
   return '<tr data-h="'+oh+'" style="background:#eef2ff"><td dir="ltr" style="text-align:left"><b>'+od+'</b></td>'+
     '<td><span class="pill ok">المالك</span></td>'+
     '<td>'+boxes+'</td>'+
@@ -508,7 +508,7 @@ function renderPerm(){
   const cnt=$("#pCount");if(cnt)cnt.textContent="المالك + "+(us.length?us.length+" مستخدم":"مفيش مستخدمين تانيين");
   tb.innerHTML=ownerRowHTML()+(us.length?us.map(function(u){
     const st=(u.st==="off")?"off":"on";
-    const boxes=PSCR.map(function(z){return '<label style="font-size:.72rem;white-space:nowrap;margin-inline-end:.4rem"><input type="checkbox" data-s="'+z[0]+'"'+(((u.s||[]).indexOf(z[0])>=0)?' checked':'')+'> '+z[1]+'</label>'}).join('');
+    const boxes=(typeof PSCR!=='undefined'&&PSCR?PSCR:[]).map(function(z){return '<label style="font-size:.72rem;white-space:nowrap;margin-inline-end:.4rem"><input type="checkbox" data-s="'+z[0]+'"'+(((u.s||[]).indexOf(z[0])>=0)?' checked':'')+'> '+z[1]+'</label>'}).join('');
     return '<tr data-h="'+(u.h||'')+'"><td dir="ltr" style="text-align:left">'+(u.d||'—')+'</td>'+
       '<td><span class="pill '+(st==="off"?"":"ok")+'">'+(st==="off"?"موقوف":"مفعّل")+'</span></td>'+
       '<td>'+boxes+'</td>'+
@@ -521,6 +521,7 @@ async function boot(){
   prefillEmail();
   renderAuth();
   restoreSession().then(function(){renderAuth();if(EMAIL){prefillEmail();try{ensureAccRead()}catch(e){}}}).catch(function(){});
+  try{renderPerm()}catch(e){}
   if(EMAIL&&accHash(EMAIL)===OWNERH){try{localStorage.setItem('act5_owner_v1','1')}catch(e){}try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
 $("#driveTest").onclick=async()=>{
