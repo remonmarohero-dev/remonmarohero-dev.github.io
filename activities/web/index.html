@@ -75,6 +75,23 @@ body.home-bg .credit{color:rgba(255,255,255,.85)}
 body.home-bg .credit b{color:#fff}
 .kpi3 b.pos{color:var(--blue2)}.kpi3 b.neg{color:var(--bad)}
 body.home-bg .kpi3 b.pos{color:#dbeafe}body.home-bg .kpi3 b.neg{color:#fecdd3}
+/* ===== الميزانية بشكل ورقة الحساب ===== */
+.bgtop{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .6rem;margin-bottom:.7rem;text-align:center}
+.bgtop .bgname{font-size:.66rem;font-weight:800;line-height:1.8;color:var(--ink)}
+.bgtop .bgmonth{font-size:.88rem;font-weight:900;color:var(--blue);margin-top:.45rem}
+.bgcols{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;align-items:stretch;margin-bottom:.7rem}
+.bgcolh{text-align:center;font-size:.68rem;font-weight:900;color:#fff;background:var(--blue);border-radius:.4rem;padding:.32rem 0}
+.bgcolh.exp{background:#b91c1c}
+.bgcell{background:var(--card);border:1px solid var(--line);border-radius:.5rem;overflow:hidden;display:flex;flex-direction:column}
+.bgcell .nm{font-size:.64rem;font-weight:900;text-align:center;padding:.26rem .2rem;background:rgba(37,99,235,.08);color:var(--blue);border-bottom:1px solid var(--line)}
+.bgcell.exp .nm{background:rgba(185,28,28,.07);color:#b91c1c}
+.bgrow{display:flex;justify-content:space-between;align-items:center;gap:.3rem;padding:.28rem .4rem;border-bottom:1px solid var(--line);font-size:.62rem;font-weight:700;color:var(--muted)}
+.bgrow b{direction:ltr;unicode-bidi:plaintext;font-weight:900;color:var(--ink);white-space:nowrap;font-size:.64rem}
+.bgrow.tot{background:rgba(241,245,249,.9);color:var(--ink);font-weight:900;margin-top:auto}
+.bgrow.tot b{color:var(--blue)}
+.bgcell.exp .bgrow.tot b{color:#b91c1c}
+.bgrow.open b{color:var(--blue2)}
+@media print{.bgtop,.bgcell{break-inside:avoid}body.on-budget .church{display:none !important}}
 @media print{body{background:#fff !important}body::before{display:none}.tabs{display:none}.church{display:block !important}}
 .credit b{color:var(--blue)}
 .totrow td{font-weight:900;border-top:2px solid var(--line)}
@@ -577,34 +594,55 @@ function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)retu
   h.splice(i,1);save();render();toast('اتحذفت العملية')}
 function budgetView(){
   const open=+DATA.opening||0;
+  const mon=new Date().toLocaleDateString('ar-EG',{month:'long'});
+  const yr=new Date().getFullYear();
   let totInc=0,totExp=0;
-  const blocks=DATA.acts.map(a=>{
+  const inc=[],exp=[];
+  DATA.acts.forEach(a=>{
     const t=sumOf(a);
     const pct=(a.pct===undefined?30:+a.pct)||0;
     const pctAmt=Math.round(t.inc*pct)/100;
     const elec=+a.elec||0;
     const totExpA=t.exp+t.settle+pctAmt+elec;
-    const netA=t.inc-totExpA;
     totInc+=t.inc;totExp+=totExpA;
-    return `<div class="card">
-      <h2>${bdg(a)} ${esc(a.name)}</h2>
-      <div class="bhead" style="color:var(--blue2)">الإيراد</div>
-      <div class="brow"><span>إيرادات ${esc(a.name)}</span><b>${fmt(t.inc)}</b></div>
-      <div class="bhead" style="color:var(--bad)">المصاريف</div>
-      <div class="brow"><span>مصاريف</span><b>${fmt(t.exp)}</b></div>
-      <div class="brow"><span>سداد مديونيات</span><b>${fmt(t.settle)}</b></div>
-      <div class="brow"><span>نسبة ${fmt(pct)}%</span><b>${fmt(pctAmt)}</b></div>
-      <div class="brow"><span>الكهرباء</span><b>${fmt(elec)}</b></div>
-      <div class="btot"><span>إجمالي مصروفات ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div>
-      <div class="btot"><span>صافي ${esc(a.name)}</span><b style="color:${netA<0?'var(--bad)':'var(--ok)'}">${fmt(netA)}</b></div>
-    </div>`;
-  }).join('');
+    inc.push(`<div class="bgcell"><div class="nm">${esc(a.name)}</div>
+      <div class="bgrow"><span>مبيعات</span><b>${fmt(t.inc)}</b></div>
+      <div class="bgrow"><span>&nbsp;</span><b></b></div>
+      <div class="bgrow"><span>&nbsp;</span><b></b></div>
+      <div class="bgrow tot"><span>اجمالى ايرادات ${esc(a.name)}</span><b>${fmt(t.inc)}</b></div></div>`);
+    exp.push(`<div class="bgcell exp"><div class="nm">${esc(a.name)}</div>
+      <div class="bgrow"><span>مصاريف</span><b>${fmt(t.exp)}</b></div>
+      <div class="bgrow"><span>سداد مديونيات</span><b>${fmt(t.settle)}</b></div>
+      <div class="bgrow"><span>نسبة ${fmt(pct)}%</span><b>${fmt(pctAmt)}</b></div>
+      <div class="bgrow"><span>الكهرباء</span><b>${fmt(elec)}</b></div>
+      <div class="bgrow tot"><span>اجمالى مصروفات ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div></div>`);
+  });
   const net=open+totInc-totExp;
-  return `<div class="card"><h2>رصيد أول المدة</h2>
+  const pairs=inc.map((x,i)=>x+(exp[i]||'')).join('');
+  return `<div class="bgtop">
+      <div class="bgname">مطرانية البحر الأحمر للأقباط الأرثوذكس<br>كنيسة الشهيد العظيم مارمينا العجايبي بالغردقة<br>قطاع الأنبا صموئيل للخدمات</div>
+      <div class="bgmonth">ميزانية شهر ${esc(mon)} ${yr}</div>
+    </div>
+    <div class="bgcols">
+      <div class="bgcolh">الايرادات</div>
+      <div class="bgcolh exp">المصروفات</div>
+      <div class="bgcell"><div class="nm">رصيد أول المدة</div>
+        <div class="bgrow open"><span>رصيد أول المدة</span><b>${fmt(open)}</b></div>
+        <div class="bgrow"><span>&nbsp;</span><b></b></div>
+        <div class="bgrow"><span>&nbsp;</span><b></b></div>
+        <div class="bgrow tot"><span>اجمالى رصيد أول المدة</span><b>${fmt(open)}</b></div></div>
+      <div class="bgcell exp"><div class="nm">رصيد أول المدة</div>
+        <div class="bgrow"><span>&nbsp;</span><b></b></div>
+        <div class="bgrow"><span>&nbsp;</span><b></b></div>
+        <div class="bgrow"><span>&nbsp;</span><b></b></div>
+        <div class="bgrow tot"><span>&nbsp;</span><b></b></div></div>
+      ${pairs||''}
+    </div>
+    ${DATA.acts.length?'':'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
+    <div class="card"><h2>رصيد أول المدة</h2>
       <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
       <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
     </div>
-    ${blocks||'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
     <div class="card"><h2>الملخص الكلي</h2>
       <div class="brow"><span>رصيد أول المدة</span><b>${fmt(open)}</b></div>
       <div class="brow"><span>إجمالي الإيرادات</span><b>${fmt(totInc)}</b></div>
@@ -1318,6 +1356,7 @@ function render(){
   PERM=permCalc();
   if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
   try{document.body.classList.toggle('home-bg',VIEW.v==='home')}catch(e){}
+  try{document.body.classList.toggle('on-budget',VIEW.v==='budget')}catch(e){}
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   $('#ttl').textContent=a?a.name:(VIEW.v==='home'?'الأنشطة الخمسة':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
