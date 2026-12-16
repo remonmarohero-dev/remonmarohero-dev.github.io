@@ -135,21 +135,35 @@ img,textarea,table{max-width:100%}
 </div>
 <script>
 const CID="845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com", SCOPE="https://www.googleapis.com/auth/drive";
-const OWNER="remon.marohero@gmail.com";
+const OWNERH="5bd8b7fc91f33fd67a85dae62cba6fcedfe6220fd083411a2931fa17971340e1";
 const SYT='act5_admin_tok_v1';
 const $=s=>document.querySelector(s);
 const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
 let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
+/* ===== توكن مشترك من شاشة التحكم (الصفحة الأم) ===== */
+const SSOK="act5_sso_v1";
+function ssoTok(){try{const t=JSON.parse(localStorage.getItem(SSOK)||"null");if(t&&t.at&&t.exp>Date.now()+60000)return t}catch(e){}return null}
+function ssoSave(t){try{localStorage.setItem(SSOK,JSON.stringify({at:t.at,exp:t.exp}))}catch(e){}}
+function askParent(){try{if(window.parent&&window.parent!==window)window.parent.postMessage({t:"act5_need_sso"},"*")}catch(e){}}
+window.addEventListener("message",function(ev){const d=ev&&ev.data;if(!d||d.t!=="act5_sso"||!d.at)return;
+  TOK={at:d.at,exp:+d.exp||(Date.now()+3000000)};saveTok(TOK);ssoSave(TOK);try{renderAuth()}catch(e){}
+  try{who(true).then(function(){renderAuth();prefillEmail();return ensureAccRead()}).then(function(){
+    if(EMAIL&&accHash(EMAIL)===OWNERH){try{localStorage.setItem("act5_owner_v1","1")}catch(e){};return loadSettings().then(fillTheme).catch(function(){})}
+  }).catch(function(){})}catch(e){}
+});
 
 function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.at&&t.exp>Date.now())return t}catch(e){}return null}
 function saveTok(t){try{if(t)localStorage.setItem(SYT,JSON.stringify(t));else localStorage.removeItem(SYT)}catch(e){}}
 let REFRESHING=null;
 async function access(){
   if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
+  const _s=ssoTok();if(_s){TOK={at:_s.at,exp:_s.exp};saveTok(TOK);return _s.at}
   if(!REFRESHING){
     REFRESHING=(async function(){
+      askParent(); /* لو جوه لوحة التحكم: الصفحة الأم بتعمل الدخول الصامت وتبعته */
       try{await Promise.race([gisSignIn(true),new Promise(function(r){setTimeout(r,8000)})])}catch(e){}
       if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
+      const _s2=ssoTok();if(_s2){TOK={at:_s2.at,exp:_s2.exp};saveTok(TOK);return _s2.at}
       throw new Error("nologin");
     })();
     REFRESHING.then(function(){REFRESHING=null},function(){REFRESHING=null});
@@ -177,6 +191,7 @@ async function gisSignIn(silent){
   });
 }
 async function restoreSession(){
+  const _s=ssoTok();if(_s&&(!TOK||!TOK.at||_s.exp>TOK.exp)){TOK={at:_s.at,exp:_s.exp};saveTok(TOK)}
   const t=loadTok();
   if(t&&t.exp>Date.now()+60000){TOK=t;try{await who(true)}catch(e){}return}
   try{
@@ -286,7 +301,7 @@ function codeValid(txt){
 function renderAuth(){
   const t=loadTok();
   $("#authState").textContent=t?("داخل: "+(EMAIL||"…")):"مش داخل";
-  $("#authState").className="pill "+(t&&EMAIL===OWNER?"ok":"");
+  $("#authState").className="pill "+(t&&EMAIL&&accHash(EMAIL)===OWNERH?"ok":"");
   $("#signin").style.display=t?"none":"";
   $("#signout").style.display=t?"":"none";
 }
@@ -496,7 +511,7 @@ async function boot(){
   prefillEmail();
   renderAuth();
   restoreSession().then(function(){renderAuth();if(EMAIL){prefillEmail();try{ensureAccRead()}catch(e){}}}).catch(function(){});
-  if(EMAIL===OWNER){try{localStorage.setItem('act5_owner_v1','1')}catch(e){}try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
+  if(EMAIL&&accHash(EMAIL)===OWNERH){try{localStorage.setItem('act5_owner_v1','1')}catch(e){}try{await loadSettings();fillTheme()}catch(e){}try{await accEnsure()}catch(e){msg($("#accMsg"),"مش قادر أقرا ملف الصلاحيات — "+(e&&e.message||e),false)}}
 }
 $("#driveTest").onclick=async()=>{
   const out=[];
