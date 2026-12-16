@@ -96,20 +96,21 @@ img,textarea,table{max-width:100%}
     <p class="muted" style="font-size:.74rem">الملف اسمه <b dir="ltr">act5-access.json</b> ومتشارك «أي حد عنده اللينك: قراءة». الرقم مش بيتخزن نص — بيتخزن مشفّر.</p>
   </div>
   <div class="card">
-    <h2>صلاحيات المستخدمين</h2>
-    <p class="muted">حدّد لكل مستخدم (بإيميل جوجل اللى بيسجّل بيه فى التطبيق) الشاشات المسموحة وطريقة الاستخدام. التطبيق بيقرا الإعدادات دى أول ما يفتح على النت. الإيميل مش بيتخزن نص — بيتخزن بصمة SHA-256.</p>
-    <div class="row" style="align-items:flex-start">
-      <input id="pEmail" placeholder="إيميل جوجل" dir="ltr" autocomplete="off" style="flex:1;min-width:190px;padding:.6rem;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;text-align:left">
+    <h2>المستخدمون والشاشات</h2>
+    <p class="muted">حدّد لكل مستخدم (بإيميل جوجل اللى بيسجّل بيه فى التطبيق) الشاشات المسموحة وحالته. التطبيق بيقرا الإعدادات دى أول ما يفتح على النت. الإيميل مش بيتخزن نص — بيتخزن بصمة SHA-256.</p>
+    <div class="row"><button class="btn ghost" id="pReload">تحديث القائمة</button><span class="muted" id="pCount"></span></div>
+    <div style="overflow:auto;margin-top:.6rem"><table id="permTable"><thead><tr><th>الإيميل</th><th>الحالة</th><th>الشاشات المسموحة</th><th></th></tr></thead><tbody id="permBody"></tbody></table></div>
+    <div class="row" style="margin-top:.9rem;align-items:flex-start;border-top:1px solid #e2e8f0;padding-top:.8rem">
+      <input id="pEmail" placeholder="إيميل جوجل جديد" dir="ltr" autocomplete="off" style="flex:1;min-width:190px;padding:.6rem;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;text-align:left">
       <select id="pMode" style="padding:.55rem;border:1px solid #e2e8f0;border-radius:8px;font-family:inherit;font-weight:800">
         <option value="view">مشاهدة فقط</option>
         <option value="edit">مشاهدة وإضافة وتعديل</option>
       </select>
+      <button class="btn" id="pAdd">إضافة مستخدم</button>
     </div>
     <div class="row" id="pScreens" style="gap:.9rem"></div>
-    <div class="row"><button class="btn" id="pAdd">إضافة / تحديث المستخدم</button><button class="btn ghost sm" id="pReload">تحديث من درايف</button></div>
     <div class="msg" id="pMsg"></div>
-    <table><thead><tr><th>المستخدم</th><th>الشاشات</th><th>الصلاحية</th><th></th></tr></thead><tbody id="permBody"></tbody></table>
-    <p class="muted" style="font-size:.74rem">أى حد مش موجود فى القائمة: مشاهدة فقط على الأنشطة والقيود والخزينة والميزانية والملخص، والإعدادات مخفية عنه. المالك (إيميلك) كل حاجة.</p>
+    <p class="muted" style="font-size:.74rem">أى حد مش موجود فى القائمة أو حالته «موقوف»: مشاهدة فقط على الأنشطة والقيود والخزينة والميزانية والملخص، والإعدادات مخفية عنه. المالك (إيميلك) كل حاجة.</p>
   </div>
   <div class="card">
     <h2>كود البرنامج كامل</h2>
@@ -142,9 +143,18 @@ let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
 
 function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.at&&t.exp>Date.now())return t}catch(e){}return null}
 function saveTok(t){try{if(t)localStorage.setItem(SYT,JSON.stringify(t));else localStorage.removeItem(SYT)}catch(e){}}
+let REFRESHING=null;
 async function access(){
   if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
-  throw new Error("nologin");
+  if(!REFRESHING){
+    REFRESHING=(async function(){
+      try{await Promise.race([gisSignIn(true),new Promise(function(r){setTimeout(r,8000)})])}catch(e){}
+      if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
+      throw new Error("nologin");
+    })();
+    REFRESHING.then(function(){REFRESHING=null},function(){REFRESHING=null});
+  }
+  return await REFRESHING;
 }
 async function who(force){
   if(EMAIL&&!force)return EMAIL;
@@ -221,7 +231,7 @@ async function driveUp(fileName,mime,body){
 }
 function whyErr(e){
   const m=String((e&&e.message)||"");
-  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "المتصفح منع الاتصال بدرايف (CORS). لازم مفتاح درايف (key) في config.json";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "الاتصال بدرايف فشل — راجع النت أو حدّث الصفحة وجرّب تانى (مفتاح درايف موجود فى config.json)";
   if(/nologin/.test(m)) return "لازم تسجل دخول بحساب جوجل الأول";
   if(/expired|invalid_grant/.test(m)) return "تسجيل الدخول انتهى — سجّل دخول تاني";
   if(/drive 40[13]/.test(m)) return "درايف رفض الصلاحية ("+m+")";
@@ -469,14 +479,17 @@ function renderPerm(){
   pScrBox();
   const tb=$("#permBody");if(!tb)return;
   const us=(ACCF&&Array.isArray(ACCF.users))?ACCF.users:[];
+  const cnt=$("#pCount");if(cnt)cnt.textContent=us.length?us.length+" مستخدم":"مفيش مستخدمين";
   if(!us.length){tb.innerHTML='<tr><td colspan="4" class="muted">مفيش مستخدمين لسه — أى حد غيرك هيدخل مشاهدة فقط على الشاشات الأساسية</td></tr>';return}
-  tb.innerHTML=us.map(function(u,i){
-    const sc=(u.s||[]).map(function(k){const f=PSCR.filter(function(z){return z[0]===k})[0];return f?f[1]:k}).join(' · ')||'—';
-    return '<tr><td dir="ltr" style="text-align:left">'+(u.d||'—')+'</td><td>'+sc+'</td><td>'+(u.m==='edit'?'إضافة وتعديل':'مشاهدة فقط')+'</td>'+
-      '<td><button class="btn ghost sm" data-pedit="'+i+'">تعديل</button> <button class="btn ghost sm" data-pdel="'+i+'">حذف</button></td></tr>';
+  tb.innerHTML=us.map(function(u){
+    const st=(u.st==="off")?"off":"on";
+    const boxes=PSCR.map(function(z){return '<label style="font-size:.72rem;white-space:nowrap;margin-inline-end:.4rem"><input type="checkbox" data-s="'+z[0]+'"'+(((u.s||[]).indexOf(z[0])>=0)?' checked':'')+'> '+z[1]+'</label>'}).join('');
+    return '<tr data-h="'+(u.h||'')+'"><td dir="ltr" style="text-align:left">'+(u.d||'—')+'</td>'+
+      '<td><span class="pill '+(st==="off"?"":"ok")+'">'+(st==="off"?"موقوف":"مفعّل")+'</span></td>'+
+      '<td>'+boxes+'</td>'+
+      '<td style="white-space:nowrap"><button class="btn sm" data-usave="1">حفظ</button> <button class="btn ghost sm" data-utog="1">'+(st==="off"?"تفعيل":"إيقاف")+'</button></td></tr>';
   }).join('');
 }
-try{pScrBox()}catch(e){}
 async function boot(){
   try{await loadCfg();}catch(e){}
   try{await ensureAccRead()}catch(e){}
@@ -536,7 +549,7 @@ $("#pAdd").onclick=async()=>{
     const h=accHash(em);
     ACCF.users=Array.isArray(ACCF.users)?ACCF.users:[];
     const i=ACCF.users.map(function(u){return u&&u.h}).indexOf(h);
-    const rec={h:h,d:maskMail(em),s:sc,m:mode};
+    const rec={h:h,d:maskMail(em),s:sc,m:mode,st:"on"};
     if(i>=0)ACCF.users[i]=rec;else ACCF.users.push(rec);
     await accWrite();renderAcc();
     $("#pEmail").value="";
@@ -549,6 +562,22 @@ $("#pReload").onclick=async()=>{
   catch(e){msg($("#pMsg"),"فشل: "+(e&&e.message||e),false)}
 };
 document.addEventListener("click",async ev=>{
+  const sv=ev.target.closest("button[data-usave]"), tg=ev.target.closest("button[data-utog]");
+  if(sv||tg){
+    const tr=(sv||tg).closest("tr");if(!tr)return;
+    const h=tr.getAttribute("data-h");
+    const u=(ACCF.users||[]).filter(function(x){return x&&x.h===h})[0];
+    if(!u){msg($("#pMsg"),"المستخدم مش موجود — اضغط «تحديث القائمة»",false);return}
+    try{
+      if(sv){u.s=[].slice.call(tr.querySelectorAll('input[data-s]')).filter(function(b){return b.checked}).map(function(b){return b.getAttribute("data-s")});
+        if(!u.s.length){msg($("#pMsg"),"لازم تختار شاشة واحدة على الأقل",false);return}}
+      else{u.st=(u.st==="off")?"on":"off"}
+      if(!ACCID)throw new Error("nologin");
+      await accWrite();renderAcc();
+      msg($("#pMsg"),sv?"اتحفظ ✓ — "+(u.d||"")+" ("+(u.m==="edit"?"إضافة وتعديل":"مشاهدة فقط")+")":"اتغيّرت الحالة ✓ — "+(u.d||"")+" بقى "+((u.st==="off")?"موقوف":"مفعّل"),true);
+    }catch(e){msg($("#pMsg"),"فشل الحفظ: "+saveWhy(e),false)}
+    return;
+  }
   const ed=ev.target.closest("button[data-pedit]");
   const dl=ev.target.closest("button[data-pdel]");
   if(!ed&&!dl)return;
