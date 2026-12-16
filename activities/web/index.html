@@ -69,6 +69,21 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 .toast.on{opacity:1}
 .chip{background:#eef2ff;color:var(--blue);border-radius:99px;padding:.2rem .6rem;font-size:.72rem;font-weight:800}
 @media print{body{background:#fff;padding:0}.topbar,.tabs,.form,.seg,.btn,.del,.monthbar,.noprint{display:none!important}.card{box-shadow:none;border:1px solid #ddd}}
+
+/* ===== شاشة القائمة ===== */
+.mwrap{padding:.2rem 0 .5rem}
+.kpi3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.8rem}
+.kpi3>div{background:#fff;border-radius:14px;padding:.6rem .4rem;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.kpi3 span{display:block;font-size:.72rem;color:var(--muted);font-weight:800}
+.kpi3 b{font-size:1.05rem;font-weight:900;color:var(--ink)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.mtile{background:linear-gradient(160deg,var(--blue2),var(--blue));color:#fff;border:0;border-radius:18px;padding:1.1rem .7rem;display:flex;flex-direction:column;align-items:center;gap:.35rem;font-family:inherit;cursor:pointer;box-shadow:0 6px 16px rgba(30,58,138,.22);min-height:7.4rem;justify-content:center}
+.mtile:active{transform:scale(.98)}
+.mtile .mi{width:34px;height:34px;display:flex;align-items:center;justify-content:center}
+.mtile .mi svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mtile .ml{font-size:1.05rem;font-weight:900}
+.mtile .ms{font-size:.72rem;opacity:.85;font-weight:700;text-align:center;line-height:1.5}
+.mfoot{text-align:center;font-size:.82rem;color:var(--muted);margin-top:1.1rem;font-weight:800}
 </style>
 <script src="https://accounts.google.com/gsi/client"></script>
 </head>
@@ -104,8 +119,8 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 </div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs">
-  <button data-act="tab:journal">قيود</button>
-  <button data-act="tab:home">الأنشطة</button>
+  <button data-act="tab:home">الرئيسية</button>
+  <button data-act="tab:acts">الأنشطة</button>
   <button data-act="tab:debts">المدينية</button>
   <button data-act="tab:budget">الميزانية</button>
   <button data-act="tab:report">الملخص</button>
@@ -168,6 +183,24 @@ function kpis(t){
     <div class="kpi in"><div class="t">إجمالي الإيراد</div><div class="v">${fmt(t.i)}</div></div>
     <div class="kpi out"><div class="t">إجمالي المصروف</div><div class="v">${fmt(t.o)}</div></div>
     <div class="kpi net"><div class="t">الصافي</div><div class="v">${fmt(t.n)}</div></div>
+  </div>`;
+}
+function menuView(){
+  const g=grand();
+  const tile=(act,label,sub,icon)=>`<button class="mtile" data-act="${act}">
+      <span class="mi"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="ml">${label}</span><span class="ms">${sub}</span></button>`;
+  return `<div class="mwrap">
+    <div class="kpi3">
+      <div><span>إيراد</span><b>${fmt(g.i)}</b></div>
+      <div><span>مصروف</span><b>${fmt(g.o)}</b></div>
+      <div><span>الصافي</span><b style="color:${g.n<0?'var(--bad)':'var(--blue2)'}">${fmt(g.n)}</b></div>
+    </div>
+    <div class="mgrid">
+      ${tile('home','الأنشطة','الخمسة أنشطة وكل نشاط لوحده','<path d="M4 7h7v7H4zM13 7h7v4h-7zM13 13h7v7h-7zM4 16h7v5H4z"/>')}
+      ${tile('journal','القيود','إيراد ومصروف يومى','<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>')}
+      ${tile('settings','الإعدادات','مزامنة ونسخة وشكل ورقم سري','<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>')}
+      ${tile('budget','الميزانية','خطة الشهر والمصروف','<path d="M4 19V5M4 19h16"/><path d="M7 15l3.5-4 3 2.5L20 7"/>')}
+    </div>
   </div>`;
 }
 function homeView(){
@@ -767,19 +800,30 @@ async function gateEval(){
   const l=localPin();
   if(l&&l.off)return 'ok';
   if(l&&l.h)return localPinUnlocked()?'ok':'locked';
-  if(!accActive())return 'ok';
-  if(!ACC.pin||!ACC.pin.h)return 'ok';
-  return pinUnlocked()?'ok':'locked';
+  if(accActive()&&ACC&&ACC.pin&&ACC.pin.h)return pinUnlocked()?'ok':'locked';
+  /* أول فتح: لازم يحدد رقم سري قبل أى حاجة */
+  return 'setup';
 }
 function gateView(){
   const box=(inner)=>`<div class="card" style="max-width:26rem;margin:1.4rem auto;text-align:center">${inner}</div>`;
   if(GATE==='loading')return box(`<h2 style="justify-content:center">الأنشطة</h2><p class="hint">لحظة…</p>`);
-  if(GATE==='locked')return box(`<h2 style="justify-content:center">ادخل الرقم السري</h2>
+  if(GATE==='setup')return box(`<div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(160deg,var(--blue2),var(--blue));display:flex;align-items:center;justify-content:center;margin:.2rem auto .8rem">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+    <h2 style="justify-content:center">حدد رقم سري</h2>
+    <p class="hint">البرنامج بيفتح بالرقم ده. مش هيظهر لحد تانى، وبيتحفظ مشفّر على الجهاز.</p>
+    <input id="pinNew1" type="password" inputmode="numeric" autocomplete="off" placeholder="4 لـ 12 رقم" style="width:11rem;text-align:center;font-size:1.3rem;letter-spacing:.35rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.7rem auto .4rem;display:block">
+    <input id="pinNew2" type="password" inputmode="numeric" autocomplete="off" placeholder="نفس الرقم تانى" style="width:11rem;text-align:center;font-size:1.3rem;letter-spacing:.35rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.2rem auto .7rem;display:block">
+    <button class="btn" data-act="pinsetup" style="width:100%">حفظ وابدأ</button>
+    <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
+    <p class="hint" style="font-size:.75rem">بعد كده لو نسيت الرقم، تقدر تحدده من جديد من الإعدادات بعد الدخول بحساب جوجل.</p>`);
+  if(GATE==='locked')return box(`<div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(160deg,var(--blue2),var(--blue));display:flex;align-items:center;justify-content:center;margin:.2rem auto .8rem">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
+    <h2 style="justify-content:center">ادخل الرقم السري</h2>
     <p class="hint">البرنامج محمي برقم سري. اكتبه عشان تدخل.</p>
     <input id="pinBox" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="width:9rem;text-align:center;font-size:1.4rem;letter-spacing:.4rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.7rem auto;display:block">
     <button class="btn" data-act="unlock" style="width:100%">دخول</button>
     <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
-    <p class="hint" style="font-size:.75rem">نسيت الرقم؟ كلّم صاحب البرنامج.</p>`);
+    <p class="hint" style="font-size:.75rem">نسيت الرقم؟ من «الإعدادات» بعد الدخول تقدر تحدده من جديد.</p>`);
   return '';
 }
 function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}catch(e){return ''}}
@@ -795,11 +839,11 @@ function render(){
   }
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
-  $('#ttl').textContent=a?a.name:(VIEW.v==='settings'?'الإعدادات':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
-  $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
+  $('#ttl').textContent=a?a.name:(VIEW.v==='home'?'الأنشطة الخمسة':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة');
+  $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
-  $('#app').innerHTML=VIEW.v==='home'?homeView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
+  $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   const cv=$('#cv');if(cv){const c=codeVer();cv.textContent=c?' · كود '+String(c).slice(-6):''}
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -837,6 +881,12 @@ document.addEventListener('click',ev=>{
   else if(a==='dsettle'){settleDebt(t.dataset.id)}
   else if(a==='sync'){VIEW={v:'sync',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='settings'){VIEW={v:'settings',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='acts'){VIEW={v:'acts',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='pinsetup'){const e1=document.getElementById('pinNew1'),e2=document.getElementById('pinNew2');
+    const v1=String((e1&&e1.value)||'').trim(),v2=String((e2&&e2.value)||'').trim();
+    if(!/^[0-9]{4,12}$/.test(v1)){PINERR='الرقم لازم من 4 لـ 12 رقم (أرقام بس)';render();return}
+    if(v1!==v2){PINERR='الرقمين مش زي بعض';render();return}
+    PINERR='';setLocalPin(v1)}
   else if(a==='pinset'){const el=document.getElementById('pinNewVal'),v=String((el&&el.value)||'').trim();
     if(!/^[0-9]{4,12}$/.test(v)){toast('الرقم لازم من 4 لـ 12 رقم (أرقام بس)');return}
     setLocalPin(v)}
