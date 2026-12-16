@@ -1032,6 +1032,20 @@ async function gateEval(){
   /* أول فتح: لازم يحدد رقم سري قبل أى حاجة */
   return 'setup';
 }
+function acctMini(){
+  const box=(inner)=>`<div class="card" style="max-width:26rem;margin:.5rem auto 1.2rem;text-align:center">${inner}</div>`;
+  const em=String((SY&&SY.email)||'')||(()=>{try{return String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){return ''}})();
+  if(SY&&SY.tok)return box(`<b>الحساب والمزامنة</b>
+    <p class="hint">المزامنة على حسابك فى جوجل: <b dir="ltr">${esc(em||'جوجل')}</b></p>
+    <div style="display:flex;gap:.4rem;margin-top:.4rem"><button class="btn sm" data-act="synow" style="flex:1">مزامنة الآن</button><button class="btn ghost sm" data-act="syout" style="flex:1">خروج</button></div>
+    ${SY&&SY.msg?`<p class="hint" style="color:var(--ok);font-weight:800">${esc(SY.msg)}</p>`:''}${SY&&SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}`);
+  return box(`<b>الحساب والمزامنة</b>
+    <p class="hint">سجّل دخول جوجل مرة واحدة على الجهاز ده: بعدها البرنامج بيتعرّف عليك من إيميلك، وبيزامن بياناتك على حسابك فى درايف.</p>
+    <button class="btn" data-act="syin" style="margin-top:.5rem;width:100%">تسجيل الدخول بجوجل</button>
+    ${SY&&SY.dev?`<p class="hint" style="margin-top:.6rem">افتح <b dir="ltr">${esc(SY.dev.url)}</b> واكتب الكود: <b dir="ltr" style="font-size:1rem">${esc(SY.dev.code)}</b></p>`:''}
+    ${em?`<p class="hint" style="margin-top:.4rem">الحساب المحفوظ على الجهاز: <b dir="ltr">${esc(em)}</b></p>`:''}
+    ${SY&&SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}`);
+}
 function gateView(){
   const box=(inner)=>`<div class="card" style="max-width:26rem;margin:1.4rem auto;text-align:center">${inner}</div>`;
   if(GATE==='loading')return box(`<h2 style="justify-content:center">الأنشطة</h2><p class="hint">لحظة…</p>`);
@@ -1043,7 +1057,7 @@ function gateView(){
     <input id="pinNew2" type="password" inputmode="numeric" autocomplete="off" placeholder="نفس الرقم تانى" style="width:11rem;text-align:center;font-size:1.3rem;letter-spacing:.35rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.2rem auto .7rem;display:block">
     <button class="btn" data-act="pinsetup" style="width:100%">حفظ وابدأ</button>
     <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
-    <p class="hint" style="font-size:.75rem">بعد كده لو نسيت الرقم، تقدر تحدده من جديد من الإعدادات بعد الدخول بحساب جوجل.</p>`);
+    <p class="hint" style="font-size:.75rem">بعد كده لو نسيت الرقم، تقدر تحدده من جديد من الإعدادات بعد الدخول بحساب جوجل.</p>`)+acctMini();
   if(GATE==='locked')return box(`<div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(160deg,var(--blue2),var(--blue));display:flex;align-items:center;justify-content:center;margin:.2rem auto .8rem">
       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>
     <h2 style="justify-content:center">ادخل الرقم السري</h2>
@@ -1051,7 +1065,7 @@ function gateView(){
     <input id="pinBox" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="width:9rem;text-align:center;font-size:1.4rem;letter-spacing:.4rem;padding:.6rem;border:1px solid var(--line);border-radius:12px;margin:.7rem auto;display:block">
     <button class="btn" data-act="unlock" style="width:100%">دخول</button>
     <p class="hint" style="color:var(--bad);font-weight:800;min-height:1.2rem" id="pinErr">${esc(PINERR||'')}</p>
-    <p class="hint" style="font-size:.75rem">نسيت الرقم؟ من «الإعدادات» بعد الدخول تقدر تحدده من جديد.</p>`);
+    <p class="hint" style="font-size:.75rem">نسيت الرقم؟ من «الإعدادات» بعد الدخول تقدر تحدده من جديد.</p>`)+acctMini();
   return '';
 }
 function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}catch(e){return ''}}
