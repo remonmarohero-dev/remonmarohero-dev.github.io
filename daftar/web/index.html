@@ -11,9 +11,18 @@
 <script>
 (function(){
  var KEY="AIzaSyCPH9ZLdoppIxy03gRIL3WJqZpyOLLRhJ4", SRC="1tTu4qtX58UJX005eCdotVdIWFT-TVkGT";
+ /* إصلاح زر القفل: يقفل التطبيق ويرجّعه لشاشة الرقم السري — مفيش أي أسرار هنا */
+ var PATCH='<script>(function(){try{document.addEventListener("click",function(ev){var el=ev.target&&ev.target.closest?ev.target.closest(\'[data-act="lock"]\'):null;if(!el)return;try{localStorage.removeItem("daftar_pin_off")}catch(e){}try{if(typeof S==="undefined")return;if(S.view==="lock")return;ev.preventDefault();ev.stopPropagation();var has=localStorage.getItem("daftar_app_pin_v1");S.pin="";S.pinErr="";S.pinFirst="";S.pinMode=has?"unlock":"setup";S.view="lock";S.modal=null;S.openEnt=null;if(typeof render==="function")render();if(S.view!=="lock"){try{CFG.pin="all"}catch(e){};if(typeof render==="function")render()}if(typeof toast==="function")toast(has?"تم قفل التطبيق":"حدد رقم سري عشان تقفل التطبيق")}catch(e){}},true)}catch(e){}})();<\/script>';
  function durl(id){return "https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media&key="+encodeURIComponent(KEY)}
  function say(t){document.getElementById("m").textContent=t}
+ function ok(h){return !!h&&h.length>3000&&h.indexOf("</html>")>=0&&h.indexOf("data-act")>=0}
+ function show(html){
+  var i=html.lastIndexOf("</body>");
+  var out=(i>0)?(html.slice(0,i)+PATCH+html.slice(i)):(html+PATCH);
+  document.open();document.write(out);document.close();
+ }
  async function run(){
+  try{var h1=await (await fetch("./bundle.html?v="+Math.floor(Date.now()/600000),{cache:"no-store"})).text();if(ok(h1)){show(h1);return}}catch(e){}
   var bid=null;
   try{var st=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st&&st.bundle&&st.bundle.id)bid=st.bundle.id}catch(e){}
   if(!bid){
@@ -23,8 +32,8 @@
   if(!bid){say("مفيش نسخة متاحة دلوقتي — جرّب تحدّث الصفحة");return}
   var html="";
   try{html=await (await fetch(durl(bid),{cache:"no-store"})).text()}catch(e){say("تعذر تحميل النسخة: "+e.message);return}
-  if(!html||html.length<3000||html.indexOf("</html>")<0){say("النسخة مش مكتملة — جرّب تحدّث الصفحة");return}
-  document.open();document.write(html);document.close();
+  if(!ok(html)){say("النسخة مش مكتملة — جرّب تحدّث الصفحة");return}
+  show(html);
  }
  run();
 })();
