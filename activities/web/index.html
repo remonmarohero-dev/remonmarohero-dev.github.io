@@ -123,6 +123,7 @@ td.in{color:var(--ok)}td.out{color:var(--bad)}
 </script>
 <div class="topbar">
   <div style="flex:1"><h1 id="ttl">الأنشطة</h1><div class="sub" id="sub">إيراد ومصروف لكل نشاط</div></div>
+  <button class="ibtn" id="btnHome" data-act="home">الرئيسية</button>
   <button class="ibtn" id="btnBack" data-act="home" style="display:none">رجوع</button>
   <button class="ibtn" data-act="settings" title="الإعدادات">⚙️</button>
   <button class="ibtn" id="btnReport" data-act="report">الملخص</button>
@@ -871,7 +872,7 @@ function render(){
   const tb0=$('#tabs');
   if(GATE!=='ok'){
     $('#ttl').textContent='الأنشطة';$('#sub').textContent='';
-    $('#btnBack').style.display='none';$('#btnReport').style.display='none';
+    $('#btnBack').style.display='none';$('#btnReport').style.display='none';const _bh0=$('#btnHome');if(_bh0)_bh0.style.display='none';
     if(tb0)tb0.style.display='none';
     $('#app').innerHTML=gateView();
     return;
@@ -882,6 +883,7 @@ function render(){
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
+  const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
   $('#app').innerHTML=VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView();
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   const cv=$('#cv');if(cv){const c=codeVer();cv.textContent=c?' · كود '+String(c).slice(-6):''}
