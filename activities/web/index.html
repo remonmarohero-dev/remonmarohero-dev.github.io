@@ -1039,12 +1039,52 @@ function syApplyPull(){
   const merged=mergeDoc(DATA,PULLDOC);
   DATA=merged;save();PULLDOC=null;PULLINFO='اتطبقت النسخة السحابية (مدموجة، من غير مسح حاجة).';render();toast('اترجعت من السحابة ✓');
 }
+let PWMSG='';
+async function pwChange(){
+  const s0=loginSess(),em=String((s0&&s0.em)||'').toLowerCase();
+  const o=$('#pwOld'),n1=$('#pwNew1'),n2=$('#pwNew2');
+  const ov=o?o.value:'',v1=n1?n1.value:'',v2=n2?n2.value:'';
+  PWMSG='';
+  if(!em){PWMSG='لازم تدخل الأول';render();return}
+  if(String(v1).length<4){PWMSG='الباسورد الجديد لازم 4 حروف على الأقل';render();return}
+  if(v1!==v2){PWMSG='الباسوردين الجداد مش زي بعض';render();return}
+  const h=accHash(em);
+  try{await withT(accLoad(),5000)}catch(e){}
+  const rec=accRecFor(h);
+  let store=(rec&&rec.pw&&rec.pw.s&&rec.pw.h)?rec.pw:null;
+  const pfid=(rec&&rec.pwf)?String(rec.pwf):'';
+  if(pfid){const q=await pwfLoad(pfid);if(q)store=q}
+  let ok=false;
+  if(store){ok=(pinHash(ov,store.s)===store.h)}
+  else{const lp=pwStore();ok=!!(lp&&pinHash(ov,lp.s)===lp.h)}
+  if(!ok){PWMSG='الباسورد الحالي غلط';render();return}
+  const made=pwMake(v1);
+  const body=JSON.stringify({v:1,h:h,pw:{s:made.s,h:made.h,t:Date.now()}});
+  if(!pfid){PWMSG='الباسورد على الجهاز ده بس — كلّم صاحب البرنامج يفعّل التغيير من أي جهاز';render();return}
+  let saved=false;
+  try{
+    const at=await syTok();
+    const r=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(pfid)+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:body});
+    saved=!!(r&&r.ok);
+  }catch(e){saved=false}
+  if(!saved){PWMSG='مش قادر أحفظ على السيرفر — سجّل دخول جوجل أو كلّم صاحب البرنامج';render();return}
+  try{localStorage.setItem(PWSK,JSON.stringify({s:made.s,h:made.h}))}catch(e){}
+  PWMSG='اتحفظ ✓ — الباسورد الجديد شغال من أي جهاز';
+  render();
+}
 function settingsView(){
   const lpn=localPin();
   const pinOk=(lpn&&lpn.off)||localPinUnlocked();
   const pinState=lpn&&lpn.off?'القفل متوقف على الجهاز ده':(lpn&&lpn.h?'القفل شغّال برقم على الجهاز ده':(accActive()&&ACC&&ACC.pin&&ACC.pin.h?'القفل شغّال برقم الحساب':(accActive()?'مفيش رقم متحدد':'مقفول من اللوحة')));
   const sy=SY&&SY.tok?('متصل'+(SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):'')):'مش متصل';
   return `
+  <div class="card"><b>باسورد الدخول</b>
+    <p class="hint">غيّر باسوردك هنا. الباسورد الجديد بيشتغل من أي جهاز بعد كده.</p>
+    <input id="pwOld" class="loginp" dir="ltr" type="password" autocomplete="current-password" placeholder="الباسورد الحالي">
+    <input id="pwNew1" class="loginp" dir="ltr" type="password" autocomplete="new-password" placeholder="الباسورد الجديد (4 حروف على الأقل)">
+    <input id="pwNew2" class="loginp" dir="ltr" type="password" autocomplete="new-password" placeholder="نفس الباسورد الجديد">
+    <button class="btn sm" style="margin-top:.4rem" data-act="pwchange">حفظ الباسورد</button>
+    <p class="hint" style="font-weight:800">${esc(PWMSG||'')}</p></div>
   <div class="card"><b>إدارة الأنشطة</b><p class="hint">إضافة نشاط جديد أو تغيير اسم نشاط أو حذفه</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
   ${pinOk?`<div class="card"><b>المزامنة عبر سكربت (بدون جوجل)</b>
@@ -1495,8 +1535,9 @@ async function doLogin(){
   const inReg=!!(ACC&&((ACC.owner&&ACC.owner.h===h)||(Array.isArray(ACC.users)&&ACC.users.some(function(u){return u&&u.h===h}))));
   let localEm='';try{localEm=String(localStorage.getItem('act5_owner_email_v1')||'').toLowerCase()}catch(e){}
   if(!inReg&&localEm!==em&&!isOwnerDevice()&&ACC){LOGINERR='الإيميل ده مش موجود في الحسابات';render();return}
-  const rec=(function(){try{if(ACC&&ACC.owner&&ACC.owner.h===h)return ACC.owner;if(ACC&&Array.isArray(ACC.users)){for(var i=0;i<ACC.users.length;i++){var u=ACC.users[i];if(u&&u.h===h)return u}}return null}catch(e){return null}})();
-  const srv=(rec&&rec.pw&&rec.pw.s&&rec.pw.h)?rec.pw:null;
+  const rec=accRecFor(h);
+  let srv=(rec&&rec.pw&&rec.pw.s&&rec.pw.h)?rec.pw:null;
+  if(!srv&&rec&&rec.pwf){const q=await pwfLoad(rec.pwf);if(q)srv=q}
   const p=pwStore();
   if(srv){
     if(pinHash(pw,srv.s)!==srv.h){LOGINERR='الباسورد غلط — لو نسيته كلّم صاحب البرنامج يغيّرهولك';render();return}
@@ -1587,6 +1628,8 @@ async function syEmail(){
   return em;
 }
 function pinHash(pin,salt){var h=sha256hex(String(salt||'')+':'+String(pin||''));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||''));return h}
+function accRecFor(h){try{if(ACC&&ACC.owner&&ACC.owner.h===h)return ACC.owner;if(ACC&&Array.isArray(ACC.users)){for(var i=0;i<ACC.users.length;i++){if(ACC.users[i]&&ACC.users[i].h===h)return ACC.users[i]}}return null}catch(e){return null}}
+async function pwfLoad(id){try{const r=await fetch(driveUrl(id),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();const p=j&&j.pw;return (p&&p.s&&p.h)?{s:String(p.s),h:String(p.h)}:null}catch(e){return null}}
 function pinUnlocked(){
   try{
     const u=sessionStorage.getItem('act5_unlock_v1');
@@ -1772,6 +1815,7 @@ document.addEventListener('click',ev=>{
   else if(a==='dsettle'){settleDebt(t.dataset.id)}
   else if(a==='sync'){VIEW={v:'sync',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='settings'){VIEW={v:'settings',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='pwchange'){pwChange()}
   else if(a==='acts'){VIEW={v:'acts',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='panel'){window.open('https://remonmarohero-dev.github.io/control.html','_blank','noopener')}
   else if(a==='manageopen'){VIEW={v:'manage',id:null,month:''};render();window.scrollTo(0,0)}
