@@ -31,8 +31,11 @@
   }
   if(!bid){say("مفيش نسخة متاحة دلوقتي — جرّب تحدّث الصفحة");return}
   var html="";
-  try{html=await (await fetch(durl(bid),{cache:"no-store"})).text()}catch(e){say("تعذر تحميل النسخة: "+e.message);return}
-  if(!ok(html)){say("النسخة مش مكتملة — جرّب تحدّث الصفحة");return}
+  for(var _t=0;_t<4;_t++){
+    try{say(_t?("بينزل النسخة… محاولة "+( _t+1)):"بينزل النسخة…");html=await (await fetch(durl(bid)+"&r="+Date.now(),{cache:"no-store"})).text();if(ok(html))break}catch(e){html=""}
+    if(!ok(html)&&_t<3){await new Promise(function(r){setTimeout(r,1200*(_t+1))})}
+  }
+  if(!ok(html)){say("النت واقع — جرّب تحدّث الصفحة بعد شوية");return}
   show(html);
  }
  run();
