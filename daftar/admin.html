@@ -196,6 +196,26 @@ async function putSettings(obj){
   if(!r.ok) throw new Error("drive "+r.status);
   return true;
 }
+/* ===== باسورد المستخدمين (ملف حسابات الأنشطة) ===== */
+const ACT5_SCREENS=["acts","journal","kzn","budget","report","debts","settings"];
+function accId(){return (CFG&&CFG.acc)||"1v6ILSUE0teT69JNKT2WIuT9IUS_kx82t"}
+async function accGet(){const t=await driveRead(accId());let o={};try{o=JSON.parse(t)||{}}catch(e){throw new Error("ملف حسابات الأنشطة مش مقروء")}return o}
+async function accPut(o){const at=await access();const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(accId())+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify(o)});if(!r.ok)throw new Error("drive "+r.status);return true}
+function pinHash(pw,salt){var h=sha256hex(String(salt||"")+":"+String(pw||""));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||""));return h}
+function maskEm(em){const s=String(em||"");const i=s.indexOf("@");if(i<1)return s;const l=s.slice(0,i),d=s.slice(i+1);return (l.length>2?l.slice(0,2):l.slice(0,1))+"***@"+d}
+async function setUserPw(em,pw){
+  const o=await accGet();
+  o.users=Array.isArray(o.users)?o.users:[];
+  const h=sha256hex(String(em||"").trim().toLowerCase());
+  let u=null;for(var i=0;i<o.users.length;i++){if(o.users[i]&&o.users[i].h===h){u=o.users[i];break}}
+  let added=false;
+  if(!u){u={h:h,d:maskEm(em),s:ACT5_SCREENS.slice(),m:"edit",st:"on"};o.users.push(u);added=true}
+  const salt=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+  u.pw={s:salt,h:pinHash(pw,salt),t:Date.now()};
+  o.at=Date.now();
+  await accPut(o);
+  return added;
+}
 async function createSettings(){
   const at=await access(); const b="daftarb"+Date.now();
   const meta={name:"daftar-settings.json",mimeType:"application/json"};
@@ -375,7 +395,7 @@ $("#loadUsers").onclick=async()=>{
         <td style="direction:ltr;text-align:left">${u.email}</td>
         <td><span class="pill ${st==="blocked"?"no":"ok"}">${st==="blocked"?"موقوف":"مفعّل"}</span></td>
         <td>${SCREENS.map(s=>`<label class="chk"><input type="checkbox" data-sc="${s[0]}" ${hide.includes(s[0])?"":"checked"}> ${s[1]}</label>`).join("")}</td>
-        <td><select data-a5 style="font-family:inherit;font-size:.82rem;padding:.25rem .35rem;border:1px solid #cbd5e1;border-radius:.45rem"><option value="edit"${a5==="edit"?" selected":""}>تعديل</option><option value="view"${a5==="view"?" selected":""}>مشاهدة فقط</option></select></td><td><button class="btn ghost" data-act="save">حفظ</button> <button class="btn ${st==="blocked"?"ghost":"red"}" data-act="toggle">${st==="blocked"?"تفعيل":"إيقاف"}</button></td>
+        <td><select data-a5 style="font-family:inherit;font-size:.82rem;padding:.25rem .35rem;border:1px solid #cbd5e1;border-radius:.45rem"><option value="edit"${a5==="edit"?" selected":""}>تعديل</option><option value="view"${a5==="view"?" selected":""}>مشاهدة فقط</option></select></td><td><button class="btn ghost" data-act="save">حفظ</button> <button class="btn ${st==="blocked"?"ghost":"red"}" data-act="toggle">${st==="blocked"?"تفعيل":"إيقاف"}</button> <button class="btn ghost" data-act="pw">🔑 باسورد</button></td>
       </tr>`}).join("");
     msg($("#usersMsg"),us.length+" مستخدم","");
   }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
@@ -384,6 +404,19 @@ document.addEventListener("click",async ev=>{
   const b=ev.target.closest("button[data-act]"); if(!b)return;
   const tr=b.closest("tr"); if(!tr)return;
   const em=decodeURIComponent(tr.dataset.em);
+  if(b.dataset.act==="pw"){
+    const p1=prompt("باسورد جديد لـ "+em+" (4 حروف على الأقل)");
+    if(p1===null)return;
+    if(String(p1).length<4){msg($("#usersMsg"),"الباسورد لازم 4 حروف على الأقل",false);return}
+    const p2=prompt("أعد كتابة الباسورد للتأكيد");
+    if(p2===null)return;
+    if(String(p1)!==String(p2)){msg($("#usersMsg"),"الباسوردين مش زي بعض",false);return}
+    b.disabled=true;
+    try{const added=await setUserPw(em,p1);msg($("#usersMsg"),added?"اتحفظ الباسورد ✓ واتضاف في حسابات الأنشطة":"اتحفظ الباسورد ✓","ok")}
+    catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
+    b.disabled=false;
+    return;
+  }
   const hide=[...tr.querySelectorAll("input[data-sc]")].filter(c=>!c.checked).map(c=>c.dataset.sc);
   const cur=(tr.querySelector(".pill").textContent==="موقوف")?"blocked":"approved";
   b.disabled=true;
