@@ -36,6 +36,12 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 <body>
 <header><h1>لوحة تحكم دفتر</h1><span id="who" class="muted" style="color:#c7d2fe"></span></header>
 <main>
+  <div class="card" id="linksCard">
+    <h2>اللينكات — جاهزة للبعت بعد أى تحديث</h2>
+    <div id="lkRows"><div class="row"><span class="nm">أندرويد</span><span class="u">https://tinyurl.com/29haouej</span><button data-cp="https://tinyurl.com/29haouej">نسخ</button></div><div class="row"><span class="nm">ويندوز</span><span class="u">https://tinyurl.com/24xze6hx</span><button data-cp="https://tinyurl.com/24xze6hx">نسخ</button></div><div class="row"><span class="nm">متصفح</span><span class="u">https://tinyurl.com/2caugmna</span><button data-cp="https://tinyurl.com/2caugmna">نسخ</button></div></div>
+    <div class="row"><button class="btn" id="lkAll">نسخ كل اللينكات</button><span class="muted" id="lkDone"></span></div>
+  </div>
+
   <div class="card" id="pinResetCard">
     <h2>لو نسيت الرقم السري</h2>
     <p class="muted">الأزرار دي بتمسح رقم القفل من <b>الجهاز/المتصفح اللي انت فاتح منه الصفحة دي بس</b>. <b>مفيش أي بيانات بتتمسح</b>: الدفاتر والأنشطة والنسخ الاحتياطية بتفضل زي ما هي. بعد المسح افتح البرنامج وحدّد رقم جديد من الإعدادات.
@@ -423,6 +429,24 @@ document.addEventListener("click",async ev=>{
 })();
 
 boot();
+</script>
+<script>
+(function(){
+ function copyText(t){return new Promise(function(res){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){res(true)},function(){res(fb(t))});return}}catch(e){}
+  res(fb(t));
+  function fb(x){try{var a=document.createElement('textarea');a.value=x;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');document.body.removeChild(a);return !!ok}catch(e){return false}}
+ });}
+ function done(t){var d=document.getElementById('lkDone');if(d){d.textContent=t;setTimeout(function(){d.textContent=''},2200)}}
+ document.addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-cp]');
+  if(b){copyText(b.getAttribute('data-cp')).then(function(ok){done(ok?'اتنسخ ✓':'مش قادر أنسخ')});return}
+  if(ev.target.closest('#lkAll')){
+   var all=[].map.call(document.querySelectorAll('#lkRows .row'),function(r){return r.querySelector('.nm').textContent+': '+r.querySelector('.u').textContent});
+   copyText(all.join('\n')).then(function(ok){done(ok?'كل اللينكات اتنسخت ✓':'مش قادر أنسخ')});
+  }
+ });
+})();
 </script>
 </body>
 </html>
