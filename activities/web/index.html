@@ -49,6 +49,17 @@ input[type=number]{direction:ltr;text-align:left}
 table{width:100%;border-collapse:collapse;font-size:.8rem}
 th,td{padding:.45rem .3rem;border-bottom:1px solid var(--line);text-align:right}
 th{font-size:.7rem;color:var(--muted);font-weight:800}
+/* جدول ملخص الأنشطة: 6 أعمدة لازم تدخل في عرض الموبايل */
+table.t6{font-size:.68rem;table-layout:fixed}
+table.t6 th,table.t6 td{padding:.3rem .15rem;white-space:nowrap}
+table.t6 th{font-size:.62rem;line-height:1.25}
+table.t6 th:first-child,table.t6 td:first-child{width:27%;white-space:normal;line-height:1.3}
+table.t6 th:nth-child(2),table.t6 td:nth-child(2){width:14%}
+table.t6 th:nth-child(3),table.t6 td:nth-child(3){width:14%}
+table.t6 th:nth-child(4),table.t6 td:nth-child(4){width:14%}
+table.t6 th:nth-child(5),table.t6 td:nth-child(5){width:11%}
+table.t6 th:nth-child(6),table.t6 td:nth-child(6){width:20%}
+table.t6 .em{width:1.05rem;height:1.05rem;font-size:.58rem;margin-left:.1rem}
 td.num{direction:ltr;unicode-bidi:plaintext;font-weight:800;white-space:nowrap}
 td.in{color:var(--ok)}td.out{color:var(--bad)}
 .del{background:none;border:0;color:var(--bad);font-size:.9rem;cursor:pointer;padding:0 .2rem}
@@ -144,6 +155,14 @@ body.home-bg .devbox .hint{color:#475569}
 .credit b{color:var(--blue)}
 /* سطر التصميم مرة واحدة بس: السطر الثابت تحت، وأي سطر جوه الشاشات بيتشال */
 #app .credit{display:none !important}
+/* فوتر الطباعة: اليوم والتاريخ + طباعة بواسطة ريمون إبراهيم (بدل ما يطبع لينك الموقع) */
+.printfoot{display:none}
+@media print{
+  .credit{display:none !important}
+  .printfoot{display:block !important;margin-top:8mm;padding-top:3mm;border-top:1px solid #cbd5e1;text-align:center;color:#111;font-weight:800;font-size:.74rem;line-height:1.9;break-inside:avoid}
+  .printfoot span{display:block}
+  .printfoot .pfby{font-size:.78rem;color:#000}
+}
 .totrow td{font-weight:900;border-top:2px solid var(--line)}
 .monthbar{display:flex;gap:.4rem;align-items:center;margin-bottom:.5rem}
 .monthbar select{flex:1}
@@ -223,12 +242,30 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
   <button data-act="tab:report">الملخص</button>
 </div>
 <div class="credit">تصميم <b>ريمون إبراهيم</b></div>
+<div class="printfoot" id="printfoot"><span id="pfDate"></span><span class="pfby">طباعة بواسطة ريمون إبراهيم</span></div>
 <div class="toast" id="toast"></div>
 <script>
 const ASSET_CODE=0; /* رقم الكود المدمج في نسخة التطبيق — بيحل محل أي نسخة أقدم مخزنة */
 const K='act5_data_v2';
 const PAL=['#0ea5e9','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#9333ea','#ca8a04','#dc2626','#4f46e5'];
 const $=s=>document.querySelector(s);
+/* تاريخ الطباعة: اليوم + التاريخ الميلادي بأرقام عادية — العنصر بيتعمل من الكود عشان يفضل موجود */
+function pfDateSet(){
+  var D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],
+      M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
+      d=new Date(), txt=D[d.getDay()]+' '+d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
+  try{
+    var el=document.getElementById('printfoot');
+    if(!el){el=document.createElement('div');el.id='printfoot';el.className='printfoot';document.body.appendChild(el);}
+    if(el.getAttribute('data-d')!==txt){
+      el.setAttribute('data-d',txt);
+      el.innerHTML='<span>'+txt+'</span><span class="pfby">طباعة بواسطة ريمون إبراهيم</span>';
+    }
+  }catch(e){}
+  return txt;
+}
+try{window.addEventListener('beforeprint',pfDateSet)}catch(e){}
+try{pfDateSet()}catch(e){}
 let DATA=load(), VIEW={v:'journal',id:null,month:''}, FORM={type:'in',dtype:'in'};
 
 function seed(){
@@ -384,10 +421,15 @@ function actView(){
 }
 function reportView(){
   const g=grand();
+  const pctOf=a=>(a.pct===undefined?30:+a.pct)||0;
+  const shareOf=a=>Math.round(totalsFor(a).n*pctOf(a))/100;
+  const shareTot=DATA.acts.reduce((s,a)=>s+shareOf(a),0);
   return `<div class="card"><h2>ملخص الأنشطة</h2>
-    <table><thead><tr><th>النشاط</th><th>إيراد</th><th>مصروف</th><th>الصافي</th></tr></thead><tbody>
-    ${DATA.acts.map(a=>{const t=totalsFor(a);return `<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num in">${fmt(t.i)}</td><td class="num out">${fmt(t.o)}</td><td class="num">${fmt(t.n)}</td></tr>`}).join('')||`<tr><td colspan="4" class="empty">مفيش أنشطة</td></tr>`}
-    </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(g.i)}</td><td class="num out">${fmt(g.o)}</td><td class="num">${fmt(g.n)}</td></tr></tfoot></table>
+    <div style="overflow-x:auto">
+    <table class="t6"><thead><tr><th>النشاط</th><th>إيراد</th><th>مصروف</th><th>الصافي</th><th>النسبة</th><th>الصافي × النسبة</th></tr></thead><tbody>
+    ${DATA.acts.map(a=>{const t=totalsFor(a);return `<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num in">${fmt(t.i)}</td><td class="num out">${fmt(t.o)}</td><td class="num">${fmt(t.n)}</td><td class="num">${fmt(pctOf(a))}%</td><td class="num">${fmt(shareOf(a))}</td></tr>`}).join('')||`<tr><td colspan="6" class="empty">مفيش أنشطة</td></tr>`}
+    </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(g.i)}</td><td class="num out">${fmt(g.o)}</td><td class="num">${fmt(g.n)}</td><td></td><td class="num">${fmt(shareTot)}</td></tr></tfoot></table>
+    </div>
     <div class="credit" style="padding-top:1rem">تصميم <b>ريمون إبراهيم</b></div>
   </div>
   ${(DATA.debts||[]).filter(d=>!d.settled).length?`<div class="card"><h2>المدينية (للمتابعة — خارج الإجماليات)</h2>
@@ -1721,7 +1763,7 @@ function gateView(){
 function codeVer(){try{return localStorage.getItem('act5_bundle_ver_v1')||''}catch(e){return ''}}
 
 let LASTHTML='';
-function setApp(html){try{if(html===LASTHTML)return;LASTHTML=html;document.getElementById('app').innerHTML=html}catch(e){try{document.getElementById('app').innerHTML=html}catch(e2){}}}
+function setApp(html){try{pfDateSet()}catch(e){};try{if(html===LASTHTML)return;LASTHTML=html;document.getElementById('app').innerHTML=html}catch(e){try{document.getElementById('app').innerHTML=html}catch(e2){}}}
 function render(){
   const tb0=$('#tabs');
   if(GATE!=='ok'){
@@ -1779,9 +1821,9 @@ document.addEventListener('click',ev=>{
   else if(a==='add'){addEntry()}
   else if(a==='saveact'){saveActSettings()}
   else if(a==='del'){delEntry(t.dataset.eid)}
-  else if(a==='print'){window.print()}
+  else if(a==='print'){pfDateSet();window.print()}
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
-  else if(a==='rptprint'){window.print()}
+  else if(a==='rptprint'){pfDateSet();window.print()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
   else if(a==='lockapp'){
     try{sessionStorage.removeItem(LPUNL);localStorage.removeItem(LPUNL);sessionStorage.removeItem('act5_unlock_v1')}catch(e){}
