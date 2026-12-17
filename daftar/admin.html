@@ -203,6 +203,24 @@ async function accGet(){const t=await driveRead(accId());let o={};try{o=JSON.par
 async function accPut(o){const at=await access();const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(accId())+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify(o)});if(!r.ok)throw new Error("drive "+r.status);return true}
 function pinHash(pw,salt){var h=sha256hex(String(salt||"")+":"+String(pw||""));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||""));return h}
 function maskEm(em){const s=String(em||"");const i=s.indexOf("@");if(i<1)return s;const l=s.slice(0,i),d=s.slice(i+1);return (l.length>2?l.slice(0,2):l.slice(0,1))+"***@"+d}
+async function pwFilePut(em,rec,id,pwo){
+  const at=await access();
+  const body=JSON.stringify({v:1,h:rec.h,pw:pwo});
+  if(id){
+    const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body});
+    if(!r.ok)throw new Error("drive "+r.status);
+    return id;
+  }
+  const b="pwf"+Date.now();
+  const meta={name:"daftar-pw-"+String(rec.h).slice(0,8)+".json",mimeType:"application/json"};
+  const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
+    body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--"});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.id)throw new Error("create "+r.status);
+  await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+  try{await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions?sendNotificationEmail=false",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"writer",type:"user",emailAddress:em})})}catch(e){}
+  return j.id;
+}
 async function setUserPw(em,pw){
   const o=await accGet();
   o.users=Array.isArray(o.users)?o.users:[];
@@ -211,7 +229,9 @@ async function setUserPw(em,pw){
   let added=false;
   if(!u){u={h:h,d:maskEm(em),s:ACT5_SCREENS.slice(),m:"edit",st:"on"};o.users.push(u);added=true}
   const salt=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-  u.pw={s:salt,h:pinHash(pw,salt),t:Date.now()};
+  const pwo={s:salt,h:pinHash(pw,salt),t:Date.now()};
+  u.pw=pwo;
+  u.pwf=await pwFilePut(em,u,u.pwf||"",pwo);
   o.at=Date.now();
   await accPut(o);
   return added;
