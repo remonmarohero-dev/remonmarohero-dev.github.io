@@ -1495,8 +1495,13 @@ async function doLogin(){
   const inReg=!!(ACC&&((ACC.owner&&ACC.owner.h===h)||(Array.isArray(ACC.users)&&ACC.users.some(function(u){return u&&u.h===h}))));
   let localEm='';try{localEm=String(localStorage.getItem('act5_owner_email_v1')||'').toLowerCase()}catch(e){}
   if(!inReg&&localEm!==em&&!isOwnerDevice()&&ACC){LOGINERR='الإيميل ده مش موجود في الحسابات';render();return}
+  const rec=(function(){try{if(ACC&&ACC.owner&&ACC.owner.h===h)return ACC.owner;if(ACC&&Array.isArray(ACC.users)){for(var i=0;i<ACC.users.length;i++){var u=ACC.users[i];if(u&&u.h===h)return u}}return null}catch(e){return null}})();
+  const srv=(rec&&rec.pw&&rec.pw.s&&rec.pw.h)?rec.pw:null;
   const p=pwStore();
-  if(!p){
+  if(srv){
+    if(pinHash(pw,srv.s)!==srv.h){LOGINERR='الباسورد غلط — لو نسيته كلّم صاحب البرنامج يغيّرهولك';render();return}
+    try{localStorage.setItem(PWSK,JSON.stringify({s:String(srv.s),h:String(srv.h)}))}catch(e){}
+  }else if(!p){
     try{localStorage.setItem(PWSK,JSON.stringify(pwMake(pw)))}catch(e){LOGINERR='مش قادر أحفظ الباسورد على الجهاز';render();return}
   }else if(pinHash(pw,p.s)!==p.h){
     LOGINERR='الباسورد غلط';render();return;
