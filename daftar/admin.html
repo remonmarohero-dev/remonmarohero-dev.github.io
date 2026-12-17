@@ -96,7 +96,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
   <div class="card hide" id="usersCard">
     <h2>المستخدمون والشاشات</h2>
     <div class="row"><button class="btn ghost" id="loadUsers">تحديث القائمة</button><span class="muted" id="usersMsg"></span></div>
-    <div style="overflow:auto;margin-top:.6rem"><table id="usersTable"><thead><tr><th>الإيميل</th><th>الحالة</th><th>الشاشات المسموحة</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div style="overflow:auto;margin-top:.6rem"><table id="usersTable"><thead><tr><th>الإيميل</th><th>الحالة</th><th>الشاشات المسموحة</th><th>الأنشطة</th><th></th></tr></thead><tbody></tbody></table></div>
   </div>
 </main>
 <script>
@@ -364,12 +364,12 @@ $("#loadUsers").onclick=async()=>{
     if(!j||!j.ok){msg($("#usersMsg"),"السيرفر رفض: "+(j&&j.err||"خطأ"),false);return}
     const us=(j.users||[]).slice().sort((a,b)=>String(a.email).localeCompare(String(b.email)));
     tb.innerHTML=us.map(u=>{
-      const hide=(u.perms&&u.perms.hide)||[], st=u.status||"approved";
+      const hide=(u.perms&&u.perms.hide)||[], a5=((u.perms&&u.perms.act5)==="view"?"view":"edit"), st=u.status||"approved";
       return `<tr data-em="${encodeURIComponent(u.email)}">
         <td style="direction:ltr;text-align:left">${u.email}</td>
         <td><span class="pill ${st==="blocked"?"no":"ok"}">${st==="blocked"?"موقوف":"مفعّل"}</span></td>
         <td>${SCREENS.map(s=>`<label class="chk"><input type="checkbox" data-sc="${s[0]}" ${hide.includes(s[0])?"":"checked"}> ${s[1]}</label>`).join("")}</td>
-        <td><button class="btn ghost" data-act="save">حفظ</button> <button class="btn ${st==="blocked"?"ghost":"red"}" data-act="toggle">${st==="blocked"?"تفعيل":"إيقاف"}</button></td>
+        <td><select data-a5 style="font-family:inherit;font-size:.82rem;padding:.25rem .35rem;border:1px solid #cbd5e1;border-radius:.45rem"><option value="edit"${a5==="edit"?" selected":""}>تعديل</option><option value="view"${a5==="view"?" selected":""}>مشاهدة فقط</option></select></td><td><button class="btn ghost" data-act="save">حفظ</button> <button class="btn ${st==="blocked"?"ghost":"red"}" data-act="toggle">${st==="blocked"?"تفعيل":"إيقاف"}</button></td>
       </tr>`}).join("");
     msg($("#usersMsg"),us.length+" مستخدم","");
   }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
@@ -382,7 +382,7 @@ document.addEventListener("click",async ev=>{
   const cur=(tr.querySelector(".pill").textContent==="موقوف")?"blocked":"approved";
   b.disabled=true;
   try{
-    const j=await regPost("set",{email:em,perms:{hide:hide,hideBox:[]},status:b.dataset.act==="toggle"?(cur==="blocked"?"approved":"blocked"):cur});
+    const j=await regPost("set",{email:em,perms:{hide:hide,hideBox:[],act5:((tr.querySelector("select[data-a5]")||{}).value||"edit")},status:b.dataset.act==="toggle"?(cur==="blocked"?"approved":"blocked"):cur});
     if(j&&j.ok){msg($("#usersMsg"),"اتحفظ ✓","ok");await $("#loadUsers").onclick()}
     else msg($("#usersMsg"),"السيرفر رفض: "+(j&&j.err||"خطأ"),false);
   }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
