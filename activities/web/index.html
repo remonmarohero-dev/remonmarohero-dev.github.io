@@ -51,6 +51,8 @@ td.num{direction:ltr;unicode-bidi:plaintext;font-weight:800;white-space:nowrap}
 td.in{color:var(--ok)}td.out{color:var(--bad)}
 .del{background:none;border:0;color:var(--bad);font-size:.9rem;cursor:pointer;padding:0 .2rem}
 .empty{text-align:center;color:var(--muted);font-size:.8rem;padding:1rem 0}
+.embed .topbar,.embed .tabs,.embed .credit,.embed .church{display:none !important}
+.embed .wrap{padding-top:.4rem}
 .credit{text-align:center;font-size:.7rem;color:var(--muted);font-weight:700;padding:.9rem 0 .3rem}
 .bgprev{margin-top:.5rem;min-height:110px;border:1px dashed var(--line);border-radius:var(--rb);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.75rem;font-weight:700;overflow:hidden;padding:.3rem}
 .bgprev img{max-width:100%;max-height:150px;display:block;border-radius:.4rem}
@@ -801,7 +803,17 @@ function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
 const SSOK='act5_sso_v1';
 function ssoTok(){try{const t=JSON.parse(localStorage.getItem(SSOK)||'null');if(t&&t.at&&t.exp>Date.now()+60000)return t}catch(e){}return null}
 function ssoAdopt(t){if(!t||!t.at)return false;const exp=+t.exp||(Date.now()+3000000);try{localStorage.setItem(SSOK,JSON.stringify({at:t.at,exp:exp}))}catch(e){};SY.tok={at:t.at,exp:exp};sySave();return true}
-window.addEventListener('message',function(ev){const d=ev&&ev.data;if(d&&d.t==='act5_sso'&&d.at){if(ssoAdopt(d)){try{gateBoot()}catch(e){};try{sySync(true)}catch(e){}}}});
+window.addEventListener('message',function(ev){const d=ev&&ev.data;if(!d)return;
+  if(d.t==='act5_sso'&&d.at){
+    if(ssoAdopt(d)){
+      try{const em=String(d.em||knownEmail()||'').toLowerCase();if(em){loginSave(em,accHash(em));try{localStorage.setItem('act5_owner_email_v1',em);localStorage.setItem('act5_signed_v1','1')}catch(e){}}GATE=loginSess()?'ok':'login';PERM=permCalc();applyPerm();render()}catch(e){}
+      try{gateBoot()}catch(e){}
+      try{sySync(true)}catch(e){}
+    }
+  }
+  if(d.t==='act5_sync'){try{sySync(false)}catch(e){}}
+});
+try{if(/(^|[?&])embed=1/.test(location.search))document.body.classList.add('embed')}catch(e){}
 async function syTok(){
   const _s=ssoTok();if(_s)return _s.at;
   const t=SY.tok;if(!t||!t.at)throw new Error('nologin');
@@ -901,7 +913,52 @@ function mergeDoc(local,remote){
   const dtxO=Object.keys(xm).map(k=>xm[k]).filter(x=>(del[x.id]||0)<=(+x.at||0)).sort((a,b)=>(+a.at||0)-(+b.at||0));
   return {acts:acts,debts:debts,ents:entsO,dtx:dtxO,mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del};
 }
+const SCRU='act5_scr_url_v1', SCRK='act5_scr_key_v1';
+function scrCfg(){try{return {u:String(localStorage.getItem(SCRU)||''),k:String(localStorage.getItem(SCRK)||'')}}catch(e){return {u:'',k:''}}}
+function scrOn(){const c=scrCfg();return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(c.u)&&c.k.length>=8}
+function setScr(u,k){try{localStorage.setItem(SCRU,String(u||'').trim());localStorage.setItem(SCRK,String(k||'').trim())}catch(e){}}
+function clearScr(){try{localStorage.removeItem(SCRU);localStorage.removeItem(SCRK)}catch(e){}}
+async function scrGet(){
+  const c=scrCfg();
+  const r=await fetch(c.u+'?k='+encodeURIComponent(c.k),{cache:'no-store'});
+  const j=await r.json().catch(()=>null);
+  if(!j||!j.ok)throw new Error(j&&j.err==='auth'?'المفتاح مش مظبوط':'فشل القراءة من السكربت');
+  return j.doc;
+}
+async function scrPut(doc){
+  const c=scrCfg();
+  const r=await fetch(c.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.k,doc:doc})});
+  const j=await r.json().catch(()=>null);
+  if(!j||!j.ok)throw new Error(j&&j.err==='auth'?'المفتاح مش مظبوط':'فشل الحفظ على السكربت');
+  return true;
+}
+function localBackup(){
+  try{
+    localStorage.setItem('act5_bk_'+Date.now(),JSON.stringify(DATA));
+    const ks=Object.keys(localStorage).filter(k=>k.indexOf('act5_bk_')===0).sort();
+    while(ks.length>5){try{localStorage.removeItem(ks.shift())}catch(e){}}
+  }catch(e){}
+}
+async function sySyncScript(silent){
+  try{
+    if(!silent){SY.msg='بيزامن…';SY.err='';sySave();render()}
+    localBackup();
+    const remote=await scrGet();
+    if(remote&&Array.isArray(remote.acts)){
+      const merged=mergeDoc(DATA,remote);
+      if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
+      if(cntEntries(merged)<cntEntries(remote))throw new Error('النسخة السحابية فيها حركات أكتر ('+cntEntries(remote)+') — مش هكتب فوقها');
+    }
+    await scrPut({acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{}});
+    SY.last=Date.now();SY.msg='تمت المزامنة ✓';SY.err='';sySave();render();
+    if(!silent)toast('تمت المزامنة ✓');
+  }catch(e){
+    SY.err=String(e&&e.message||e);SY.msg='';sySave();render();
+    if(!silent)toast('فشل المزامنة: '+SY.err);
+  }
+}
 async function sySync(silent){
+  if(scrOn())return await sySyncScript(silent);
   try{
     const at=await syTok();
     if(!silent){SY.msg='بيزامن…';sySave();render()}
@@ -955,9 +1012,15 @@ function cntEntries(d){return ((d&&d.acts)||[]).reduce((n,a)=>n+((a.entries||[])
 async function syPull(){
   PULLDOC=null;PULLINFO='بنجيب من السحابة…';render();
   try{
-    const at=await syTok();const f=await syFind(at);
-    if(!f||!f.id){PULLINFO='مفيش ملف مزامنة على حسابك لسه.';render();return}
-    const remote=await syGet(at,f.id);
+    let remote=null;
+    if(scrOn()){
+      try{remote=await scrGet()}catch(e){PULLINFO='فشل الجلب من السكربت: '+(e&&e.message||e);render();return}
+      if(!remote||!Array.isArray(remote.acts)){PULLINFO='مفيش بيانات على السكربت لسه.';render();return}
+    }else{
+      const at=await syTok();const f=await syFind(at);
+      if(!f||!f.id){PULLINFO='مفيش ملف مزامنة على حسابك لسه.';render();return}
+      remote=await syGet(at,f.id);
+    }
     if(!remote||!Array.isArray(remote.acts)){PULLINFO='الملف السحابي مش مقروء.';render();return}
     PULLDOC=remote;
     PULLINFO='السحابة فيها: '+remote.acts.length+' نشاط، '+cntEntries(remote)+' حركة، '+((remote.dtx||[]).length)+' حركة مديونية. اللي عندك دلوقتي: '+DATA.acts.length+' نشاط، '+cntEntries(DATA)+' حركة.';
@@ -978,6 +1041,15 @@ function settingsView(){
   return `
   <div class="card"><b>إدارة الأنشطة</b><p class="hint">إضافة نشاط جديد أو تغيير اسم نشاط أو حذفه</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
+  ${pinOk?`<div class="card"><b>المزامنة عبر سكربت (بدون جوجل)</b>
+    <p class="hint">لو عندك لينك سكربت جاهز، الصقه هنا مرة واحدة، وبعدها المزامنة بتشتغل من غير أي تسجيل دخول جوجل.</p>
+    <input id="scrU" class="loginp" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(scrCfg().u)}">
+    <input id="scrK" class="loginp" dir="ltr" placeholder="المفتاح" value="${esc(scrCfg().k)}">
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem">
+      <button class="btn sm" data-act="scrsave">حفظ وتشغيل</button>
+      <button class="btn ghost sm" data-act="scroff">إيقاف</button>
+    </div>
+    <p class="hint">الحالة: ${scrOn()?'<b style="color:var(--ok)">شغّال — المزامنة على السكربت</b>':'متوقف'}</p></div>`:''}
   <div class="card"><b>المزامنة مع جوجل</b><p class="hint">${pinOk?esc(sy):'ادخل الرقم السري الأول عشان المزامنة تفتح.'}</p>
     ${pinOk?`<button class="btn sm" style="margin-top:.4rem" data-act="sync">فتح</button>`:''}</div>
   <div class="card"><b>النسخ الاحتياطية المحلية</b><p class="hint">بتتحفظ لوحدها قبل أي مزامنة — آخر 5 نسخ.</p>
@@ -1438,7 +1510,7 @@ function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())ret
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','report'];
-const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
 async function accProveOwner(){
@@ -1755,6 +1827,13 @@ document.addEventListener('click',ev=>{
     })()}
   else if(a==='synow'){if(confirm('هيتم دمج بياناتك مع النسخة السحابية (مش مسح). نكمّل؟'))sySync(false)}
   else if(a==='sypull'){syPull()}
+  else if(a==='scrsave'){
+    const u=String(($('#scrU')||{}).value||'').trim(), k=String(($('#scrK')||{}).value||'').trim();
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u)){toast('لينك السكربت مش صح');return}
+    if(k.length<8){toast('المفتاح قصير');return}
+    setScr(u,k);SY.err='';SY.msg='';sySave();render();toast('اتحفظ — جرّب «مزامنة الآن»');return;
+  }
+  else if(a==='scroff'){clearScr();SY.err='';SY.msg='';sySave();render();toast('اتوقف مسار السكربت');return}
   else if(a==='bgsync'){if(isOwnerNow())syBgPull(true);else toast('الشكل لصاحب البرنامج بس')}
   else if(a==='syapply'){syApplyPull()}
   else if(a==='bkrestore'){const id=t.dataset.id;let doc=null;try{doc=JSON.parse(localStorage.getItem(id)||'null')}catch(e){}
@@ -1916,7 +1995,12 @@ function importFile(f){
     const j=JSON.parse(r.result);
     if(!j||!Array.isArray(j.acts))throw 0;
     j.del=j.del||{};j.seq=j.seq||1;
-    DATA=j;save();render();toast('تم استيراد البيانات ✓');
+    const mine=cntEntries(DATA), theirs=cntEntries(j);
+    if(!confirm('الملف فيه '+j.acts.length+' نشاط و '+theirs+' حركة.\nاللي عندك: '+DATA.acts.length+' نشاط و '+mine+' حركة.\n\nهنضم الجديد للقديم (مش هنمسح حاجة). نكمّل؟'))return;
+    localBackup();
+    const merged=mergeDoc(DATA,j);
+    DATA=merged;save();render();
+    toast('تم الاستيراد والدمج ✓ ('+cntEntries(DATA)+' حركة)');
   }catch(e){toast('الملف غير صالح')}};
   r.readAsText(f);
 }
