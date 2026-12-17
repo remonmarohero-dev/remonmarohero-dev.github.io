@@ -451,6 +451,20 @@ function arMonth(m){
   return M[mm-1]+' '+y;
 }
 function curMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+/* ===== بنود المصاريف + فاتورة الكهرباء + جدول الـ30% ===== */
+function items(){return (DATA.items&&DATA.items.length)?DATA.items:['مصاريف','سداد مديونيات','نسبة 30%','الكهرباء']}
+const ELMAP={'القطاع':10,'التسالى':20,'تسالى':20,'الكانتين':20,'كانتين':20,'المطعم':20,'مطعم':20,'المكتبية':10,'مكتبة':10,'الملاعب':20,'الالعاب':20,'الألعاب':20};
+function elPct(a){
+  if(a.elecPct===undefined||a.elecPct===null||a.elecPct===''){const k=String(a.name||'').trim();return ELMAP[k]!==undefined?ELMAP[k]:0}
+  return +a.elecPct||0;
+}
+function elShare(a){return Math.round((+DATA.elTotal||0)*elPct(a))/100}
+function setElPct(id,v){const a=actById(id);if(!a)return;a.elecPct=Math.max(0,parseFloat(v)||0);a.u=Date.now();save();render()}
+function setPct30(id,v){const a=actById(id);if(!a)return;a.pct=Math.max(0,parseFloat(v)||0);a.u=Date.now();save();render()}
+function saveElTotal(){const el=document.getElementById('elTotal');DATA.elTotal=Math.max(0,parseFloat(String((el&&el.value)||'').replace(',','.'))||0);save();render();toast('اتحفظ إجمالي الفاتورة ✓')}
+function itemAdd(){const el=document.getElementById('newItem');const n=((el&&el.value)||'').trim();if(!n){toast('اكتب اسم البند');return}const list=items().slice();if(list.some(x=>x===n)){toast('البند موجود');return}list.push(n);DATA.items=list;save();render();toast('اتضاف البند ✓')}
+function itemRen(i){const list=items().slice();const n=prompt('اسم البند الجديد:',list[i]);if(n===null)return;const v=String(n).trim();if(!v){toast('الاسم فاضي');return}list[i]=v;DATA.items=list;save();render();toast('اتعدل البند ✓')}
+function itemDel(i){const list=items().slice();if(!confirm('أحذف البند «'+list[i]+'»؟'))return;list.splice(i,1);DATA.items=list;save();render();toast('اتحذف البند')}
 function journalView(){
   const opts=DATA.acts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
   const mon=(VIEW.month===null)?'':(VIEW.month||curMonth());
@@ -490,6 +504,8 @@ function journalView(){
         <button data-act="jtype" data-t="in" class="${FORM.type==='in'?'on':''}">وارد</button>
         <button data-act="jtype" data-t="out" class="${FORM.type==='out'?'on':''}">منصرف</button>
       </div></div>
+      <div class="full" id="jItemWrap" style="${FORM.type==='out'?'':'display:none'}"><label>بند المصروف</label>
+        <select id="jItem">${items().map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
       <div class="full"><button class="btn" data-act="jadd">ترحيل القيد</button></div>
     </div>
     <p class="hint">القيد بيترحّل على طول لشاشة النشاط المختار، ومنها للإجماليات والملخص.</p>
@@ -760,6 +776,47 @@ function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)retu
   const r=h[i];const a=actById(r.actId);
   if(a&&a.entries){const j=a.entries.findIndex(e=>e.kid===id||e.id===r.eid);if(j>=0){a.entries.splice(j,1);a.u=Date.now()}}
   h.splice(i,1);save();render();toast('اتحذفت العملية')}
+function elCard(){
+  const total=+DATA.elTotal||0;
+  const sp=DATA.acts.reduce((s,a)=>s+elPct(a),0);
+  const sa=DATA.acts.reduce((s,a)=>s+elShare(a),0);
+  return `<div class="card"><h2>حساب فاتورة كهرباء الشهر</h2>
+    <div class="form entryForm"><div><label>اجمالي الفاتورة</label><input type="number" id="elTotal" value="${total||''}" inputmode="decimal" placeholder="0"></div>
+    <div style="align-self:end"><button class="btn" data-act="saveel">حفظ</button></div></div>
+    <div style="overflow-x:auto"><table class="t6" style="margin-top:.6rem"><thead><tr><th>النشاط</th><th>النسبة %</th><th>المبلغ</th></tr></thead><tbody>
+    ${DATA.acts.length?DATA.acts.map(a=>`<tr><td>${bdg(a)} ${esc(a.name)}</td>
+      <td><input type="number" class="pctin" value="${elPct(a)}" inputmode="decimal" onchange="setElPct('${esc(a.id)}',this.value)" style="width:4.2rem;padding:.25rem .3rem;font-family:inherit;font-weight:800;font-size:.72rem;text-align:center;border:1px solid var(--line);border-radius:8px"></td>
+      <td class="num">${fmt(elShare(a))}</td></tr>`).join(''):`<tr><td colspan="3" class="empty">مفيش أنشطة</td></tr>`}
+    </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num">${fmt(sp)}%</td><td class="num">${fmt(sa)}</td></tr></tfoot></table></div>
+    <p class="hint">النسبة والمبلغ بيتحدّثوا لوحدهم مع كل قيد جديد. اللي بتكتبه بإيدك: اجمالي الفاتورة والنسب بس.</p>
+  </div>`;
+}
+function profitCard(){
+  const rows=DATA.acts.map(a=>{
+    const t=sumOf(a), el=elShare(a), exp=t.exp+t.settle, netR=t.inc-el-exp, p=(a.pct===undefined?30:+a.pct)||0, amt=Math.round(netR*p)/100;
+    return `<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num in">${fmt(t.inc)}</td><td class="num">${fmt(el)}</td><td class="num out">${fmt(exp)}</td><td class="num">${fmt(netR)}</td>
+      <td><input type="number" class="pctin" value="${p}" inputmode="decimal" onchange="setPct30('${esc(a.id)}',this.value)" style="width:3.6rem;padding:.25rem .3rem;font-family:inherit;font-weight:800;font-size:.72rem;text-align:center;border:1px solid var(--line);border-radius:8px"></td>
+      <td class="num">${fmt(amt)}</td></tr>`;
+  }).join('');
+  const T=DATA.acts.reduce((s,a)=>{const t=sumOf(a),el=elShare(a),exp=t.exp+t.settle,netR=t.inc-el-exp,p=(a.pct===undefined?30:+a.pct)||0;return {inc:s.inc+t.inc,el:s.el+el,exp:s.exp+exp,net:s.net+netR,amt:s.amt+Math.round(netR*p)/100}},{inc:0,el:0,exp:0,net:0,amt:0});
+  return `<div class="card"><h2>حساب نسبة الربح بعد خصم الكهرباء</h2>
+    <div style="overflow-x:auto"><table class="t6"><thead><tr><th>النشاط</th><th>الربح</th><th>الكهرباء</th><th>المصاريف</th><th>صافي الربح</th><th>النسبة %</th><th>الـ 30%</th></tr></thead><tbody>
+    ${rows||`<tr><td colspan="7" class="empty">مفيش أنشطة</td></tr>`}
+    </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(T.inc)}</td><td class="num">${fmt(T.el)}</td><td class="num out">${fmt(T.exp)}</td><td class="num">${fmt(T.net)}</td><td></td><td class="num">${fmt(T.amt)}</td></tr></tfoot></table></div>
+    <p class="hint">صافي الربح = الربح − الكهرباء − المصاريف (المصاريف شامل سداد المديونيات). خانة النسبة تتغير من هنا أو من إعدادات النشاط.</p>
+  </div>`;
+}
+function itemsCard(){
+  const list=items();
+  return `<div class="card"><h2>بنود المصاريف <span class="chip">${list.length}</span></h2>
+    <div class="form entryForm"><div class="full"><label>بند جديد</label><input id="newItem" placeholder="مثال: صيانة"></div>
+    <div class="full"><button class="btn" data-act="itemadd">إضافة البند</button></div></div>
+    ${list.map((n,i)=>`<div class="brow"><span>${esc(n)}</span><span style="display:flex;gap:.4rem">
+      <button class="btn ghost sm" data-act="itemren" data-i="${i}">تعديل</button>
+      <button class="btn danger sm" data-act="itemdel" data-i="${i}">حذف</button></span></div>`).join('')||'<div class="empty">مفيش بنود</div>'}
+    <p class="hint">البنود دي هي اللي تظهر في خانة «بند المصروف» في شاشة القيود وفي الميزانية.</p>
+  </div>`;
+}
 function budgetView(){
   const open=+DATA.opening||0;
   const mon=new Date().toLocaleDateString('ar-EG',{month:'long'});
@@ -770,7 +827,7 @@ function budgetView(){
     const t=sumOf(a);
     const pct=(a.pct===undefined?30:+a.pct)||0;
     const pctAmt=Math.round(t.inc*pct)/100;
-    const elec=+a.elec||0;
+    const elec=elShare(a);
     const totExpA=t.exp+t.settle+pctAmt+elec;
     totInc+=t.inc;totExp+=totExpA;
     inc.push(`<div class="bgcell"><div class="nm">${esc(a.name)}</div>
@@ -807,6 +864,9 @@ function budgetView(){
       ${pairs||''}
     </div>
     ${DATA.acts.length?'':'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
+    ${elCard()}
+    ${profitCard()}
+    ${itemsCard()}
     <div class="card"><h2>رصيد أول المدة</h2>
       <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
       <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
@@ -1838,6 +1898,10 @@ document.addEventListener('click',ev=>{
   else if(a==='exp'){exportFile()}
   else if(a==='imp'){$('#impFile').click()}
   else if(a==='saveopen'){saveOpening()}
+  else if(a==='saveel'){saveElTotal()}
+  else if(a==='itemadd'){itemAdd()}
+  else if(a==='itemren'){itemRen(+t.dataset.i)}
+  else if(a==='itemdel'){itemDel(+t.dataset.i)}
   else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:report'||a==='tab:kzn'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='jtype'){FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
@@ -2033,8 +2097,10 @@ function addJournal(){
   if(!a){toast('اختار النشاط');return}
   const amt=Math.abs(parseFloat(String(amtEl.value).replace(',','.')));
   if(!amt||!isFinite(amt)||amt<=0){toast('اكتب مبلغ صحيح');amtEl.focus();return}
+  const itemEl=$('#jItem');
+  const item=(FORM.type==='out'&&itemEl)?String(itemEl.value||''):'';
   a.entries=a.entries||[];
-  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:0,exp:FORM.type==='out'?amt:0,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
+  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:0,exp:FORM.type==='out'?amt:0,item:item,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
   a.u=Date.now();save();render();
   toast('اترحّل على '+a.name+' ✓');
 }
