@@ -343,6 +343,9 @@ function menuView(){
       ${tile('kzn','عداد الخزينة','عدّ الفئات وترحيل للنشاط','<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18M16 15h2"/>')}
       ${tile('budget','الميزانية','خطة الشهر والمصروف','<path d="M4 19V5M4 19h16"/><path d="M7 15l3.5-4 3 2.5L20 7"/>')}
       ${tile('debts','المدينية','متابعة الديون والسداد','<path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H7"/>')}
+      ${tile('elbill','فاتورة الكهرباء','إجمالي الفاتورة ونسبة كل نشاط','<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>')}
+      ${tile('elec','الكهرباء','نصيب كل نشاط من الفاتورة','<path d="M4 19V5M4 19h16"/><path d="M8 15l3-5 3 3 4-6"/>')}
+      ${tile('profit','نسبة الأرباح','الربح بعد خصم الكهرباء والنسبة','<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>')}
     </div>
   </div>`;
 }
@@ -376,17 +379,7 @@ function actView(){
      <span style="flex:1"></span>
      <button class="btn ghost sm" data-act="rename">تعديل الاسم</button>
      <button class="btn danger sm" data-act="delact">حذف النشاط</button></h2>
-    <div class="form entryForm">
-      <div><label>التاريخ</label><input type="date" id="dt" value="${today()}"></div>
-      <div><label>رقم الإيصال</label><input id="rec" placeholder="اختياري"></div>
-      <div><label>البيان</label><input id="note" placeholder="مثال: مشتريات الصبح"></div>
-      <div><label>الإيراد</label><input type="number" id="fInc" inputmode="decimal" placeholder="0"></div>
-      <div><label>زيادات النشاط</label><input type="number" id="fAdd" inputmode="decimal" placeholder="0"></div>
-      <div><label>سداد مديونية</label><input type="number" id="fSet" inputmode="decimal" placeholder="0"></div>
-      <div><label>مصاريف</label><input type="number" id="fExp" inputmode="decimal" placeholder="0"></div>
-      <div class="full"><button class="btn" data-act="add">إضافة</button></div>
-    </div>
-    <p class="hint">الصافي = إيراد + زيادات + سداد مديونية − مصاريف.</p>
+    <p class="hint">الإدخال من شاشة القيود بس — اختار النشاط هناك والقيد يترحّل لوحده على الشاشة دي.</p>
   </div>`+
   `<div class="card"><h2>${esc(a.name)} — متابعة ${VIEW.month?'شهر '+arMonth(VIEW.month):'كل الشهور'}</h2>
     <div class="monthbar noprint"><button class="btn ghost sm" data-act="rpt" data-scope="${esc(a.id)}">تقرير مفصل / طباعة</button><select id="mSel">
@@ -776,6 +769,18 @@ function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)retu
   const r=h[i];const a=actById(r.actId);
   if(a&&a.entries){const j=a.entries.findIndex(e=>e.kid===id||e.id===r.eid);if(j>=0){a.entries.splice(j,1);a.u=Date.now()}}
   h.splice(i,1);save();render();toast('اتحذفت العملية')}
+function elBillView(){return elCard()}
+function elecView(){
+  const total=+DATA.elTotal||0;
+  const rows=DATA.acts.map(a=>`<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num">${fmt(elPct(a))}%</td><td class="num">${fmt(elShare(a))}</td></tr>`).join('');
+  const sa=DATA.acts.reduce((s,a)=>s+elShare(a),0);
+  return `<div class="card"><h2>الكهرباء</h2>
+    <div class="brow"><span>اجمالي فاتورة الشهر</span><b>${fmt(total)}</b></div>
+    <div style="overflow-x:auto"><table class="t6" style="margin-top:.5rem"><thead><tr><th>النشاط</th><th>النسبة</th><th>نصيبه من الفاتورة</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty">مفيش أنشطة</td></tr>'}</tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td></td><td class="num">${fmt(sa)}</td></tr></tfoot></table></div>
+    <p class="hint">الأرقام دي بتروح لوحدها على بند «الكهرباء» في خلية المصروفات بالميزانية.</p>
+  </div>`;
+}
+function profitView(){return profitCard()}
 function elCard(){
   const total=+DATA.elTotal||0;
   const sp=DATA.acts.reduce((s,a)=>s+elPct(a),0);
@@ -839,6 +844,7 @@ function budgetView(){
       <div class="bgrow"><span>مصاريف</span><b>${fmt(t.exp)}</b></div>
       <div class="bgrow"><span>سداد مديونيات</span><b>${fmt(t.settle)}</b></div>
       <div class="bgrow"><span>نسبة ${fmt(pct)}%</span><b>${fmt(pctAmt)}</b></div>
+      <div class="bgrow"><span>صافي بعد الكهرباء</span><b style="color:${(t.inc-t.exp-t.settle-elec)<0?'var(--bad)':'var(--ok)'}">${fmt(t.inc-t.exp-t.settle-elec)}</b></div>
       <div class="bgrow"><span>الكهرباء</span><b>${fmt(elec)}</b></div>
       <div class="bgrow tot"><span>اجمالى مصروفات ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div></div>`);
   });
@@ -864,8 +870,6 @@ function budgetView(){
       ${pairs||''}
     </div>
     ${DATA.acts.length?'':'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
-    ${elCard()}
-    ${profitCard()}
     ${itemsCard()}
     <div class="card"><h2>رصيد أول المدة</h2>
       <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
@@ -1669,8 +1673,8 @@ const OWNERK='act5_owner_v1';
 function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
 function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())return true}catch(e){}return false}
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
-const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
-const P_CORE=['acts','journal','kzn','budget','report'];
+const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['elbill','فاتورة الكهرباء'],['elec','الكهرباء'],['profit','نسبة الأرباح'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
+const P_CORE=['acts','journal','kzn','budget','elbill','elec','profit','report'];
 const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
@@ -1851,12 +1855,12 @@ function render(){
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
-  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='report'?'الملخص':'الأنشطة'));
+  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='elbill'?'فاتورة الكهرباء':VIEW.v==='elec'?'الكهرباء':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='report'?'الملخص':'الأنشطة'));
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
-  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView())
+  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='elbill'?elBillView():VIEW.v==='elec'?elecView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView())
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   applyPerm();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
