@@ -192,9 +192,8 @@ body.home-bg .devbox .hint{color:#475569}
 .mtile .ms{font-size:.72rem;color:var(--muted);font-weight:600;text-align:center;line-height:1.6}
 .mfoot{text-align:center;font-size:.82rem;color:var(--muted);margin-top:1.1rem;font-weight:800}
 </style>
-<script src="https://accounts.google.com/gsi/client"></script>
 </head>
-<body>
+<body><script>try{if(!/[?&]embed=1/.test(location.search)){location.replace("https://remonmarohero-dev.github.io/daftar/web/");document.documentElement.innerHTML="<body></body>";}}catch(e){}</script>
 
 <div class="topbar">
   <div style="flex:1"><h1 id="ttl">الأنشطة</h1><div class="sub" id="sub">إيراد ومصروف لكل نشاط</div></div>
@@ -217,7 +216,7 @@ body.home-bg .devbox .hint{color:#475569}
 <div class="credit">تصميم <b>ريمون إبراهيم</b></div>
 <div class="toast" id="toast"></div>
 <script>
-const ASSET_CODE=0; /* رقم الكود المدمج في نسخة التطبيق — بيحل محل أي نسخة أقدم مخزنة */
+const ASSET_CODE=__ASSET_CODE__; /* رقم الكود المدمج في نسخة التطبيق — بيحل محل أي نسخة أقدم مخزنة */
 const K='act5_data_v2';
 const PAL=['#0ea5e9','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#9333ea','#ca8a04','#dc2626','#4f46e5'];
 const $=s=>document.querySelector(s);
@@ -773,7 +772,7 @@ function saveOpening(){
 }
 
 /* ===== المزامنة مع جوجل درايف ===== */
-const SYNC_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='act5-sync.json';
+const SYNC_CID='__SYNC_CID__',SYNC_SEC='__SYNC_SEC__',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='act5-sync.json';
 const SYK='act5_sync_v1';
 let SY={};try{SY=JSON.parse(localStorage.getItem(SYK)||'{}')||{}}catch(e){SY={}}
 let SESS=1;try{SESS=(+localStorage.getItem('act5_sess_v1')||0)+1;localStorage.setItem('act5_sess_v1',String(SESS))}catch(e){}
@@ -815,23 +814,42 @@ window.addEventListener('message',function(ev){const d=ev&&ev.data;if(!d)return;
 });
 try{if(/(^|[?&])embed=1/.test(location.search))document.body.classList.add('embed')}catch(e){}
 async function syTok(){
-  const _s=ssoTok();if(_s)return _s.at;
-  const t=SY.tok;if(!t||!t.at)throw new Error('nologin');
-  if(t.exp>Date.now()+60000)return t.at;
-  throw new Error('انتهت الجلسة — سجّل دخول تاني');
+  const t=SY.tok;if(!t)throw new Error('nologin');
+  if(t.at&&t.exp>Date.now()+60000)return t.at;
+  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:SYNC_CID,client_secret:SYNC_SEC,refresh_token:t.rt,grant_type:'refresh_token'})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(j.error==='invalid_grant'){SY.tok=null;sySave();throw new Error('انتهت الجلسة — سجّل دخول تاني')}throw new Error(j.error||'auth')}
+  t.at=j.access_token;t.exp=Date.now()+(j.expires_in||3600)*1000;sySave();return t.at;
 }
-function gisLoad(){return new Promise(function(res,rej){if(window.google&&google.accounts&&google.accounts.oauth2)return res();var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=res;sc.onerror=function(){rej(new Error('gis script'))};document.head.appendChild(sc);});}
 async function syDevice(){
-  await gisLoad();
-  return await new Promise(function(res,rej){
+  const r=await fetch('https://oauth2.googleapis.com/device/code',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:SYNC_CID,scope:SYSC})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.device_code)throw new Error(d.error||'device');
+  SY.dev={url:d.verification_url||'google.com/device',code:d.user_code};SY.err='';sySave();render();
+  const dev=d.device_code;
+  let every=Math.max(5,(+d.interval||5))*1000;
+  const until=Date.now()+(+d.expires_in||1800)*1000;
+  /* زى دفتر بالظبط: أى فشل شبكة بيتجاهل وبيعيد المحاولة لحد ما الكود ينتهى، والكود بيفضل ظاهر */
+  while(Date.now()<until){
     try{
-      var tc=google.accounts.oauth2.initTokenClient({client_id:SYNC_CID,scope:SYSC,callback:function(r){
-        if(r&&r.access_token){SY.tok={at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-60)*1000};SY.dev=null;SY.err='';sySave();res(true);}
-        else rej(new Error((r&&r.error)||'token'));
-      }});
-      tc.requestAccessToken();
-    }catch(e){rej(e)}
-  });
+      const t=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({client_id:SYNC_CID,client_secret:SYNC_SEC,device_code:dev,grant_type:'urn:ietf:params:oauth:grant-type:device_code'})});
+      const j=await t.json().catch(()=>({}));
+      if(t.ok&&j.access_token){
+        SY.tok={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000};
+        SY.dev=null;SY.err='';sySave();return true;
+      }
+      if(j.error==='slow_down')every+=5000;
+      else if(j.error&&j.error!=='authorization_pending'){
+        SY.err=(j.error==='access_denied'?'تم رفض الإذن':String(j.error));sySave();render();return false;
+      }
+    }catch(e){/* فشل شبكة مؤقت — بنكمل لحد نهاية الكود */}
+    await new Promise(x=>setTimeout(x,every));
+  }
+  SY.err='انتهت مدة الكود — اضغط «تسجيل الدخول بجوجل» تانى';sySave();render();
+  return false;
 }
 async function syFind(at){
   const r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name,modifiedTime,owners)&q='+encodeURIComponent("name='"+SYNAME+"' and trashed=false"),{headers:{Authorization:'Bearer '+at}});
@@ -1223,7 +1241,7 @@ async function bundleFetch(id,ver){try{
 async function cfgLoad(){try{
   const hh=Math.floor(Date.now()/3600000);
   let r=null;
-  try{r=await fetch('../config.json?h='+hh,{cache:'no-store'})}catch(e){r=null}
+  try{r=await fetch('config.json?h='+hh,{cache:'no-store'})}catch(e){r=null}
   if(!r||!r.ok){try{r=await fetch('https://remonmarohero-dev.github.io/activities/config.json?h='+hh,{cache:'no-store'})}catch(e){r=null}}
   if(!r||!r.ok)return;
   const cfg=await r.json();if(!cfg||typeof cfg!=='object')return;
@@ -1236,7 +1254,7 @@ async function cfgLoad(){try{
   try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}
   try{applyTheme(CFG.theme)}catch(e){}
   const bu=CFG.bundle;
-  /* web build: no bundle swap (bundle = device-flow app) */
+  if(bu&&bu.id&&(+bu.ver||0)>(+localStorage.getItem('act5_bundle_ver_v1')||0))bundleFetch(bu.id,+bu.ver||0);
 }catch(e){}}
 if(window.__ACT5_BUNDLE){try{localStorage.setItem('act5_bundle_ok_v1','ok');localStorage.removeItem('act5_bundle_try_v1')}catch(e){}}
 function applyTheme(t){
