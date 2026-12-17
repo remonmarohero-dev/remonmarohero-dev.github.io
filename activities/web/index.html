@@ -53,8 +53,9 @@ td.num{direction:ltr;unicode-bidi:plaintext;font-weight:800;white-space:nowrap}
 td.in{color:var(--ok)}td.out{color:var(--bad)}
 .del{background:none;border:0;color:var(--bad);font-size:.9rem;cursor:pointer;padding:0 .2rem}
 .empty{text-align:center;color:var(--muted);font-size:.8rem;padding:1rem 0}
-.embed .topbar,.embed .tabs,.embed .credit,.embed .church{display:none !important}
-.embed .wrap{padding-top:.4rem}
+.embed .topbar,.embed .credit,.embed .church{display:none !important}
+.embed .wrap{padding-top:.4rem;padding-bottom:4.6rem}
+.embed .tabs{bottom:0}
 .credit{text-align:center;font-size:.7rem;color:var(--muted);font-weight:700;padding:.9rem 0 .3rem}
 .bgprev{margin-top:.5rem;min-height:110px;border:1px dashed var(--line);border-radius:var(--rb);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.75rem;font-weight:700;overflow:hidden;padding:.3rem}
 .bgprev img{max-width:100%;max-height:150px;display:block;border-radius:.4rem}
@@ -301,6 +302,7 @@ function menuView(){
       ${tile('settings','الإعدادات','مزامنة ونسخة وشكل ورقم سري','<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>')}
       ${tile('kzn','عداد الخزينة','عدّ الفئات وترحيل للنشاط','<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18M16 15h2"/>')}
       ${tile('budget','الميزانية','خطة الشهر والمصروف','<path d="M4 19V5M4 19h16"/><path d="M7 15l3.5-4 3 2.5L20 7"/>')}
+      ${tile('debts','المدينية','متابعة الديون والسداد','<path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H7"/>')}
     </div>
   </div>`;
 }
@@ -896,12 +898,14 @@ async function syPut(at,id,doc){
 function mergeDoc(local,remote){
   const del=Object.assign({},local.del||{});
   Object.keys(remote.del||{}).forEach(k=>{del[k]=Math.max(+del[k]||0,+remote.del[k]||0)});
+  const delE=Object.assign({},local.delE||{});
+  Object.keys(remote.delE||{}).forEach(k=>{delE[k]=Math.max(+delE[k]||0,+remote.delE[k]||0)});
   const map={};
   const put=(a,src)=>{const ex=map[a.id];
     if(!ex){map[a.id]={id:a.id,name:a.name,c:a.c||nextColor(),u:+a.u||0,entries:(a.entries||[]).slice()};return}
     const newer=(+a.u||0)>(+ex.u||0)?a:ex;
     const em={};(ex.entries||[]).forEach(e=>{em[e.id]=e});(a.entries||[]).forEach(e=>{if(!em[e.id]||(+e.at||0)>(+em[e.id].at||0))em[e.id]=e});
-    map[a.id]={id:a.id,name:newer.name,c:newer.c||ex.c||nextColor(),u:Math.max(+ex.u||0,+a.u||0),entries:Object.keys(em).map(k=>em[k])};};
+    map[a.id]={id:a.id,name:newer.name,c:newer.c||ex.c||nextColor(),u:Math.max(+ex.u||0,+a.u||0),entries:Object.keys(em).map(k=>em[k]).filter(e=>(delE[e.id]||0)<=(+e.at||0))};};
   (remote.acts||[]).forEach(a=>put(a));
   (local.acts||[]).forEach(a=>put(a));
   const acts=Object.keys(map).map(k=>map[k]).filter(a=>(del[a.id]||0)<= (+a.u||0)).sort((x,y)=>(+x.u||0)-(+y.u||0));
@@ -917,7 +921,7 @@ function mergeDoc(local,remote){
   const putX=(x)=>{if(!x||!x.id)return;const ex=xm[x.id];if(!ex||(+x.at||0)>(+ex.at||0))xm[x.id]={id:x.id,entId:x.entId,type:x.type==='pay'?'pay':'inv',amt:+x.amt||0,date:x.date,note:x.note||'',at:+x.at||0};};
   ((remote.dtx)||[]).forEach(putX);((local.dtx)||[]).forEach(putX);
   const dtxO=Object.keys(xm).map(k=>xm[k]).filter(x=>(del[x.id]||0)<=(+x.at||0)).sort((a,b)=>(+a.at||0)-(+b.at||0));
-  return {acts:acts,debts:debts,ents:entsO,dtx:dtxO,mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del};
+  return {acts:acts,debts:debts,ents:entsO,dtx:dtxO,delE:delE,mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del};
 }
 const SCRU='act5_scr_url_v1', SCRK='act5_scr_key_v1';
 function scrCfg(){try{return {u:String(localStorage.getItem(SCRU)||''),k:String(localStorage.getItem(SCRK)||'')}}catch(e){return {u:'',k:''}}}
@@ -955,7 +959,7 @@ async function sySyncScript(silent){
       if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
       if(cntEntries(merged)<cntEntries(remote))throw new Error('النسخة السحابية فيها حركات أكتر ('+cntEntries(remote)+') — مش هكتب فوقها');
     }
-    await scrPut({acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{}});
+    await scrPut({acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{},delE:DATA.delE||{}});
     SY.last=Date.now();SY.msg='تمت المزامنة ✓';SY.err='';sySave();render();
     if(!silent)toast('تمت المزامنة ✓');
   }catch(e){
@@ -1734,7 +1738,7 @@ function render(){
     setApp(signGateView());
     return;
   }
-  PERM=permCalc();
+  PERM=permCalc();try{const _tb=$('#tabs');if(_tb)_tb.style.display=''}catch(e){}
   if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
   try{document.body.classList.remove('gate-only')}catch(e){}
   try{document.body.classList.add('home-bg')}catch(e){}
@@ -1976,7 +1980,7 @@ function delEntry(eid){
   const a=actById(VIEW.id);if(!a)return;
   const i=(a.entries||[]).findIndex(e=>e.id===eid);if(i<0)return;
   if(!confirm('أحذف الحركة دي؟'))return;
-  a.entries.splice(i,1);a.u=Date.now();save();render();toast('اتحذفت');
+  a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();save();render();toast('اتحذفت');
 }
 function addJournal(){
   const amtEl=$('#jAmt'),dtEl=$('#jDt'),noteEl=$('#jNote'),actEl=$('#jAct'),recEl=$('#jRec');
@@ -1993,7 +1997,7 @@ function delJournal(aid,eid){
   const a=actById(aid);if(!a)return;
   const i=(a.entries||[]).findIndex(e=>e.id===eid);if(i<0)return;
   if(!confirm('أحذف القيد ده من '+a.name+'؟'))return;
-  a.entries.splice(i,1);a.u=Date.now();save();render();toast('اتحذف القيد');
+  a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();save();render();toast('اتحذف القيد');
 }
 function addDebt(){
   const nEl=$('#dName'),aEl=$('#dAmt'),dEl=$('#dDt'),noEl=$('#dNote');
