@@ -1,10 +1,60 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>دفتر</title>
-<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#1e3a8a;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.2rem;text-align:center}
-.c{max-width:22rem}.b{display:block;background:#fff;color:#1e3a8a;text-decoration:none;font-weight:800;padding:.9rem;border-radius:.8rem;margin-top:1rem}</style></head>
-<body><div class="c"><h2>الصفحة دي اتوقفت</h2>
-<p>الأنشطة بقت جوه تطبيق دفتر نفسه — افتح دفتر ودوس «الأنشطة الخمسة».</p>
-<a class="b" href="https://remonmarohero-dev.github.io/daftar/web/">افتح دفتر</a>
-<p style="opacity:.7;font-size:.8rem;margin-top:1.2rem">تصميم ريمون إبراهيم</p></div></body></html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>شاشة التحكم</title>
+<meta name="theme-color" content="#1e3a8a">
+<style>
+:root{--blue:#1e3a8a;--blue2:#2563eb;--bg:#f1f5f9;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,system-ui,sans-serif}
+header{background:linear-gradient(160deg,var(--blue2),var(--blue));color:#fff;padding:.85rem 1rem}
+header h1{font-size:1rem;margin:0}
+main{padding:1rem .9rem;max-width:34rem;margin:0 auto}
+.lk{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:.9rem}
+.lk h2{font-size:.95rem;margin:0 0 .5rem;color:var(--blue)}
+.lk .row{display:flex;align-items:center;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--line)}
+.lk .row:last-child{border-bottom:0}
+.lk .nm{font-size:.82rem;font-weight:800;min-width:4.2rem}
+.lk .u{flex:1;font-size:.78rem;direction:ltr;text-align:left;color:var(--blue2);word-break:break-all}
+.lk button{font-family:inherit;font-weight:800;font-size:.75rem;border:1px solid var(--line);background:#f8fafc;color:var(--blue);border-radius:.5rem;padding:.35rem .6rem;cursor:pointer}
+.lk .all{width:100%;margin-top:.8rem;background:var(--blue2);color:#fff;border:0;border-radius:.7rem;padding:.65rem;font-size:.85rem;font-weight:800}
+.done{color:#047857;font-size:.75rem;font-weight:800;min-height:1rem;margin-top:.35rem;text-align:center}
+.panel{display:block;margin-top:.9rem;background:#fff;border:1px solid var(--line);border-radius:1rem;padding:.9rem;text-decoration:none;color:var(--blue);font-weight:800;font-size:.9rem;text-align:center}
+.credit{text-align:center;font-size:.72rem;color:var(--muted);padding:1rem}
+</style>
+</head>
+<body>
+<header><h1>شاشة التحكم</h1></header>
+<main>
+  <div class="lk">
+    <h2>اللينكات — جاهزة للبعت بعد أى تحديث</h2>
+    <div class="row"><span class="nm">أندرويد</span><span class="u">https://tinyurl.com/29haouej</span><button data-cp="https://tinyurl.com/29haouej">نسخ</button></div><div class="row"><span class="nm">ويندوز</span><span class="u">https://tinyurl.com/24xze6hx</span><button data-cp="https://tinyurl.com/24xze6hx">نسخ</button></div><div class="row"><span class="nm">متصفح</span><span class="u">https://tinyurl.com/2caugmna</span><button data-cp="https://tinyurl.com/2caugmna">نسخ</button></div>
+    <button class="all" id="lkAll">نسخ كل اللينكات</button>
+    <div class="done" id="lkDone"></div>
+  </div>
+  <a class="panel" href="/daftar/admin.html">لوحة تحكم دفتر (المستخدمون والصلاحيات)</a>
+</main>
+<div class="credit">تصميم ريمون إبراهيم</div>
+<script>
+(function(){
+ function copyText(t){
+  return new Promise(function(res){
+   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){res(true)},function(){res(fb(t))});return}}catch(e){}
+   res(fb(t));
+   function fb(x){try{var a=document.createElement('textarea');a.value=x;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');document.body.removeChild(a);return !!ok}catch(e){return false}}
+  });
+ }
+ function done(t){var d=document.getElementById('lkDone');if(d){d.textContent=t;setTimeout(function(){d.textContent=''},2200)}}
+ document.addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-cp]');
+  if(b){copyText(b.getAttribute('data-cp')).then(function(ok){done(ok?'اتنسخ ✓':'مش قادر أنسخ — انسخه بصباعك')});return}
+  if(ev.target.closest('#lkAll')){
+   var all=[].map.call(document.querySelectorAll('.lk .row'),function(r){return r.querySelector('.nm').textContent+': '+r.querySelector('.u').textContent});
+   copyText(all.join('\n')).then(function(ok){done(ok?'كل اللينكات اتنسخت ✓':'مش قادر أنسخ')});
+  }
+ });
+})();
+</script>
+</body></html>
