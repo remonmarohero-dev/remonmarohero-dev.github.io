@@ -60,6 +60,19 @@ table.t6 th:nth-child(4),table.t6 td:nth-child(4){width:14%}
 table.t6 th:nth-child(5),table.t6 td:nth-child(5){width:11%}
 table.t6 th:nth-child(6),table.t6 td:nth-child(6){width:20%}
 table.t6 .em{width:1.05rem;height:1.05rem;font-size:.58rem;margin-left:.1rem}
+/* جدول نسبة الأرباح: 7 أعمدة، كل اسم عمود يبان كامل على الموبايل */
+table.t7{font-size:.66rem;table-layout:fixed}
+table.t7 th,table.t7 td{padding:.3rem .1rem;white-space:nowrap;overflow:hidden}
+table.t7 th{font-size:.56rem;line-height:1.3;white-space:normal;vertical-align:bottom}
+table.t7 th:first-child,table.t7 td:first-child{width:20%;white-space:normal;line-height:1.3}
+table.t7 th:nth-child(2),table.t7 td:nth-child(2){width:12%}
+table.t7 th:nth-child(3),table.t7 td:nth-child(3){width:13%}
+table.t7 th:nth-child(4),table.t7 td:nth-child(4){width:12%}
+table.t7 th:nth-child(5),table.t7 td:nth-child(5){width:13%}
+table.t7 th:nth-child(6),table.t7 td:nth-child(6){width:15%}
+table.t7 th:nth-child(7),table.t7 td:nth-child(7){width:15%}
+table.t7 .em{width:1rem;height:1rem;font-size:.55rem;margin-left:.08rem}
+table.t7 .pctin{width:2.9rem !important;font-size:.66rem !important;padding:.2rem .1rem !important}
 td.num{direction:ltr;unicode-bidi:plaintext;font-weight:800;white-space:nowrap}
 td.in{color:var(--ok)}td.out{color:var(--bad)}
 .del{background:none;border:0;color:var(--bad);font-size:.9rem;cursor:pointer;padding:0 .2rem}
@@ -805,7 +818,7 @@ function profitCard(){
   }).join('');
   const T=DATA.acts.reduce((s,a)=>{const t=sumOf(a),el=elShare(a),exp=t.exp+t.settle,netR=t.inc-el-exp,p=(a.pct===undefined?30:+a.pct)||0;return {inc:s.inc+t.inc,el:s.el+el,exp:s.exp+exp,net:s.net+netR,amt:s.amt+Math.round(netR*p)/100}},{inc:0,el:0,exp:0,net:0,amt:0});
   return `<div class="card"><h2>حساب نسبة الربح بعد خصم الكهرباء</h2>
-    <div style="overflow-x:auto"><table class="t6"><thead><tr><th>النشاط</th><th>الربح</th><th>الكهرباء</th><th>المصاريف</th><th>صافي الربح</th><th>النسبة %</th><th>الـ 30%</th></tr></thead><tbody>
+    <div style="overflow-x:auto"><table class="t7"><thead><tr><th>النشاط</th><th>الربح</th><th>الكهرباء</th><th>المصاريف</th><th>صافي الربح</th><th>النسبة %</th><th>الـ 30%</th></tr></thead><tbody>
     ${rows||`<tr><td colspan="7" class="empty">مفيش أنشطة</td></tr>`}
     </tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td class="num in">${fmt(T.inc)}</td><td class="num">${fmt(T.el)}</td><td class="num out">${fmt(T.exp)}</td><td class="num">${fmt(T.net)}</td><td></td><td class="num">${fmt(T.amt)}</td></tr></tfoot></table></div>
     <p class="hint">صافي الربح = الربح − الكهرباء − المصاريف (المصاريف شامل سداد المديونيات). خانة النسبة تتغير من هنا أو من إعدادات النشاط.</p>
