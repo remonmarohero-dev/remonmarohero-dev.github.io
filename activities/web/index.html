@@ -1649,6 +1649,11 @@ function loginSave(em,h){try{localStorage.setItem(LOGINK,JSON.stringify({em:Stri
 function loginOut(){try{localStorage.removeItem(LOGINK)}catch(e){}}
 function pwStore(){try{const v=JSON.parse(localStorage.getItem(PWSK)||'null');return (v&&v.h&&v.s)?v:null}catch(e){return null}}
 function pwMake(pw){const s=Math.random().toString(36).slice(2,10)+Date.now().toString(36);return {s:s,h:pinHash(pw,s)}}
+const REGK='act5_reg_v1';
+function regAll(){try{return JSON.parse(localStorage.getItem(REGK)||'{}')||{}}catch(e){return {}}}
+function regGet(em){const a=regAll();return a[String(em||'').toLowerCase()]||null}
+function regPut(em,rec){const a=regAll();a[String(em||'').toLowerCase()]=rec;try{localStorage.setItem(REGK,JSON.stringify(a))}catch(e){}}
+function accBlocked(h){try{const b=(ACC&&Array.isArray(ACC.blocked))?ACC.blocked:[];return !!h&&b.indexOf(h)>=0}catch(e){return false}}
 async function doLogin(){
   const emEl=document.getElementById('lgEm'), pwEl=document.getElementById('lgPw');
   const em=String((emEl&&emEl.value)||'').trim().toLowerCase();
@@ -1660,7 +1665,8 @@ async function doLogin(){
   const h=accHash(em);
   const inReg=!!(ACC&&((ACC.owner&&ACC.owner.h===h)||(Array.isArray(ACC.users)&&ACC.users.some(function(u){return u&&u.h===h}))));
   let localEm='';try{localEm=String(localStorage.getItem('act5_owner_email_v1')||'').toLowerCase()}catch(e){}
-  if(!inReg&&localEm!==em&&!isOwnerDevice()&&ACC){LOGINERR='الإيميل ده مش موجود في الحسابات';render();return}
+  if(accBlocked(h)){LOGINERR='الحساب ده موقوف — كلّم صاحب البرنامج';render();return}
+  const isNew=!inReg&&!regGet(em)&&localEm!==em&&!isOwnerDevice();
   const rec=accRecFor(h);
   let srv=(rec&&rec.pw&&rec.pw.s&&rec.pw.h)?rec.pw:null;
   if(!srv&&rec&&rec.pwf){const q=await pwfLoad(rec.pwf);if(q)srv=q}
@@ -1673,6 +1679,7 @@ async function doLogin(){
   }else if(pinHash(pw,p.s)!==p.h){
     LOGINERR='الباسورد غلط';render();return;
   }
+  if(isNew){regPut(em,{em:em,h:h,m:'edit',at:Date.now(),reg:1});try{DATA.profile={em:em,at:Date.now()};save()}catch(e){}}
   loginSave(em,h);
   try{localStorage.setItem('act5_owner_email_v1',em);localStorage.setItem('act5_signed_v1','1')}catch(e){}
   try{if(ACC&&ACC.owner&&ACC.owner.h===h)localStorage.setItem('act5_ownerh_v1',String(h))}catch(e){}
@@ -1714,6 +1721,9 @@ function permCalc(){
   let oh=(ACC&&ACC.owner&&ACC.owner.h)||'';if(!oh){try{oh=String(localStorage.getItem('act5_ownerh_v1')||'')}catch(e){}}
   /* المالك دايماً كل الشاشات + تعديل، مهما كان متأشّر له فى اللوحة */
   if(isOwnerDevice()||(h&&oh&&h===oh))p={m:'edit',s:all,who:em,owner:true};
+  else if(h&&regGet(em)){
+    p={m:'edit',s:all,who:em,owner:false};
+  }
   else if(h&&ACC&&Array.isArray(ACC.users)){
     const u=ACC.users.filter(x=>x&&x.h===h)[0];
     if(u&&u.st!=='off'){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false}}
@@ -1811,7 +1821,7 @@ function gateView(){
     <input id="lgPw" class="loginp" dir="ltr" type="password" autocomplete="current-password" placeholder="الباسورد">
     <button class="btn" data-act="dologin" style="margin-top:.55rem">دخول</button>
     <p class="gate-err">${esc(LOGINERR||'')}</p>
-    <p class="gate-note">${pwStore()?'الجلسة بتفضل محفوظة على الجهاز — مش هيسألك تانى.':'أول مرة على الجهاز ده: اكتب باسورد جديد وهيتحفظ هنا.'}</p>
+    <p class="gate-note">${pwStore()?'الجلسة بتفضل محفوظة على الجهاز — مش هيسألك تانى.':'أول مرة: اكتب إيميلك واختار باسورد لنفسك — الحساب بيتعمل تلقائيًا على الجهاز ده.'}</p>
   </div>`;
   if(GATE==='setup')return gateHero('حدد رقم سري للبرنامج')+`<div class="card gcard">
     ${gateLockIcon()}
