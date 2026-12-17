@@ -89,6 +89,8 @@ body.gate-only .credit{margin-top:auto;padding-bottom:1.3rem}
 .gsub{font-size:.8rem;line-height:1.95;color:#475569;font-weight:700;margin:0}
 .pininp{display:block;width:10.5rem;margin:.9rem auto .75rem;text-align:center;font-size:1.45rem;font-weight:900;letter-spacing:.45rem;padding:.6rem;border-radius:1rem;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .pininp::placeholder{color:#94a3b8;letter-spacing:.18rem;font-weight:700}
+.loginp{display:block;width:100%;margin:.45rem auto;text-align:right;font-size:.95rem;padding:.7rem .8rem;border-radius:.8rem;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-weight:700}
+.loginp[dir=ltr]{text-align:left}
 .pin2{width:11rem;margin:.45rem auto;font-size:1.15rem;letter-spacing:.32rem}
 .pin2::placeholder{font-size:.82rem;letter-spacing:0;font-weight:700}
 .gate-err:empty{min-height:0;margin:0}
@@ -275,9 +277,11 @@ function menuView(){
   const g=grand();
   const tile=(act,label,sub,icon)=>`<button class="mtile" data-act="${act}">
       <span class="mi"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="ml">${label}</span><span class="ms">${sub}</span></button>`;
+  const linkCard=(SY&&SY.tok)?'':`<div class="card" style="padding:.75rem"><b>المزامنة</b><p class="hint">البيانات بتتزامن على درايف. اربط حساب جوجل مرة واحدة بس، وبعدها المزامنة بتشتغل لوحدها.</p><button class="btn sm" style="margin-top:.4rem" data-act="syin">ربط جوجل مرة واحدة</button></div>`;
   return `<div class="mwrap">
     <div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
       <h2>الأنشطة الخمسة</h2><p>إيراد ومصروف لكل نشاط</p></div>
+    ${linkCard}
     <div class="kpi3">
       <div><span>إيراد</span><b>${fmt(g.i)}</b></div>
       <div><span>مصروف</span><b>${fmt(g.o)}</b></div>
@@ -972,11 +976,6 @@ function settingsView(){
   const pinState=lpn&&lpn.off?'القفل متوقف على الجهاز ده':(lpn&&lpn.h?'القفل شغّال برقم على الجهاز ده':(accActive()&&ACC&&ACC.pin&&ACC.pin.h?'القفل شغّال برقم الحساب':(accActive()?'مفيش رقم متحدد':'مقفول من اللوحة')));
   const sy=SY&&SY.tok?('متصل'+(SY.last?' — آخر مزامنة: '+new Date(SY.last).toLocaleString('ar-EG'):'')):'مش متصل';
   return `
-  <div class="card"><b>الرقم السري (PIN)</b><p class="hint">${esc(pinState)}</p>
-    <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem">
-      <button class="btn sm" data-act="pinopen">تغيير الرقم</button>
-      <button class="btn ghost sm" data-act="pinoff">إيقاف الرقم السري</button>
-    </div></div>
   <div class="card"><b>إدارة الأنشطة</b><p class="hint">إضافة نشاط جديد أو تغيير اسم نشاط أو حذفه</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
   <div class="card"><b>المزامنة مع جوجل</b><p class="hint">${pinOk?esc(sy):'ادخل الرقم السري الأول عشان المزامنة تفتح.'}</p>
@@ -1398,6 +1397,40 @@ function sha256hex(str){
   return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
 }
 function accHash(em){return sha256hex(String(em||'').trim().toLowerCase())}
+/* ===== الدخول: إيميل + باسورد (جلسة على الجهاز) ===== */
+const LOGINK='act5_login_v1', PWSK='act5_pw_v1';
+let LOGINERR='';
+function loginSess(){try{const v=JSON.parse(localStorage.getItem(LOGINK)||'null');if(v&&v.h&&v.at&&(Date.now()-v.at)<90*864e5)return v}catch(e){}return null}
+function loginSave(em,h){try{localStorage.setItem(LOGINK,JSON.stringify({em:String(em||''),h:h,at:Date.now()}))}catch(e){}}
+function loginOut(){try{localStorage.removeItem(LOGINK)}catch(e){}}
+function pwStore(){try{const v=JSON.parse(localStorage.getItem(PWSK)||'null');return (v&&v.h&&v.s)?v:null}catch(e){return null}}
+function pwMake(pw){const s=Math.random().toString(36).slice(2,10)+Date.now().toString(36);return {s:s,h:pinHash(pw,s)}}
+async function doLogin(){
+  const emEl=document.getElementById('lgEm'), pwEl=document.getElementById('lgPw');
+  const em=String((emEl&&emEl.value)||'').trim().toLowerCase();
+  const pw=String((pwEl&&pwEl.value)||'');
+  LOGINERR='';
+  if(!em||em.indexOf('@')<1||em.indexOf('.')<0){LOGINERR='اكتب إيميل صح';render();return}
+  if(String(pw).length<4){LOGINERR='الباسورد لازم 4 حروف على الأقل';render();return}
+  try{await withT(accLoad(),4000)}catch(e){}
+  const h=accHash(em);
+  const inReg=!!(ACC&&((ACC.owner&&ACC.owner.h===h)||(Array.isArray(ACC.users)&&ACC.users.some(function(u){return u&&u.h===h}))));
+  let localEm='';try{localEm=String(localStorage.getItem('act5_owner_email_v1')||'').toLowerCase()}catch(e){}
+  if(!inReg&&localEm!==em&&!isOwnerDevice()&&ACC){LOGINERR='الإيميل ده مش موجود في الحسابات';render();return}
+  const p=pwStore();
+  if(!p){
+    try{localStorage.setItem(PWSK,JSON.stringify(pwMake(pw)))}catch(e){LOGINERR='مش قادر أحفظ الباسورد على الجهاز';render();return}
+  }else if(pinHash(pw,p.s)!==p.h){
+    LOGINERR='الباسورد غلط';render();return;
+  }
+  loginSave(em,h);
+  try{localStorage.setItem('act5_owner_email_v1',em);localStorage.setItem('act5_signed_v1','1')}catch(e){}
+  try{if(ACC&&ACC.owner&&ACC.owner.h===h)localStorage.setItem('act5_ownerh_v1',String(h))}catch(e){}
+  PERM=permCalc();applyPerm();
+  GATE='ok';VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0);
+  try{if(SY&&SY.tok){await sySync(true);render()}}catch(e){}
+}
+
 function accActive(){return !!(ACC&&ACC.on)}
 const OWNERK='act5_owner_v1';
 function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
@@ -1483,12 +1516,8 @@ function pinSetUnlocked(ok){
   try{ if(ok&&ACC&&ACC.pin&&ACC.pin.h)sessionStorage.setItem('act5_unlock_v1',ACC.pin.h); else {sessionStorage.removeItem('act5_unlock_v1');localStorage.removeItem('act5_unlock_v1')} }catch(e){}
 }
 async function gateEval(){
-  const l=localPin();
-  if(l&&l.off)return 'ok';
-  if(l&&l.h)return localPinUnlocked()?'ok':'locked';
-  if(accActive()&&ACC&&ACC.pin&&ACC.pin.h)return pinUnlocked()?'ok':'locked';
-  /* أول فتح: لازم يحدد رقم سري قبل أى حاجة */
-  return 'setup';
+  if(loginSess())return 'ok';
+  return 'login';
 }
 function copyTxt(t){
   return new Promise(function(res){
@@ -1522,6 +1551,16 @@ function acctMini(){
 }
 function gateView(){
   if(GATE==='loading')return gateHero('لحظة…')+`<div class="card gcard"><p class="gsub">بيفتح…</p></div>`;
+  if(GATE==='login')return gateHero('دخول')+`<div class="card gcard">
+    ${gateLockIcon()}
+    <h2 class="gt">تسجيل الدخول</h2>
+    <p class="gsub">اكتب الإيميل والباسورد وبس.</p>
+    <input id="lgEm" class="loginp" dir="ltr" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="الإيميل">
+    <input id="lgPw" class="loginp" dir="ltr" type="password" autocomplete="current-password" placeholder="الباسورد">
+    <button class="btn" data-act="dologin" style="margin-top:.55rem">دخول</button>
+    <p class="gate-err">${esc(LOGINERR||'')}</p>
+    <p class="gate-note">${pwStore()?'الجلسة بتفضل محفوظة على الجهاز — مش هيسألك تانى.':'أول مرة على الجهاز ده: اكتب باسورد جديد وهيتحفظ هنا.'}</p>
+  </div>`;
   if(GATE==='setup')return gateHero('حدد رقم سري للبرنامج')+`<div class="card gcard">
     ${gateLockIcon()}
     <h2 class="gt">حدد رقم سري</h2>
@@ -1617,6 +1656,7 @@ document.addEventListener('click',ev=>{
     render();window.scrollTo(0,0);
   }
   else if(a==='pinforgot'){pinForgot()}
+  else if(a==='dologin'){doLogin()}
   else if(a==='unlock'){tryUnlock();if(GATE==='ok'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}}
   else if(a==='exp'){exportFile()}
   else if(a==='imp'){$('#impFile').click()}
@@ -1725,12 +1765,9 @@ document.addEventListener('click',ev=>{
     try{localStorage.removeItem('act5_owner_email_v1');localStorage.removeItem('act5_signed_v1');
       sessionStorage.removeItem('act5_unlock_v1');sessionStorage.removeItem('act5_unlock_local_v1');
       localStorage.removeItem('act5_unlock_v1');localStorage.removeItem('act5_unlock_local_v1')}catch(e){}
-    /* الخروج بيرجّع لشاشة الدخول بالرقم السري، مش لتسجيل دخول جوجل */
-    try{
-      const l=localPin();
-      GATE=(l&&l.off)?'ok':((l&&l.h)||(accActive()&&ACC&&ACC.pin&&ACC.pin.h))?'locked':'ok';
-    }catch(e){GATE='ok'}
-    PINERR='';VIEW={v:'home',id:null,month:''};render();toast('تم الخروج')
+    /* الخروج بيرجّع لشاشة الدخول — وجلسة جوجل بتفضل، فالمزامنة تكمل لوحدها بعد الدخول */
+    loginOut();LOGINERR='';
+    GATE='login';PINERR='';VIEW={v:'home',id:null,month:''};render();toast('تم الخروج')
   }
   else if(a==='devlink'){const u='https://www.google.com/device';try{if(window.AndroidBridge&&window.AndroidBridge.openUrl){ev.preventDefault();window.AndroidBridge.openUrl(u);return}}catch(e){}}
   else if(a==='devcopy'){copyTxt(String((SY&&SY.dev&&SY.dev.code)||'')).then(function(ok){toast(ok?'اتنسخ الكود ✓':'مش قادر أنسخ — اكتبه بإيدك')})}
@@ -1883,7 +1920,7 @@ function importFile(f){
 }
 function withT(p,ms){return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null)},ms)})])}
 async function gateBoot(){
-  function gateSafe(){try{const l=localPin();if(l&&l.off)return 'ok';if(l&&l.h)return localPinUnlocked()?'ok':'locked'}catch(e){}return 'setup'}
+  function gateSafe(){try{return loginSess()?'ok':'login'}catch(e){}return 'login'}
   /* أول رسم بسرعة باللى متخزن على الجهاز، وبعدها بنكمّل قراءة الحساب ونرسم تانى */
   try{GATE=(await withT(gateEval(),1200))||gateSafe()}catch(e){GATE=gateSafe()}
   render();
