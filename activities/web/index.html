@@ -322,6 +322,15 @@ function sumOf(a){
 }
 function totalsFor(a){const t=sumOf(a);return {i:t.inc+t.add+t.settle,o:t.exp,n:t.net}}
 function grand(){let i=0,o=0;DATA.acts.forEach(a=>{const t=totalsFor(a);i+=t.i;o+=t.o});return {i:i,o:o,n:i-o}}
+/* مقارنة إجمالي القيود بإجمالي الميزانية — عشان أي قيد مسمعش يبان */
+function jCompare(){
+  let j=0;
+  allEntries().forEach(r=>{const v=entVals(r.e);j+=v.inc+v.add+v.settle+v.exp});
+  const g=grand();
+  const b=(g.i||0)+(g.o||0);
+  const d=Math.round((j-b)*100)/100;
+  return {j:Math.round(j*100)/100,b:Math.round(b*100)/100,d:d};
+}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 function months(){const s=new Set();DATA.acts.forEach(a=>(a.entries||[]).forEach(e=>{if(e.date)s.add(String(e.date).slice(0,7))}));return [...s].sort().reverse()}
 function nextColor(){return PAL[(DATA.acts.length)%PAL.length]}
@@ -521,6 +530,14 @@ function journalView(){
     </div>
     <p class="hint">القيد بيترحّل على طول لشاشة النشاط المختار، ومنها للإجماليات والملخص.</p>
   </div>
+  ${(function(){const c=jCompare();return `<div class="card" style="padding:.7rem"><h2 style="margin-bottom:.5rem">مطابقة القيود بالميزانية</h2>
+    <div class="kpi3">
+      <div><span>إجمالي القيود</span><b>${fmt(c.j)}</b></div>
+      <div><span>إجمالي الميزانية</span><b>${fmt(c.b)}</b></div>
+      <div><span>الفرق</span><b class="${c.d?'neg':'pos'}">${fmt(c.d)}</b></div>
+    </div>
+    <p class="hint">${c.d?'فيه فرق — يعني قيد اتسجل ومش واصل للميزانية. بص على الجدول تحت وشوف النشاط.':'القيود كلها واصلة للميزانية — مفيش قيد ضايع.'}</p>
+  </div>`})()}
   <div class="card">
     <h2 style="display:block;text-align:center;background:var(--blue);color:#fff;border-radius:10px;padding:.5rem;margin-bottom:.6rem">حركة الخزينة خلال ${mon?'شهر '+arMonth(mon):'كل الشهور'}</h2>
     <div class="monthbar noprint">
