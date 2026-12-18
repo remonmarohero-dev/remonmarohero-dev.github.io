@@ -525,7 +525,8 @@ function journalView(){
         ${mons.map(m=>`<option value="${m}" ${mon===m?'selected':''}>${arMonth(m)}</option>`).join('')}
       </select>
     </div>
-    <table>
+    <div style="overflow-x:auto">
+    <table style="min-width:34rem">
       <thead>
         <tr style="background:#dbeafe">
           <td colspan="6" style="font-weight:900">رصيد مرحّل ${mon?'من الشهر اللي قبله':'من البداية'}</td>
@@ -539,7 +540,7 @@ function journalView(){
       <tfoot>
         <tr class="totrow"><td colspan="4">الإجمالي</td><td class="num in">${fmt(ti)}</td><td class="num out">${fmt(to)}</td><td class="num">${fmt(run)}</td><td></td></tr>
       </tfoot>
-    </table>
+    </table></div>
   </div>`;
 }
 
