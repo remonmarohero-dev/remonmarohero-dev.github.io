@@ -31,6 +31,11 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 .msg.ok{color:#166534}.msg.err{color:#b91c1c}
 .code{font-family:ui-monospace,monospace;font-size:.85rem;background:#e2e8f0;padding:.15rem .4rem;border-radius:.35rem;direction:ltr;display:inline-block}
 .hide{display:none}
+.lk{display:flex;gap:.5rem;align-items:center;margin-top:.55rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:.6rem;padding:.5rem .6rem}
+.lk .nm{font-weight:700;min-width:4.2rem}
+.lk .u{flex:1;direction:ltr;text-align:left;font-size:.8rem;color:#1e3a8a;text-decoration:none;word-break:break-all;line-height:1.5}
+.lk .u:hover{text-decoration:underline}
+.lk button{flex:none}
 </style>
 </head>
 <body>
@@ -39,7 +44,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
   <div class="card" id="linksCard">
     <h2>اللينكات — جاهزة للبعت بعد أى تحديث</h2>
     <p class="muted">الثلاثة دول ثابتين: كل واحد فيهم بينزّل آخر نسخة لوحده، ومش بيتغيروا مع أي تحديث.</p>
-    <div id="lkRows"><div class="row"><span class="nm">أندرويد</span><span class="u">https://remonmarohero-dev.github.io/d.apk</span><button data-cp="https://remonmarohero-dev.github.io/d.apk">نسخ</button></div><div class="row"><span class="nm">ويندوز</span><span class="u">https://remonmarohero-dev.github.io/d.zip</span><button data-cp="https://remonmarohero-dev.github.io/d.zip">نسخ</button></div><div class="row"><span class="nm">متصفح</span><span class="u">https://remonmarohero-dev.github.io/w</span><button data-cp="https://remonmarohero-dev.github.io/w">نسخ</button></div></div>
+    <div id="lkRows"><div class="lk"><span class="nm">أندرويد</span><a class="u" href="https://remonmarohero-dev.github.io/d.apk" target="_blank" rel="noopener">https://remonmarohero-dev.github.io/d.apk</a><button data-cp="https://remonmarohero-dev.github.io/d.apk">نسخ</button></div><div class="lk"><span class="nm">ويندوز</span><a class="u" href="https://remonmarohero-dev.github.io/d.zip" target="_blank" rel="noopener">https://remonmarohero-dev.github.io/d.zip</a><button data-cp="https://remonmarohero-dev.github.io/d.zip">نسخ</button></div><div class="lk"><span class="nm">متصفح</span><a class="u" href="https://remonmarohero-dev.github.io/w" target="_blank" rel="noopener">https://remonmarohero-dev.github.io/w</a><button data-cp="https://remonmarohero-dev.github.io/w">نسخ</button></div></div>
     <div class="row"><button class="btn" id="lkAll">نسخ كل اللينكات</button><span class="muted" id="lkDone"></span></div>
   </div>
 
