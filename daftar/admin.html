@@ -359,8 +359,17 @@ function whyErr(e){
   if(/drive 404/.test(m)) return "الملف مش متاح للحساب اللي داخل بيه ("+m+")";
   return m||"خطأ غير معروف";
 }
+function ucUrl(id){return "https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download"}
 async function driveRead(id){
   const CK="dc_"+id;
+  /* ١) لينك التحميل المباشر (نفس هوست drive.google.com اللي شغال عنده) */
+  try{
+    const r=await withTimeout(fetch(ucUrl(id)+"&x="+Date.now(),{cache:"no-store"}),10000);
+    if(r.ok){
+      const t=await r.text();
+      if(t&&t.length>1&&t.charAt(0)!=="<"){try{localStorage.setItem(CK,t)}catch(e){};return t}
+    }
+  }catch(e){}
   try{
     const k=(CFG&&CFG.key)||"";
     let txt;
@@ -431,8 +440,14 @@ $("#codeHist").onclick=async()=>{
     const j=await r.json().catch(()=>({}));
     const rows=(j.files||[]).map(f=>`<tr><td style="direction:ltr;text-align:left">${f.name}</td><td>${Math.round((+f.size||0)/1024)} ك.ب</td><td><button class="btn ghost" data-back="${f.id}">رجوع للنسخة دي</button></td></tr>`).join("");
     $("#histTable tbody").innerHTML=rows||"<tr><td colspan=3 class='muted'>مفيش نسخ محفوظة لسه — أول ما تحفظ كود، النسخة هتظهر هنا</td></tr>";
+    try{localStorage.setItem("dc_hist",rows||"")}catch(_){}
     msg($("#histMsg"),(j.files||[]).length+" نسخة","");
-  }catch(e){msg($("#histMsg"),"فشل: "+e.message,false)}
+  }catch(e){
+    let cached="";
+    try{cached=localStorage.getItem("dc_hist")||""}catch(_){}
+    if(cached){$("#histTable tbody").innerHTML=cached;msg($("#histMsg"),"من آخر قائمة محفوظة على الجهاز — درايف مش رادّ ("+e.message+")",false)}
+    else{msg($("#histMsg"),"درايف مش رادّ ("+e.message+") — جرّب «تحديث القائمة» تاني",false)}
+  }
 };
 document.addEventListener("click",async ev=>{
   const b=ev.target.closest("button[data-back]"); if(!b)return;
