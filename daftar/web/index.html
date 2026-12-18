@@ -35,11 +35,18 @@
   }
   if(!bid){say("مفيش نسخة متاحة دلوقتي — جرّب تحدّث الصفحة");return}
   var html="";
-  for(var _t=0;_t<4;_t++){
-    try{say(_t?("بينزل النسخة… محاولة "+( _t+1)):"بينزل النسخة…");html=await (await fetch(durl(bid)+"&r="+Date.now(),{cache:"no-store"})).text();if(ok(html))break}catch(e){html=""}
-    if(!ok(html)&&_t<3){await new Promise(function(r){setTimeout(r,1200*(_t+1))})}
+  for(var _t=0;_t<2;_t++){
+    try{
+      say(_t?"بينزل النسخة… محاولة ٢":"بينزل النسخة…");
+      var ctl=new AbortController();var to=setTimeout(function(){try{ctl.abort()}catch(e){}},6000);
+      var rr=await fetch(durl(bid)+"&r="+Date.now(),{cache:"no-store",signal:ctl.signal});
+      clearTimeout(to);
+      html=await rr.text();
+      if(ok(html))break;
+    }catch(e){html=""}
+    if(!ok(html)&&_t<1){await new Promise(function(r){setTimeout(r,800)})}
   }
-  if(!ok(html)){say("النت واقع — جرّب تحدّث الصفحة بعد شوية");return}
+  if(!ok(html)){say("مش قادر أنزّل النسخة دلوقتي — اضغط لتحديث الصفحة");try{document.getElementById("m").onclick=function(){location.reload()}}catch(e){};return}
   show(html);
  }
  run();
