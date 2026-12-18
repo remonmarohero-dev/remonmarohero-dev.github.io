@@ -33,8 +33,8 @@
    var b2=null;
    try{var st2=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st2&&st2.bundle&&st2.bundle.id)b2=st2.bundle.id}catch(e){}
    if(!b2)return;
-   var c2=new AbortController();setTimeout(function(){try{c2.abort()}catch(e){}},8000);
-   var t2=await (await fetch(durl(b2)+"&r="+Date.now(),{cache:"no-store",signal:c2.signal})).text();
+   var c2=new AbortController();setTimeout(function(){try{c2.abort()}catch(e){}},9000);
+   var t2=await (await fetch("https://drive.usercontent.google.com/download?id="+encodeURIComponent(b2)+"&export=download&r="+Date.now(),{cache:"no-store",signal:c2.signal})).text();
    if(ok(t2)&&t2!==cacheGet())cacheSet(t2);
   }catch(e){}
  }
@@ -44,23 +44,27 @@ async function run(){
   if(cached){show(cached);refreshBg();return}
   try{var h1=await (await fetch("./bundle.html?v="+Math.floor(Date.now()/600000),{cache:"no-store"})).text();if(ok(h1)){cacheSet(h1);show(h1);return}}catch(e){}
   var bid=null;
-  try{var st=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st&&st.bundle&&st.bundle.id)bid=st.bundle.id}catch(e){}
+  /* إعدادات درايف: الأول من لينك التحميل المباشر (شغال عنده)، وبعدين الـAPI */
+  try{var st=await (await fetch("https://drive.usercontent.google.com/download?id="+encodeURIComponent(SRC)+"&export=download&r="+Date.now(),{cache:"no-store"})).json();if(st&&st.bundle&&st.bundle.id)bid=st.bundle.id}catch(e){}
+  if(!bid){try{var st2=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st2&&st2.bundle&&st2.bundle.id)bid=st2.bundle.id}catch(e){}}
   if(!bid){
    try{var v=await (await fetch("../version.json?h="+Math.floor(Date.now()/3600000),{cache:"no-store"})).json();
     var m=String((v&&v.html)||"").match(/[?&]id=([A-Za-z0-9_-]{20,})/);if(m)bid=m[1]}catch(e){}
   }
   if(!bid){say("مفيش نسخة متاحة دلوقتي — جرّب تحدّث الصفحة");return}
   var html="";
+  var SRC3=["https://drive.usercontent.google.com/download?id="+encodeURIComponent(bid)+"&export=download",""];
   for(var _t=0;_t<2;_t++){
     try{
       say(_t?"بينزل النسخة… محاولة ٢":"بينزل النسخة…");
-      var ctl=new AbortController();var to=setTimeout(function(){try{ctl.abort()}catch(e){}},6000);
-      var rr=await fetch(durl(bid)+"&r="+Date.now(),{cache:"no-store",signal:ctl.signal});
+      var u3=SRC3[_t]||durl(bid);
+      var ctl=new AbortController();var to=setTimeout(function(){try{ctl.abort()}catch(e){}},9000);
+      var rr=await fetch(u3+(u3.indexOf("?")>0?"&":"?")+"r="+Date.now(),{cache:"no-store",signal:ctl.signal});
       clearTimeout(to);
       html=await rr.text();
       if(ok(html))break;
     }catch(e){html=""}
-    if(!ok(html)&&_t<1){await new Promise(function(r){setTimeout(r,800)})}
+    if(!ok(html)&&_t<1){await new Promise(function(r){setTimeout(r,600)})}
   }
   if(!ok(html)){say("مش قادر أنزّل النسخة دلوقتي — اضغط لتحديث الصفحة");try{document.getElementById("m").onclick=function(){location.reload()}}catch(e){};return}
   cacheSet(html);
