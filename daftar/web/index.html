@@ -25,8 +25,24 @@
   out=dm?(out.replace(dm[0],dm[0]+inj)):(inj+out);
   document.open();document.write(out);document.close();
  }
- async function run(){
-  try{var h1=await (await fetch("./bundle.html?v="+Math.floor(Date.now()/600000),{cache:"no-store"})).text();if(ok(h1)){show(h1);return}}catch(e){}
+ var CK="daftar_code_v1";
+ function cacheGet(){try{var v=localStorage.getItem(CK);return ok(v)?v:""}catch(e){return ""}}
+ function cacheSet(v){try{localStorage.setItem(CK,v)}catch(e){}}
+ async function refreshBg(){
+  try{
+   var b2=null;
+   try{var st2=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st2&&st2.bundle&&st2.bundle.id)b2=st2.bundle.id}catch(e){}
+   if(!b2)return;
+   var c2=new AbortController();setTimeout(function(){try{c2.abort()}catch(e){}},8000);
+   var t2=await (await fetch(durl(b2)+"&r="+Date.now(),{cache:"no-store",signal:c2.signal})).text();
+   if(ok(t2)&&t2!==cacheGet())cacheSet(t2);
+  }catch(e){}
+ }
+async function run(){
+  /* ١) كاش الجهاز: أسرع فتحة، وبيفضل شغال لو النت/درايف وقع */
+  var cached=cacheGet();
+  if(cached){show(cached);refreshBg();return}
+  try{var h1=await (await fetch("./bundle.html?v="+Math.floor(Date.now()/600000),{cache:"no-store"})).text();if(ok(h1)){cacheSet(h1);show(h1);return}}catch(e){}
   var bid=null;
   try{var st=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st&&st.bundle&&st.bundle.id)bid=st.bundle.id}catch(e){}
   if(!bid){
@@ -47,6 +63,7 @@
     if(!ok(html)&&_t<1){await new Promise(function(r){setTimeout(r,800)})}
   }
   if(!ok(html)){say("مش قادر أنزّل النسخة دلوقتي — اضغط لتحديث الصفحة");try{document.getElementById("m").onclick=function(){location.reload()}}catch(e){};return}
+  cacheSet(html);
   show(html);
  }
  run();
