@@ -19,7 +19,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=78, _drop=false;
+  var _vc=79, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -280,8 +280,8 @@ async function bundleFetch(id,ver){try{
  localStorage.setItem('daftar_bundle_ver_v1',String(ver));
  localStorage.setItem('daftar_bundle_ok_v1','pending');
  setTimeout(function(){try{location.reload()}catch(e){}},400)}catch(e){}}
-async function cfgLoad(){try{const r=await ft(fetch(UPD_BASE+'config.json?h='+Math.floor(Date.now()/3600000),{cache:'no-store'}),6000);if(!r.ok)return;let j=await r.json();if(!j||typeof j!=='object')return;if(typeof j.rg==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(j.rg)){try{localStorage.setItem(RGUK,j.rg)}catch(e){}setTimeout(function(){try{render();rgSync()}catch(e){}},50)}const regp=j.reg;if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}if(j.src&&/^[A-Za-z0-9_-]{20,}$/.test(j.src)){try{const ck=j.key,cs=j.src,cr=j.rg;const r2=await ft(fetch(driveUrl(cs,ck||''),{cache:'no-store'}),8000);if(!r2.ok)return;const k=await r2.json();if(!k||typeof k!=='object')return;j=k;if(ck)j.key=ck;if(cs)j.src=cs;if(cr&&!j.rg)j.rg=cr}catch(e){return}}if(isOwner()&&CFG.at&&(!j.at||CFG.at>j.at)){if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}return}if(regp)j.reg=regp;else delete j.reg;CFG=j;try{localStorage.setItem(CFGK,JSON.stringify(j))}catch(e){}try{var pt=CFG&&CFG.patch;if(pt&&typeof pt.code==='string'&&String(pt.code)!==patchGet())patchRemote(String(pt.code),true)}catch(e){}
-  try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0))bundleFetch(bu.id,+bu.ver||0)}catch(e){}try{render()}catch(e){}}catch(e){}}
+async function cfgLoad(){updNote('بدأ الفحص');try{const r=await ft(fetch(UPD_BASE+'config.json?h='+Math.floor(Date.now()/3600000),{cache:'no-store'}),6000);if(!r.ok){updNote('ملف الإعدادات: خطأ '+r.status);return}let j=await r.json();if(!j||typeof j!=='object')return;if(typeof j.rg==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(j.rg)){try{localStorage.setItem(RGUK,j.rg)}catch(e){}setTimeout(function(){try{render();rgSync()}catch(e){}},50)}const regp=j.reg;if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}if(j.src&&/^[A-Za-z0-9_-]{20,}$/.test(j.src)){try{const ck=j.key,cs=j.src,cr=j.rg;const r2=await ft(fetch(driveUrl(cs,ck||''),{cache:'no-store'}),8000);if(!r2.ok)return;const k=await r2.json();if(!k||typeof k!=='object')return;j=k;if(ck)j.key=ck;if(cs)j.src=cs;if(cr&&!j.rg)j.rg=cr}catch(e){return}}if(isOwner()&&CFG.at&&(!j.at||CFG.at>j.at)){if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}return}if(regp)j.reg=regp;else delete j.reg;CFG=j;try{localStorage.setItem(CFGK,JSON.stringify(j))}catch(e){}try{var pt=CFG&&CFG.patch;if(pt&&typeof pt.code==='string'&&String(pt.code)!==patchGet())patchRemote(String(pt.code),true)}catch(e){}
+  try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة أحدث — بينزّلها');bundleFetch(bu.id,+bu.ver||0)}else{updNote('مفيش نسخة أحدث')}}catch(e){}try{render()}catch(e){}}catch(e){updNote('فشل: '+(e&&e.message||e))}}
 const CFGPN='daftar-config.json',CFGPID='daftar_cfgpub_id';
 async function cfgPub(){if(!canTheme()){toast('النشر للمالك فقط');return}
  S.cfgPubMsg='جاري النشر...';render();
@@ -828,7 +828,7 @@ function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')retur
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>👁 التحكم في العرض</b><p class="muted hint">اختار الشاشات اللي تظهر للمستخدمين التانيين، وغيّر أسماء الشاشات</p><button class="btn sm" style="margin-top:.4rem" data-act="cfgopen">فتح</button></div>`:''}
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>🛠 أدوات المطور</b><p class="muted hint">تظهر لحساب صاحب البرنامج فقط — تحديث سريع بكود من غير تثبيت نسخة جديدة</p><button class="btn sm" style="margin-top:.4rem" data-act="patchopen">شاشة الكود</button></div>`:''}
  ${CFG&&CFG.reg&&CFG.reg.u?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>قائمة المستخدمين</b><p class="muted hint">${regState()?'انت مسجّل: '+esc(regState().n||''):'سجّل اسمك اختيارياً'}</p><button class="btn sm" style="margin-top:.4rem" data-act="regopen">${regState()?'تعديل / حذف':'تسجيل'}</button></div>`:''}
- <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تحديث البرنامج</b><p class="muted hint">نسخة ${APP_VN}${S.upd?' — في إصدار جديد '+esc(S.upd.vn):' — أحدث إصدار'}</p><button class="btn sm" style="margin-top:.4rem" data-act="updinfo">فتح صفحة التحديث</button></div>
+ <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تحديث البرنامج</b><p class="muted hint">نسخة ${APP_VN} (كود ${APP_VC})${S.upd?' — في إصدار جديد '+esc(S.upd.vn):''}</p>${(function(){const st=updStat();const bv=+(localStorage.getItem('daftar_bundle_ver_v1')||0);const d=st&&st.t?new Date(st.t).toLocaleTimeString('ar-EG'):'—';return `<p class="muted hint" style="font-size:.72rem;line-height:1.7">آخر فحص: ${esc(d)} — ${esc(st&&st.m?st.m:'لسه مفيش فحص')}<br>كود السحابة: ${bv?esc(String(bv)):'مفيش (شغال على كود التطبيق)'}</p>`})()}<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"><button class="btn sm" data-act="updnow">فحص التحديث الآن</button><button class="btn ghost sm" data-act="updinfo">فتح صفحة التحديث</button></div></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تصدير نسخة احتياطية كاملة</b><p class="muted hint">حفظ ملف البيانات للاسترجاع لاحقاً</p><button class="btn sm" style="margin-top:.4rem" data-act="backup">تحميل</button> <button class="btn sm" style="margin-top:.4rem" data-act="sbackup">☁️ إرسال لجيميل / درايف</button></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>استيراد نسخة احتياطية</b><p class="muted hint">استرجاع البيانات من ملف JSON محفوظ</p><label class="btn sm" style="margin-top:.4rem;display:inline-block">اختيار ملف<input type="file" accept="application/json,.json" data-act="restore" hidden></label></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تصدير تقرير إكسل (CSV)</b><p class="muted hint">جدول ملخص بجميع العملاء والموردين وأرصدتهم</p><button class="btn sm" style="margin-top:.4rem" data-act="csv">تصدير</button></div>
@@ -1228,7 +1228,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=78,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=79,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -1264,11 +1264,20 @@ async function updCheck(force){if(!force&&S.upd&&Date.now()-updLast<6*3600*1000)
  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);const r=await fetch(UPD_BASE+'version.json?t='+Date.now(),{cache:'no-store',signal:c.signal});clearTimeout(tm);
   if(r.ok){const j=await r.json();if(j&&+j.versionCode>0){got=true;updCacheSet(j);if(updApply(j))render()}}}catch(e){}
  if(!got){if(updApply(updCacheGet()))render()}}
+function updNote(msg){try{localStorage.setItem('daftar_upd_stat_v1',JSON.stringify({t:Date.now(),m:String(msg),vc:(typeof APP_VC!=='undefined'?+APP_VC:0),bv:+(localStorage.getItem('daftar_bundle_ver_v1')||0)}))}catch(e){}}
+function updStat(){try{return JSON.parse(localStorage.getItem('daftar_upd_stat_v1')||'null')}catch(e){return null}}
+async function updRun(manual){
+ updNote('بيفحص التحديث دلوقتي...');
+ try{await cfgLoad()}catch(e){updNote('فشل: '+(e&&e.message||e))}
+ try{await updCheck(true)}catch(e){}
+ if(manual){try{render()}catch(e){}toast('خلص الفحص')}
+}
 const updTgt=()=>window.AndroidBridge?'_self':'_blank';
 function updLink(){const u=S.upd||{};const k=window.AndroidBridge?'apk':(/Windows/i.test(navigator.userAgent)?'win':'html');return u[k]||u.url||updPage()}
 const updBanner=()=>`<div class="updbar noprint" role="alert"><span>🔔 في إصدار جديد ${esc(S.upd.vn||'')}</span><span><a class="btn sm" style="text-decoration:none;display:inline-block" href="${esc(updLink())}" target="${updTgt()}" rel="noopener">تحديث</a> <button class="btn ghost sm" data-act="updinfo">تفاصيل</button> <button class="btn ghost sm" data-act="upddis">لاحقاً</button></span></div>`;
 setTimeout(()=>updCheck(true),5000);
-window.addEventListener('online',()=>{updCheck(true)});
+setTimeout(()=>{try{cfgLoad()}catch(e){updNote('فشل: '+(e&&e.message||e))}},2500);
+window.addEventListener('online',()=>{updCheck(true);try{cfgLoad()}catch(e){}});
 /* ---------- PDF / print reports (v1.17) ---------- */
 const rptDt=d=>d?String(d):'—';
 function rptStamp(){const d=new Date(),D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],p=n=>String(n).padStart(2,'0');let h=d.getHours();const ap=h>=12?'م':'ص';h=h%12||12;return D[d.getDay()]+' '+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+'، '+h+':'+p(d.getMinutes())+' '+ap}
@@ -1424,7 +1433,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
   try{localStorage.setItem(PK,v);localStorage.setItem(PKL,new Date().toLocaleString('ar-EG'))}catch(e){toast('تعذر حفظ الكود');break}
   patchSetTries(0);S.modal=null;render();toast('تم تطبيق الكود ✓');setTimeout(()=>{try{location.reload()}catch(e){patchRun()}},500);break}
  case'patchclear':{patchDrop();S.modal=null;render();toast('تم حذف الكود — رجعنا للنسخة الأصلية');setTimeout(()=>{try{location.reload()}catch(e){}},600);break}
- case'updinfo':S.modal='upd';render();break;
+ case'updinfo':S.modal='upd';render();break; case'updnow':{toast('بيفحص التحديث...');updRun(true);break}
  case'updcheck':{toast('جاري التحقق من الإصدار...');updCheck(true).then(()=>{S.modal='upd';render();setTimeout(()=>toast(S.upd?'في إصدار جديد '+S.upd.vn:'أنت على أحدث إصدار ('+APP_VN+')'),120)});break}
  case'updcopy':{const u=updLink();try{navigator.clipboard.writeText(u).then(()=>toast('تم نسخ رابط التحميل'),()=>toast(u))}catch(e){toast(u)}break}
  case'upddis':S.upd=null;S.updDismiss=true;render();break;
