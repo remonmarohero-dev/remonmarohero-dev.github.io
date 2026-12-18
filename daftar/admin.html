@@ -102,7 +102,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
   <div class="card" id="act5ScreensCard">
     <h2>شاشات الأنشطة لكل إيميل</h2>
     <p class="muted" style="font-size:.8rem;margin:.2rem 0 .5rem">شاشات الأنشطة لكل إيميل — منفصلة عن عمود «الأنشطة» فوق.</p>
-    <div class="row"><button class="btn ghost" id="a5load">تحميل القائمة</button><span class="muted" id="a5msg"></span></div>
+    <div class="row"><button class="btn ghost" id="a5load">تحميل القائمة</button><button class="btn ghost" id="a5diag">تشخيص الاتصال</button><span class="muted" id="a5msg"></span></div>
     <div style="overflow:auto;margin-top:.6rem"><table id="a5table"><thead><tr><th>الإيميل</th><th>الشاشات</th><th></th></tr></thead><tbody></tbody></table></div>
   </div>
   <div class="card hide" id="usersCard">
@@ -556,6 +556,18 @@ function a5Row(u){
 function a5Msg(t,ok){const m=document.getElementById("a5msg");if(m){m.textContent=t||"";m.className="msg "+(ok===true?"ok":ok===false?"err":"")}}
 document.addEventListener("click",async function(ev){
   const t=ev.target;
+  if(t&&t.id==="a5diag"){
+    a5Msg("بيفحص…","");
+    const out=[];
+    const u="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(accId())+"?alt=media&key="+encodeURIComponent((CFG&&CFG.key)||"");
+    try{const r=await withTimeout(fetch(u,{cache:"no-store"}),8000);out.push("درايف: HTTP "+r.status+" — "+(await r.text()).slice(0,90))}
+    catch(e){out.push("درايف: فشل شبكة ("+(e&&e.name||"?")+": "+(e&&e.message||"")+")")}
+    try{const r2=await withTimeout(fetch("https://www.google.com/generate_204",{mode:"no-cors",cache:"no-store"}),6000);out.push("جوجل عام: تمام")}
+    catch(e){out.push("جوجل عام: فشل ("+(e&&e.name||"?")+")")}
+    out.push("onLine: "+(navigator.onLine?"نعم":"لأ")+" | referrer: "+(document.referrer||"فاضي"));
+    a5Msg(out.join(" — "),true);
+    return;
+  }
   if(t&&t.id==="a5load"){
     a5Msg("بيحمّل…","");
     try{
