@@ -19,7 +19,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=76, _drop=false;
+  var _vc=77, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -496,8 +496,9 @@ function distPost(){
  const ppl=(d.ppl||[]).filter(p=>String(p.name||'').trim()||(+p.amt||0)).map(p=>({name:String(p.name||'').trim(),amt:+p.amt||0}));
  if(!ppl.length&&!tot){toast('مفيش بيانات تتحفظ');return}
  const packs={};DIST_DENS.forEach(k=>{packs[k]=+d.packs[k]||0});
+ const calc=distCalc(d);
  const L=distLogAll();
- L.unshift({id:'dl'+Date.now().toString(36),at:Date.now(),total:tot,packs:packs,ppl:ppl});
+ L.unshift({id:'dl'+Date.now().toString(36),at:Date.now(),total:tot,packs:packs,ppl:ppl,rows:calc.rows,left:calc.left});
  while(L.length>60)L.pop();
  distLogSave(L);
  const nd={packs:{},ppl:[]};DIST_DENS.forEach(k=>{nd.packs[k]=0});
@@ -506,13 +507,69 @@ function distPost(){
 function distLogCard(){
  const L=distLogAll();
  if(!L.length)return '';
+ if(S.dlog){
+  const r=L.filter(x=>x.id===S.dlog)[0];
+  if(r)return distLogDetail(r);
+  S.dlog=null;
+ }
  return `<div class="card" style="padding:.6rem .8rem"><h2>سجل التوزيعات <span class="badge">${L.length}</span></h2>
+  <p class="hint">اضغط على أي توزيع تشوف تفاصيله كاملة.</p>
   ${L.map(r=>`<div style="display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border)">
-    <span style="flex:1;min-width:0;font-size:.85rem"><b>${fmtN(r.total)}</b> — ${(r.ppl||[]).length} شخص<br><span class="muted" style="font-size:.75rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</span></span>
+    <button onclick="distLogOpen('${esc(r.id)}')" style="flex:1;min-width:0;text-align:right;background:none;border:0;font:inherit;padding:.2rem 0;cursor:pointer"><b>${fmtN(r.total)}</b> — ${(r.ppl||[]).length} شخص<br><span class="muted" style="font-size:.75rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</span></button>
     <button class="btn ghost sm" onclick="distLogDel('${esc(r.id)}')" style="padding:.2rem .45rem">حذف</button>
   </div>`).join('')}</div>`;
 }
-function distLogDel(id){distLogSave(distLogAll().filter(x=>x.id!==id));distPaint();toast('اتشال من السجل')}
+function distLogOpen(id){S.dlog=id;distPaint();window.scrollTo(0,0)}
+function distLogBack(){S.dlog=null;distPaint()}
+function distLogUsed(r){return DIST_DENS.filter(k=>(r.rows||[]).some(x=>(x.take[k]||0)>0))}
+function distLogDetail(r){
+ const used=distLogUsed(r);
+ const packs=DIST_DENS.filter(k=>(+((r.packs||{})[k])||0)>0);
+ const rowsTbl=(r.rows||[]).map(x=>`<tr style="border-top:1px solid var(--border)">
+   <td style="text-align:right;padding:.3rem;font-weight:800">${esc(x.name||'—')}</td>
+   <td style="text-align:center;padding:.3rem">${fmtN(x.amt)}</td>
+   ${used.map(k=>`<td style="text-align:center;padding:.3rem">${x.take[k]||''}</td>`).join('')}
+   <td style="text-align:center;padding:.3rem;color:${x.short>0?'#dc2626':'#16a34a'};font-weight:900">${x.short>0?('ناقص '+fmtN(x.short)):'تمام'}</td></tr>`).join('');
+ return `<div class="card" style="padding:.6rem .8rem">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+    <h2 style="margin:0">توزيع ${esc(new Date(r.at).toLocaleDateString('ar-EG'))}</h2>
+    <button class="btn ghost sm" onclick="distLogBack()">رجوع</button>
+  </div>
+  <p class="muted" style="font-size:.78rem;margin:.2rem 0 .5rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</p>
+  <div style="font-weight:900;font-size:.85rem;margin:.3rem 0">الفئات</div>
+  ${packs.length?packs.map(k=>`<div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:1px dashed var(--border);font-size:.85rem"><span>فئة ${k} × ${+((r.packs||{})[k])||0}</span><b>${fmtN((+((r.packs||{})[k])||0)*k)}</b></div>`).join(''):'<p class="hint">مفيش فئات مسجلة.</p>'}
+  <div style="display:flex;justify-content:space-between;margin-top:.45rem;padding-top:.4rem;border-top:1px solid var(--border)"><b>المجموع</b><b>${fmtN(r.total)}</b></div>
+  <div style="font-weight:900;font-size:.85rem;margin:.7rem 0 .2rem">الأشخاص</div>
+  ${(r.rows||[]).length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem"><thead><tr><th style="text-align:right;padding:.3rem">الاسم</th><th style="padding:.3rem">المبلغ</th>${used.map(k=>`<th style="padding:.3rem">${k}</th>`).join('')}<th style="padding:.3rem">الحالة</th></tr></thead><tbody>${rowsTbl}</tbody></table></div>`:'<p class="hint">مفيش أشخاص.</p>'}
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.5rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المتبقي في الدرج</b><b>${fmtN(r.left||0)}</b></div>
+  <div style="display:flex;gap:.4rem;margin-top:.6rem;flex-wrap:wrap">
+    <button class="btn sm" onclick="distLogPrint('${esc(r.id)}')" style="flex:1">طباعة</button>
+    <button class="btn ghost sm" onclick="distLogExport('${esc(r.id)}')" style="flex:1">تصدير إكسل</button>
+    <button class="btn ghost sm" onclick="distLogDel('${esc(r.id)}')">حذف</button>
+  </div>
+ </div>`;
+}
+function distLogPrint(id){
+ const r=distLogAll().filter(x=>x.id===id)[0];if(!r){toast('التوزيع مش موجود');return}
+ const used=distLogUsed(r);
+ const th=used.map(k=>'<th>'+k+'</th>').join('');
+ const tr=(r.rows||[]).map(x=>'<tr><td class="nm">'+esc(x.name||'—')+'</td><td>'+fmtN(x.amt)+'</td>'+used.map(k=>'<td>'+(x.take[k]||'')+'</td>').join('')+'<td class="'+(x.short>0?'bad':'ok')+'">'+(x.short>0?('ناقص '+fmtN(x.short)):'تمام')+'</td></tr>').join('');
+ const packs=DIST_DENS.filter(k=>(+((r.packs||{})[k])||0)>0).map(k=>'<tr><td>فئة '+k+'</td><td>'+((+((r.packs||{})[k])||0))+'</td><td>'+fmtN(((+((r.packs||{})[k])||0))*k)+'</td></tr>').join('');
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>توزيع المال</title><style>body{font-family:system-ui,Tahoma,sans-serif;padding:1.2rem;color:#111} h2{margin:0 0 .2rem;color:#1e3a8a} .sub{color:#555;font-size:.85rem;margin-bottom:.8rem} table{width:100%;border-collapse:collapse;font-size:.9rem;margin-bottom:1rem} th,td{border:1px solid #cbd5e1;padding:.35rem .4rem;text-align:center} th{background:#e8eeff} td.nm{text-align:right;font-weight:800} .ok{color:#16a34a;font-weight:800} .bad{color:#dc2626;font-weight:800} .ft{margin-top:1rem;font-size:.8rem;color:#666;text-align:center}</style></head><body><h2>توزيع المال</h2><div class="sub">'+esc(new Date(r.at).toLocaleString('ar-EG'))+'</div><table><thead><tr><th>الفئة</th><th>العدد</th><th>الإجمالي</th></tr></thead><tbody>'+packs+'</tbody><tfoot><tr><td>المجموع</td><td></td><td>'+fmtN(r.total)+'</td></tr></tfoot></table><table><thead><tr><th>الاسم</th><th>المبلغ</th>'+th+'<th>الحالة</th></tr></thead><tbody>'+tr+'</tbody><tfoot><tr><td>المتبقي في الدرج</td><td>'+fmtN(r.left||0)+'</td>'+used.map(k=>'<td>'+((r.rows||[]).reduce((a,x)=>a+(x.take[k]||0),0))+'</td>').join('')+'<td></td></tr></tfoot></table><div class="ft">تصميم ريمون إبراهيم</div></body></html>';
+ const w=window.open('','_blank');
+ if(w){w.document.write(html);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},350)}
+ else{download(html,'text/html','توزيع_'+new Date(r.at).toISOString().slice(0,10)+'.html')}
+}
+function distLogExport(id){
+ const r=distLogAll().filter(x=>x.id===id)[0];if(!r){toast('التوزيع مش موجود');return}
+ const used=distLogUsed(r);
+ const head=['الاسم','المبلغ'].concat(used.map(k=>'فئة '+k)).concat(['الحالة']);
+ const lines=[head.join(',')];
+ (r.rows||[]).forEach(x=>{lines.push(['"'+(x.name||'')+'"',x.amt].concat(used.map(k=>(x.take[k]||0))).concat([x.short>0?('ناقص '+x.short):'تمام']).join(','))});
+ lines.push(['"المتبقي في الدرج"',(r.left||0)].join(','));
+ download('\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8','توزيع_'+new Date(r.at).toISOString().slice(0,10)+'.csv');
+}
+function distLogDel(id){distLogSave(distLogAll().filter(x=>x.id!==id));if(S.dlog===id)S.dlog=null;distPaint();toast('اتشال من السجل')}
 function distData(){
  let d=null;try{d=ld(DISTK,null)}catch(e){}
  if(!d||typeof d!=='object')d={};
@@ -546,8 +603,8 @@ function distTry(need,avail,dens){
  }
  return rem===0?take:null;
 }
-function distRun(){
- const d=distData();
+function distCalc(d){
+
  const avail={};DIST_DENS.forEach(k=>avail[k]=+d.packs[k]||0);
  const rows=d.ppl.map(p=>({name:String(p.name||''),amt:+p.amt||0,take:{},got:0,short:0}));
  /* الأكبر الأول، واحدة واحدة: كل ورقة كبيرة بتروح لصاحب أكبر احتياج لسه، والفئات الصغيرة تتوزع بدل ما تركن */
@@ -565,7 +622,11 @@ function distRun(){
  });
  rows.forEach(r=>r.short=Math.max(0,Math.round(r.amt-r.got)));
  let left=0;DIST_DENS.forEach(k=>{left+=(avail[k]||0)*k});
- DISTRES={rows:rows,left:left};
+ return {rows:rows,left:left};
+}
+function distRun(){
+ const c=distCalc(distData());
+ DISTRES={rows:c.rows,left:c.left};
  distPaint();
 }
 function distExport(){
@@ -1160,7 +1221,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=75,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=76,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
