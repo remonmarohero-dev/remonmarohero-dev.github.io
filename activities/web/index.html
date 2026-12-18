@@ -884,6 +884,15 @@ function itemsCard(){
     <p class="hint">البنود دي هي اللي تظهر في خانة «بند المصروف» في شاشة القيود وفي الميزانية.</p>
   </div>`;
 }
+var HDREDIT=false;
+const HDRD={l1:'مطرانية البحر الأحمر للأقباط الأرثوذكس',l2:'كنيسة الشهيد العظيم مارمينا العجايبي بالغردقة',l3:'قطاع الأنبا صموئيل للخدمات'};
+function hdrDef(){const h=(DATA&&DATA.hdr)||{};return {l1:(h.l1||HDRD.l1),l2:(h.l2||HDRD.l2),l3:(h.l3||HDRD.l3)}}
+function applyChurch(){try{const h=hdrDef();const el=document.querySelector('.church');if(el)el.textContent=h.l1+' - '+h.l2+' - '+h.l3}catch(e){}}
+function hdrSave(){
+  const g=function(id){const el=document.getElementById(id);return el?String(el.value||'').trim():''};
+  const l1=g('hdr1')||HDRD.l1,l2=g('hdr2')||HDRD.l2,l3=g('hdr3')||HDRD.l3;
+  DATA.hdr={l1:l1,l2:l2,l3:l3};save();HDREDIT=false;applyChurch();render();toast('اتحفظ الهيدر ✓');
+}
 function itemsView(){
   return `<div style="margin-bottom:.5rem"><button class="btn ghost sm" data-act="tab:budget">رجوع للميزانية</button></div>`+itemsCard();
 }
@@ -943,7 +952,8 @@ function budgetView(){
   const net=open+totInc-totExp;
   const pairs=inc.map((x,i)=>x+(exp[i]||'')).join('');
   return `<div class="bgtop">
-      <div class="bgname">مطرانية البحر الأحمر للأقباط الأرثوذكس<br>كنيسة الشهيد العظيم مارمينا العجايبي بالغردقة<br>قطاع الأنبا صموئيل للخدمات</div>
+      <div class="bgname">${esc(hdrDef().l1)}<br>${esc(hdrDef().l2)}<br>${esc(hdrDef().l3)}</div>
+      <button class="btn ghost sm noprint" style="margin-top:.35rem" data-act="hdredit">تعديل الهيدر</button>
       <div class="bgmonth">${bm?'ميزانية شهر '+esc(mon):'ميزانية كل الشهور'}</div>
     </div>
     <div class="monthbar noprint" style="margin:.2rem 0 .6rem">
@@ -982,7 +992,16 @@ function budgetView(){
       <div class="brow"><span>إجمالي المصروفات</span><b>${fmt(totExp)}</b></div>
       <div class="btot"><span>الصافي</span><b style="color:${net<0?'var(--bad)':'var(--ok)'}">${fmt(net)}</b></div>
       <div style="margin-top:.6rem"><button class="btn" data-act="print">طباعة / PDF</button></div>
-    </div>`;
+    </div>
+    ${HDREDIT?`<div class="card noprint"><h2>هيدر الميزانية والتقارير</h2>
+      <p class="hint">الكلام ده بيظهر فوق الميزانية وفي كل التقارير والطباعة. اكتبه مرة واحدة ويثبت.</p>
+      <div class="form entryForm">
+        <div class="full"><label>اسم المطرانية</label><input id="hdr1" value="${esc(hdrDef().l1)}"></div>
+        <div class="full"><label>اسم الكنيسة</label><input id="hdr2" value="${esc(hdrDef().l2)}"></div>
+        <div class="full"><label>اسم القطاع</label><input id="hdr3" value="${esc(hdrDef().l3)}"></div>
+        <div class="full" style="display:flex;gap:.5rem"><button class="btn" data-act="hdrsave" style="flex:1">حفظ الهيدر</button><button class="btn ghost" data-act="hdrcancel" style="flex:0 0 auto">إلغاء</button></div>
+      </div>
+    </div>`:''}`;
 }
 function saveOpening(){
   const el=$('#openBal');const v=parseFloat(String((el&&el.value)||'').replace(',','.'));
@@ -2164,6 +2183,9 @@ document.addEventListener('click',ev=>{
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
   else if(a==='home'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='journal'||a==='budget'||a==='kzn'||a==='debts'||a==='tab:acts'){const vv=a==='tab:acts'?'acts':a;VIEW={v:vv,id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='hdredit'){HDREDIT=true;render();window.scrollTo(0,document.body.scrollHeight);return}
+  else if(a==='hdrcancel'){HDREDIT=false;render()}
+  else if(a==='hdrsave'){hdrSave()}
   else if(a==='items'){VIEW={v:'items',id:null,month:VIEW.month};render();window.scrollTo(0,0)}
   else if(a==='elbill'||a==='elec'||a==='profit'||a==='dist'){VIEW={v:a,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='report'){VIEW={v:'report',id:null,month:''};render();window.scrollTo(0,0)}
@@ -2509,6 +2531,7 @@ try{pageSelfCheck()}catch(e){}
 setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
 setTimeout(function(){try{pageUpdate()}catch(e){}},25000);
 window.addEventListener('online',function(){try{pageUpdateSoon()}catch(e){}});
+try{applyChurch()}catch(e){}
 if(DEDUPED>0)setTimeout(function(){try{toast('اتدمج '+DEDUPED+' نشاط مكرر بنفس الاسم ✓')}catch(e){}},1500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){try{pageUpdateSoon()}catch(e){}}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)gateBoot()});
