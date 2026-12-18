@@ -19,7 +19,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=74, _drop=false;
+  var _vc=76, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -403,7 +403,7 @@ function applyTheme(){const r=document.documentElement.style,t=theme,dk=isDark(t
 const SHK='daftar_sheet_v2';let sheet=ld(SHK,null);if(!sheet||!Array.isArray(sheet.lines))sheet={lines:[],cur:'',op:'+',mem:0};sheet.cur=sheet.cur||'';sheet.op=sheet.op||'+';sheet.mem=+sheet.mem||0;
 const _cc=ld('daftar_calc_v1',null);
 const WELK='daftar_welcome_skip';const hasLocalData=()=>{try{return !!(localStorage.getItem('daftar_accounts_v1')||localStorage.getItem('cash_history_v2')||localStorage.getItem('cash_history_b_v1')||localStorage.getItem('daftar_bank_v1')||localStorage.getItem('daftar_car_v1')||localStorage.getItem('daftar_dist_v1'))}catch(e){return false}};
-const S={view:(!ld(K.pin,null)&&!hasLocalData()&&!(ld('daftar_sync_v1',{}).tok||localStorage.getItem('daftar_sync_tok_v1'))&&!localStorage.getItem(WELK))?'welcome':'lock',pinMode:ld(K.pin,null)?'unlock':'setup',pin:'',pinFirst:'',pinErr:'',tab:'customer',filter:'all',q:'',openEnt:null,modal:null,form:null,online:navigator.onLine,
+const S={view:(!ld(K.pin,null)&&!hasLocalData()&&!(ld('daftar_sync_v1',{}).tok||localStorage.getItem('daftar_sync_tok_v1'))&&!localStorage.getItem(WELK))?'welcome':((ld(K.pin,null)&&(()=>{try{const t=+sessionStorage.getItem('daftar_unlock_at_v1')||0;return t&&(Date.now()-t)<1800000}catch(e){return false}})())?'chooser':'lock'),pinMode:ld(K.pin,null)?'unlock':'setup',pin:'',pinFirst:'',pinErr:'',tab:'customer',filter:'all',q:'',openEnt:null,modal:null,form:null,online:navigator.onLine,
  cashTab:{1:'entry',2:'entry'},bankTab:'entry',bankEdit:null,bankDraft:{packs:{},frac:{},deps:[]},cashDraft:{1:{type:'income',activity:'',items:[],edit:null,input:''},2:{type:'income',activity:'',items:[],edit:null,input:''}},act:0,calc:{cur:'0',prev:null,op:null,fresh:true,last:'',tape:[],done:false,mem:0},confirm:null,shake:false};
 const hist=()=>{const m=(location.hash||'').replace('#','');return['chooser','ledger','cash1','bank','calc','sheet','car'].includes(m)?m:null};
 function go(v){S.view=v;S.openEnt=null;S.modal=null;if(v!=='lock'){history.replaceState(null,'','#'+v)}render();window.scrollTo(0,0)}
@@ -412,7 +412,7 @@ function go(v){S.view=v;S.openEnt=null;S.modal=null;if(v!=='lock'){history.repla
 function bioOk(){try{return !!(window.AndroidBridge&&AndroidBridge.bioReady&&AndroidBridge.bioReady()==='1')}catch(e){return false}}
 function bioBtn(){return bioOk()?'<button class="btn" data-act="bioask" style="margin:.2rem 0 .8rem;padding:.6rem 1.2rem">افتح بالبصمة</button>':''}
 let BIOASKED=false;
-function bioUnlock(){S.pin='';S.pinErr='';go(hist()&&hist()!=='chooser'?hist():'chooser');toast('تم الفتح بالبصمة')}
+function bioUnlock(){unlockMark();S.pin='';S.pinErr='';go(hist()&&hist()!=='chooser'?hist():'chooser');toast('تم الفتح بالبصمة')}
 window.__bioDone=function(ok){if(ok)bioUnlock();else{BIOASKED=false;try{render()}catch(e){}}};
 function bioAskNow(){if(!bioOk())return;try{AndroidBridge.bioAsk()}catch(e){}}
 function pinKey(d){if(S.pin.length>=4)return;S.pin+=d;S.pinErr='';render();if(S.pin.length===4)setTimeout(pinDone,180)}
@@ -420,8 +420,12 @@ function pinDone(){const e=S.pin;
  if(S.pinMode==='offcheck'){if(e===localStorage.getItem(K.pin)){S.pin='';S.pinErr='';try{localStorage.setItem(PINOFF,'1')}catch(x){}S.pinMode='unlock';toast('تم إيقاف الرقم السري');go('chooser')}else{S.shake=true;S.pinErr='الرقم السري غير صحيح!';S.pin='';render();S.shake=false}return}
  if(S.pinMode==='setup'){S.pinFirst=e;S.pin='';S.pinMode='confirm';render();return}
  if(S.pinMode==='confirm'){if(e===S.pinFirst){if(sv(K.pin,e)){S.pin='';S.pinErr='';toast('تم حفظ الرقم السري بنجاح');go('chooser')}}else{S.shake=true;S.pinErr='الرقمان غير متطابقين! حاول مرة أخرى';S.pinMode='setup';S.pinFirst='';S.pin='';render();S.shake=false}return}
- if(e===localStorage.getItem(K.pin)){S.pin='';S.pinErr='';go(hist()&&hist()!=='chooser'?hist():'chooser')}else{S.shake=true;S.pinErr='الرقم السري غير صحيح!';S.pin='';render();S.shake=false}}
-function lockApp(){S.pin='';S.pinErr='';S.pinMode=localStorage.getItem(K.pin)?'unlock':'setup';S.view='lock';S.modal=null;S.openEnt=null;render();toast('تم قفل التطبيق')}
+ if(e===localStorage.getItem(K.pin)){S.pin='';S.pinErr='';unlockMark();go(hist()&&hist()!=='chooser'?hist():'chooser')}else{S.shake=true;S.pinErr='الرقم السري غير صحيح!';S.pin='';render();S.shake=false}}
+const UNLK='daftar_unlock_at_v1',UNLMS=30*60*1000;
+function unlockMark(){try{sessionStorage.setItem(UNLK,String(Date.now()))}catch(e){}}
+function unlockFresh(){try{const t=+sessionStorage.getItem(UNLK)||0;return t&&(Date.now()-t)<UNLMS}catch(e){return false}}
+function unlockClear(){try{sessionStorage.removeItem(UNLK)}catch(e){}}
+function lockApp(){unlockClear();S.pin='';S.pinErr='';S.pinMode=localStorage.getItem(K.pin)?'unlock':'setup';S.view='lock';S.modal=null;S.openEnt=null;render();toast('تم قفل التطبيق')}
 document.addEventListener('keydown',function(ev){try{
  if(S.view!=='lock')return;
  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
@@ -693,7 +697,7 @@ function updModal(){const u=S.upd||{},plat=window.AndroidBridge?'أندرويد'
  ${row(u.html||UPD_BASE+'app.html','🌐 نسخة المتصفح (HTML)')}
  <div class="card" style="padding:.7rem;margin-top:.6rem;font-size:.82rem;line-height:1.7"><b>خطوات التثبيت:</b><br>١) اضغط زر التحميل فوق.<br>٢) لو ظهرت صفحة من جوجل درايف فيها تحذير، اضغط <b>«تنزيل على أي حال» / Download anyway</b>.<br>٣) لما الملف ينزل افتحه واضغط <b>تثبيت</b> (ولو سألك اسمح بالتثبيت من هذا المصدر).<br>٤) بياناتك كلها هتفضل زي ما هي.</div>
  <div class="row2" style="margin-top:.7rem"><button class="btn ghost" data-act="updcopy">نسخ الرابط</button><button class="btn" data-act="updcheck">تحقق من التحديث</button></div>`)}
-const CFGSCREENS=[['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة']];
+const CFGSCREENS=[['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','الأنشطة الخمسة'],['dist','توزيع المال']];
 const cfgHide=k=>{const r=CR();return Array.isArray(r.hide)&&r.hide.indexOf(k)>=0};
 const PINOFF='daftar_pin_off';
 const pinNeeded=()=>{if(localStorage.getItem(PINOFF)==='1')return false;const m=CFG&&CFG.pin;return m==='none'?false:(m==='owner'?!cfgGuest():true)};
@@ -1156,7 +1160,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=74,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=75,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -1441,7 +1445,19 @@ document.addEventListener('submit',ev=>{const f=ev.target.dataset.form;if(!f)ret
   else ledger.transactions.push({id:uid('tx'),entityId:S.openEnt,type:S.form.type,amount:amt,date,note,createdAt:new Date().toISOString()});
   saveLedger();toast(S.form.id?'تم تعديل الحركة بنجاح':'تم تسجيل الحركة بنجاح');S.modal=null;render()}
 });
-document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.rpt){S.rptForm[t.dataset.rpt]=t.value;return}if(t.dataset.nm){const k=t.dataset.nm,v=t.value.trim();if(k==='cash1'){cash[1].s.title=v||CASH_DEF.title;saveCash(1)}else if(k==='bank'){bank.s.title=v||BANK_DEF.title;saveBank();render()}else{if(v)names[k]=v;else delete names[k];sv(NMK,names)}return}
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.rpt){S.rptForm[t.dataset.rpt]=t.value;return}if(t.dataset.nm){const k=t.dataset.nm,v=t.value.trim();
+  if(!canTheme()){toast('تغيير الأسماء للمالك فقط');return}
+  if(k==='cash1'){cash[1].s.title=v||CASH_DEF.title;saveCash(1)}
+  else if(k==='bank'){bank.s.title=v||BANK_DEF.title;saveBank();render()}
+  else{
+    CFG.names=CFG.names||{};
+    if(v)CFG.names[k]=v;else delete CFG.names[k];
+    try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}
+    try{names=CFG.names;sv(NMK,names)}catch(e){}
+    clearTimeout(window.__nmT);
+    window.__nmT=setTimeout(function(){try{cfgPub()}catch(e){}},1200);
+  }
+  return}
  if(t.dataset.bdip){const i=+t.dataset.i,k=t.dataset.bdip;if(!S.bankDraft.deps)S.bankDraft.deps=[];if(!S.bankDraft.deps[i])S.bankDraft.deps[i]={name:'',acc:'',amt:''};S.bankDraft.deps[i][k]=t.value;bankRefresh();return}
  if(t.dataset.bd){const k=t.dataset.bd,dn=t.dataset.den,v=Math.max(0,Math.floor(bankNum(t.value)));if(!S.bankDraft[k])S.bankDraft[k]={};S.bankDraft[k][dn]=v;bankRefresh();return}
  if(t.dataset.bs){const k=t.dataset.bs;bank.s[k]=k==='packSize'?Math.max(1,Math.min(1000,Math.round(+t.value)||100)):t.value;saveBank();if(k==='bank'||k==='beneficiary'){const m=(bank.s.banks||[]).find(x=>x.bank===(bank.s.bank||'').trim()&&x.beneficiary===(bank.s.beneficiary||'').trim());if(m&&m.account){bank.s.account=m.account;saveBank();const a=document.getElementById('b-acc');if(a)a.value=m.account}}if(k==='packSize')bankRefresh();if(k==='fontFamily')render();return}
