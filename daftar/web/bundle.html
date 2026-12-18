@@ -254,16 +254,23 @@ function cfgEm(){return String((S.cfgPrev&&S.cfgPrevEm!=null&&S.cfgPrevEm!==''?S
 function CR(){try{const em=cfgEm();if(!S.cfgPrev){const g=rgRec();if(g&&g.email===em&&g.set&&g.perms)return g.perms}}catch(e){}return CFG}
 const vis=k=>{if(!cfgGuest())return true;const r=CR();return!(Array.isArray(r.hide)&&r.hide.indexOf(k)>=0)};
 function driveUrl(id,k){var kk=k||(CFG&&CFG.key)||'';return 'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media'+(kk?'&key='+encodeURIComponent(kk):'')}
+function ft(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},ms||8000)})])}
 async function bundleFetch(id,ver){try{
- var r=await fetch(driveUrl(id),{cache:'no-store'});
- if(!r.ok)return;var txt=await r.text();
+ /* الأول لينك التحميل المباشر (نفس الهوست الشغال)، وبعده الـAPI */
+ var txt='';
+ try{
+  var r0=await ft(fetch('https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&r='+Date.now(),{cache:'no-store'}),12000);
+  if(r0.ok)txt=await r0.text();
+ }catch(e){txt=''}
+ if(!txt||txt.length<5000){
+  try{var r=await ft(fetch(driveUrl(id),{cache:'no-store'}),12000);if(r.ok)txt=await r.text()}catch(e){}
+ }
  if(!txt||txt.length<5000||txt.indexOf('</html>')<0||txt.indexOf('data-act')<0)return;
  var cur=localStorage.getItem('daftar_bundle_v1');if(cur)localStorage.setItem('daftar_bundle_prev_v1',cur);
  localStorage.setItem('daftar_bundle_v1',JSON.stringify({ver:ver,html:txt}));
  localStorage.setItem('daftar_bundle_ver_v1',String(ver));
  localStorage.setItem('daftar_bundle_ok_v1','pending');
  setTimeout(function(){try{location.reload()}catch(e){}},400)}catch(e){}}
-function ft(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},ms||8000)})])}
 async function cfgLoad(){try{const r=await ft(fetch(UPD_BASE+'config.json?h='+Math.floor(Date.now()/3600000),{cache:'no-store'}),6000);if(!r.ok)return;let j=await r.json();if(!j||typeof j!=='object')return;if(typeof j.rg==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(j.rg)){try{localStorage.setItem(RGUK,j.rg)}catch(e){}setTimeout(function(){try{render();rgSync()}catch(e){}},50)}const regp=j.reg;if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}if(j.src&&/^[A-Za-z0-9_-]{20,}$/.test(j.src)){try{const ck=j.key,cs=j.src,cr=j.rg;const r2=await ft(fetch(driveUrl(cs,ck||''),{cache:'no-store'}),8000);if(!r2.ok)return;const k=await r2.json();if(!k||typeof k!=='object')return;j=k;if(ck)j.key=ck;if(cs)j.src=cs;if(cr&&!j.rg)j.rg=cr}catch(e){return}}if(isOwner()&&CFG.at&&(!j.at||CFG.at>j.at)){if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}return}if(regp)j.reg=regp;else delete j.reg;CFG=j;try{localStorage.setItem(CFGK,JSON.stringify(j))}catch(e){}try{var pt=CFG&&CFG.patch;if(pt&&typeof pt.code==='string'&&String(pt.code)!==patchGet())patchRemote(String(pt.code),true)}catch(e){}
   try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0))bundleFetch(bu.id,+bu.ver||0)}catch(e){}try{render()}catch(e){}}catch(e){}}
 const CFGPN='daftar-config.json',CFGPID='daftar_cfgpub_id';
