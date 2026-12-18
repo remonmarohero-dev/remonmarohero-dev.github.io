@@ -862,9 +862,11 @@ function itemsCard(){
   </div>`;
 }
 function budgetView(){
-  const open=+DATA.opening||0;
-  const mon=new Date().toLocaleDateString('ar-EG',{month:'long'});
-  const yr=new Date().getFullYear();
+  const bm=VIEW.month||'';
+  let open=+DATA.opening||0;
+  if(bm){allEntries().forEach(r=>{const d=String(r.e.date||'');if(d&&d<monthStart(bm)){const v=entVals(r.e);open+=v.inc+v.add+v.settle-v.exp}});open=Math.round(open*100)/100}
+  const mons=(function(){const set={};allEntries().forEach(r=>{const m=String(r.e.date||'').slice(0,7);if(m)set[m]=1});set[curMonth()]=1;return Object.keys(set).sort().reverse()})();
+  const mon=bm?arMonth(bm):'كل الشهور';
   let totInc=0,totExp=0;
   const inc=[],exp=[];
   const BV=DATA.view||{},BH=BV.bHide||{},AH=BV.aHide||{};
@@ -893,7 +895,13 @@ function budgetView(){
   const pairs=inc.map((x,i)=>x+(exp[i]||'')).join('');
   return `<div class="bgtop">
       <div class="bgname">مطرانية البحر الأحمر للأقباط الأرثوذكس<br>كنيسة الشهيد العظيم مارمينا العجايبي بالغردقة<br>قطاع الأنبا صموئيل للخدمات</div>
-      <div class="bgmonth">ميزانية شهر ${esc(mon)} ${yr}</div>
+      <div class="bgmonth">${bm?'ميزانية شهر '+esc(mon):'ميزانية كل الشهور'}</div>
+    </div>
+    <div class="monthbar noprint" style="margin:.2rem 0 .6rem">
+      <select id="bMon" style="font-weight:800">
+        <option value="" ${bm?'':'selected'}>كل الشهور</option>
+        ${mons.map(m=>`<option value="${m}" ${bm===m?'selected':''}>${arMonth(m)}</option>`).join('')}
+      </select>
     </div>
     <div class="bgcols">
       <div class="bgcolh">الايرادات</div>
@@ -2093,6 +2101,7 @@ document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.id==='mSel'){VIEW.month=t.value;render()}
   if(t.id==='jMon'){VIEW.month=(t.value==='')?null:t.value;render()}
+  if(t.id==='bMon'){VIEW.month=(t.value==='')?null:t.value;render();window.scrollTo(0,0)}
   if(t.id==='impFile'&&t.files&&t.files[0])importFile(t.files[0]);
   if(t.id==='bgFile'&&t.files&&t.files[0]){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}pickBgFile(t.files[0]);}
   if(t.id==='ccol'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor(String(t.value||''));render()}
