@@ -862,7 +862,9 @@ function itemsCard(){
   </div>`;
 }
 function budgetView(){
-  const bm=VIEW.month||'';
+  const bAll=!!VIEW.bAll;
+  const bm=bAll?'':(VIEW.month||curMonth());
+  VIEW.month=bAll?null:bm;
   let open=+DATA.opening||0;
   if(bm){allEntries().forEach(r=>{const d=String(r.e.date||'');if(d&&d<monthStart(bm)){const v=entVals(r.e);open+=v.inc+v.add+v.settle-v.exp}});open=Math.round(open*100)/100}
   const mons=(function(){const set={};allEntries().forEach(r=>{const m=String(r.e.date||'').slice(0,7);if(m)set[m]=1});set[curMonth()]=1;return Object.keys(set).sort().reverse()})();
@@ -899,8 +901,8 @@ function budgetView(){
     </div>
     <div class="monthbar noprint" style="margin:.2rem 0 .6rem">
       <select id="bMon" style="font-weight:800">
-        <option value="" ${bm?'':'selected'}>كل الشهور</option>
-        ${mons.map(m=>`<option value="${m}" ${bm===m?'selected':''}>${arMonth(m)}</option>`).join('')}
+        <option value="all" ${bAll?'selected':''}>كل الشهور</option>
+        ${mons.map(m=>`<option value="${m}" ${(!bAll&&bm===m)?'selected':''}>${arMonth(m)}</option>`).join('')}
       </select>
     </div>
     <div class="bgcols">
@@ -2101,7 +2103,7 @@ document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.id==='mSel'){VIEW.month=t.value;render()}
   if(t.id==='jMon'){VIEW.month=(t.value==='')?null:t.value;render()}
-  if(t.id==='bMon'){VIEW.month=(t.value==='')?null:t.value;render();window.scrollTo(0,0)}
+  if(t.id==='bMon'){if(t.value==='all'){VIEW.bAll=true;VIEW.month=null}else{VIEW.bAll=false;VIEW.month=t.value}render();window.scrollTo(0,0)}
   if(t.id==='impFile'&&t.files&&t.files[0])importFile(t.files[0]);
   if(t.id==='bgFile'&&t.files&&t.files[0]){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}pickBgFile(t.files[0]);}
   if(t.id==='ccol'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor(String(t.value||''));render()}
