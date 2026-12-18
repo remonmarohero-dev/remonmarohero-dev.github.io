@@ -179,8 +179,18 @@ async function gisSignIn(){
   });
 }
 async function loadCfg(){
-  const r=await fetch("config.json?h="+Math.floor(Date.now()/3600000),{cache:"no-store"});
-  CFG=await r.json().catch(()=>({})); SETTINGS_ID=(CFG&&CFG.src)||"";
+  /* بيجرّب config.json جنبه، وبعدين نسخة الجذر — عشان اللوحة تشتغل من أى دومين */
+  const paths=["config.json","../config.json","/config.json"];
+  let cfg={};
+  for(const p of paths){
+    try{
+      const r=await fetch(p+"?h="+Math.floor(Date.now()/3600000),{cache:"no-store"});
+      if(!r.ok) continue;
+      const j=await r.json().catch(()=>null);
+      if(j&&(j.src||j.key)){cfg=j;break}
+    }catch(e){}
+  }
+  CFG=cfg; SETTINGS_ID=(CFG&&CFG.src)||"";
   return CFG;
 }
 async function loadSettings(){
