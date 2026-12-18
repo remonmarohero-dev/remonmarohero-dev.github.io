@@ -5,7 +5,7 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>الأنشطة</title>
+<title>قيود محاسبية</title>
 <meta name="theme-color" content="#1e3a8a">
 <style>
 :root{--blue:#1e3a8a;--blue2:#2563eb;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#059669;--bad:#e11d48;--card:#fff;--r:1rem;--rb:.75rem}
@@ -240,7 +240,7 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
 <body>
 
 <div class="topbar">
-  <div style="flex:1"><h1 id="ttl">الأنشطة</h1><div class="sub" id="sub">إيراد ومصروف لكل نشاط</div></div>
+  <div style="flex:1"><h1 id="ttl">قيود محاسبية</h1><div class="sub" id="sub">إيراد ومصروف لكل نشاط</div></div>
   <button class="ibtn" id="btnHome" data-act="home">الرئيسية</button>
   <button class="ibtn" id="btnBack" data-act="home" style="display:none">رجوع</button>
   <button class="ibtn" data-act="settings" title="الإعدادات">⚙️</button>
@@ -353,7 +353,7 @@ function menuView(){
   const linkCard=(SY&&SY.tok)?'':`<div class="card" style="padding:.75rem"><b>المزامنة</b><p class="hint">البيانات بتتزامن على درايف. اربط حساب جوجل مرة واحدة بس، وبعدها المزامنة بتشتغل لوحدها.</p><button class="btn sm" style="margin-top:.4rem" data-act="syin">ربط جوجل مرة واحدة</button></div>`;
   return `<div class="mwrap">
     <div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
-      <h2>الأنشطة الخمسة</h2><p>إيراد ومصروف لكل نشاط</p></div>
+      <h2>قيود محاسبية</h2><p>إيراد ومصروف لكل نشاط</p></div>
     ${linkCard}
     <div class="kpi3">
       <div><span>إيراد</span><b>${fmt(g.i)}</b></div>
@@ -949,7 +949,7 @@ function knownEmail(){try{const a=String((SY&&SY.email)||'');if(a)return a;retur
 function acctGate(){try{return !(SY&&SY.tok)&&!ssoTok()&&!knownEmail()&&localStorage.getItem('act5_signed_v1')!=='1'&&SESS>1}catch(e){return false}}
 function gateHero(sub){
   return `<div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
-    <h2>الأنشطة الخمسة</h2><p>${sub}</p></div>`;
+    <h2>قيود محاسبية</h2><p>${sub}</p></div>`;
 }
 function gateLockIcon(){
   return `<div class="gicon" style="background:#eef2ff"><svg viewBox="0 0 24 24" style="stroke:var(--blue2)"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>`;
