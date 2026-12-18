@@ -99,6 +99,13 @@ th{font-weight:800;color:#334155;font-size:.78rem}
     <p class="muted hide" id="fileInfo"></p>
   </div>
 
+
+  <div class="card" id="act5ScreensCard">
+    <h2>شاشات الأنشطة لكل إيميل</h2>
+    <p class="muted" style="font-size:.8rem;margin:.2rem 0 .5rem">حدد لكل إيميل شاشات تطبيق الأنشطة اللي تظهر له. ده منفصل عن عمود «الأنشطة» اللي فوق (تعديل / مشاهدة).</p>
+    <div class="row"><button class="btn ghost" id="a5load">تحميل القائمة</button><span class="muted" id="a5msg"></span></div>
+    <div style="overflow:auto;margin-top:.6rem"><table id="a5table"><thead><tr><th>الإيميل</th><th>الشاشات</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
   <div class="card hide" id="usersCard">
     <h2>المستخدمون والشاشات</h2>
     <div class="row"><button class="btn ghost" id="loadUsers">تحديث القائمة</button><span class="muted" id="usersMsg"></span></div>
@@ -510,6 +517,44 @@ boot();
   }
  });
 })();
+
+/* ===== شاشات الأنشطة لكل إيميل (ملف حسابات الأنشطة على درايف) ===== */
+const A5LBL={acts:"الأنشطة",journal:"القيود",kzn:"الخزينة",budget:"الميزانية",report:"الملخص",debts:"المدينية",settings:"الإعدادات"};
+function a5Row(u){
+  const on=(u.s&&u.s.length)?u.s:ACT5_SCREENS.slice();
+  return `<tr data-h="${u.h}"><td style="direction:ltr;text-align:left">${u.d||u.h.slice(0,8)}</td><td>${ACT5_SCREENS.map(k=>`<label class="chk"><input type="checkbox" data-a5s="${k}" ${on.indexOf(k)>=0?"checked":""}> ${A5LBL[k]||k}</label>`).join("")}</td><td><button class="btn ghost" data-a5save>حفظ</button></td></tr>`;
+}
+function a5Msg(t,ok){const m=document.getElementById("a5msg");if(m){m.textContent=t||"";m.className="msg "+(ok===true?"ok":ok===false?"err":"")}}
+document.addEventListener("click",async function(ev){
+  const t=ev.target;
+  if(t&&t.id==="a5load"){
+    a5Msg("بيحمّل…","");
+    try{
+      const o=await accGet();
+      const us=Array.isArray(o.users)?o.users:[];
+      const tb=document.querySelector("#a5table tbody");
+      tb.innerHTML=us.length?us.map(a5Row).join(""):'<tr><td colspan="3" class="muted">مفيش إيميلات مسجلة في الأنشطة لسه.</td></tr>';
+      a5Msg("عدد الإيميلات: "+us.length,true);
+    }catch(e){a5Msg("مش قادر أقرا ملف الأنشطة: "+e.message,false)}
+    return;
+  }
+  if(t&&t.getAttribute&&t.hasAttribute("data-a5save")){
+    const tr=t.closest("tr"); if(!tr)return;
+    const h=tr.getAttribute("data-h");
+    const on=[].map.call(tr.querySelectorAll("input[data-a5s]"),function(i){return i.checked?i.getAttribute("data-a5s"):null}).filter(Boolean);
+    if(on.indexOf("acts")<0&&!confirm("هتشيل شاشة الأنشطة من الإيميل ده. نكمّل؟"))return;
+    try{
+      const o=await accGet();
+      const us=Array.isArray(o.users)?o.users:[];
+      let found=false;
+      for(var i=0;i<us.length;i++){if(us[i]&&us[i].h===h){us[i].s=on;us[i].u=Date.now();found=true;break}}
+      if(!found){a5Msg("الإيميل مش موجود في الملف",false);return}
+      o.at=Date.now();
+      await accPut(o);
+      a5Msg("اتحفظ ✓ ("+on.length+" شاشة)",true);
+    }catch(e){a5Msg("فشل الحفظ: "+e.message,false)}
+  }
+},false);
 </script>
 </body>
 </html>
