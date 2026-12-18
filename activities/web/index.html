@@ -143,6 +143,9 @@ body.home-bg .devbox .hint{color:#475569}
 .bgcell{background:var(--card);border:1px solid var(--line);border-radius:.5rem;overflow:hidden;display:flex;flex-direction:column}
 .bgcell .nm{font-size:.64rem;font-weight:900;text-align:center;padding:.26rem .2rem;background:rgba(37,99,235,.08);color:var(--blue);border-bottom:1px solid var(--line)}
 .bgcell.exp .nm{background:rgba(185,28,28,.07);color:#b91c1c}
+.vrow{display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.9rem;font-weight:800}
+.vrow:last-child{border-bottom:0}
+.vrow input{width:20px;height:20px;accent-color:var(--blue)}
 .bgrow{display:flex;justify-content:space-between;align-items:center;gap:.3rem;padding:.28rem .4rem;border-bottom:1px solid var(--line);font-size:.62rem;font-weight:700;color:var(--muted)}
 .bgrow b{direction:ltr;unicode-bidi:plaintext;font-weight:900;color:var(--ink);white-space:nowrap;font-size:.64rem}
 .bgrow.tot{background:rgba(241,245,249,.9);color:var(--ink);font-weight:900;margin-top:auto}
@@ -864,7 +867,9 @@ function budgetView(){
   const yr=new Date().getFullYear();
   let totInc=0,totExp=0;
   const inc=[],exp=[];
-  DATA.acts.forEach(a=>{
+  const BV=DATA.view||{},BH=BV.bHide||{},AH=BV.aHide||{};
+  const showB=k=>!BH[k];
+  DATA.acts.filter(a=>!AH[a.id]).forEach(a=>{
     const t=sumOf(a);
     const pct=(a.pct===undefined?30:+a.pct)||0;
     const pctAmt=Math.round(t.inc*pct)/100;
@@ -872,17 +877,17 @@ function budgetView(){
     const totExpA=t.exp+t.settle+pctAmt+elec;
     totInc+=t.inc;totExp+=totExpA;
     inc.push(`<div class="bgcell"><div class="nm">${esc(a.name)}</div>
-      <div class="bgrow"><span>مبيعات</span><b>${fmt(t.inc)}</b></div>
+      ${showB('inc')?`<div class="bgrow"><span>مبيعات</span><b>${fmt(t.inc)}</b></div>`:''}
       <div class="bgrow"><span>&nbsp;</span><b></b></div>
       <div class="bgrow"><span>&nbsp;</span><b></b></div>
-      <div class="bgrow tot"><span>اجمالى ايرادات ${esc(a.name)}</span><b>${fmt(t.inc)}</b></div></div>`);
+      ${showB('totInc')?`<div class="bgrow tot"><span>اجمالى ايرادات ${esc(a.name)}</span><b>${fmt(t.inc)}</b></div>`:''}</div>`);
     exp.push(`<div class="bgcell exp"><div class="nm">${esc(a.name)}</div>
-      <div class="bgrow"><span>مصاريف</span><b>${fmt(t.exp)}</b></div>
-      <div class="bgrow"><span>سداد مديونيات</span><b>${fmt(t.settle)}</b></div>
-      <div class="bgrow"><span>نسبة ${fmt(pct)}%</span><b>${fmt(pctAmt)}</b></div>
-      <div class="bgrow"><span>صافي بعد الكهرباء</span><b style="color:${(t.inc-t.exp-t.settle-elec)<0?'var(--bad)':'var(--ok)'}">${fmt(t.inc-t.exp-t.settle-elec)}</b></div>
-      <div class="bgrow"><span>الكهرباء</span><b>${fmt(elec)}</b></div>
-      <div class="bgrow tot"><span>اجمالى مصروفات ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div></div>`);
+      ${showB('exp')?`<div class="bgrow"><span>مصاريف</span><b>${fmt(t.exp)}</b></div>`:''}
+      ${showB('settle')?`<div class="bgrow"><span>سداد مديونيات</span><b>${fmt(t.settle)}</b></div>`:''}
+      ${showB('pct')?`<div class="bgrow"><span>نسبة ${fmt(pct)}%</span><b>${fmt(pctAmt)}</b></div>`:''}
+      ${showB('net')?`<div class="bgrow"><span>صافي بعد الكهرباء</span><b style="color:${(t.inc-t.exp-t.settle-elec)<0?'var(--bad)':'var(--ok)'}">${fmt(t.inc-t.exp-t.settle-elec)}</b></div>`:''}
+      ${showB('elec')?`<div class="bgrow"><span>الكهرباء</span><b>${fmt(elec)}</b></div>`:''}
+      ${showB('totExp')?`<div class="bgrow tot"><span>اجمالى مصروفات ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div>`:''}</div>`);
   });
   const net=open+totInc-totExp;
   const pairs=inc.map((x,i)=>x+(exp[i]||'')).join('');
@@ -1290,6 +1295,16 @@ function settingsView(){
     </div></div>`:''}
   ${`<div class="card"><b>شاشة التحكم</b><p class="hint">لوحة صاحب البرنامج — تعديل الكود والنشر لكل المستخدمين</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="panel">فتح</button></div>`}
+  <div class="card"><b>إظهار وإخفاء في الميزانية</b>
+    <p class="hint">اختار البنود اللي تبان جوه كارت كل نشاط، والأنشطة اللي تبان في شاشة الميزانية.</p>
+    ${(()=>{const BV=DATA.view||{},BH=BV.bHide||{},AH=BV.aHide||{};
+      const rows=[['inc','مبيعات'],['totInc','اجمالى ايرادات النشاط'],['exp','مصاريف'],['settle','سداد مديونيات'],['pct','نسبة 30%'],['net','صافي بعد الكهرباء'],['elec','الكهرباء'],['totExp','اجمالى مصروفات النشاط']];
+      return `<div class="hint" style="font-weight:900;margin-top:.4rem">بنود الكارت</div>`+
+      rows.map(r=>`<label class="vrow"><input type="checkbox" data-act="vrow" data-k="${r[0]}" ${BH[r[0]]?'':'checked'}><span>${r[1]}</span></label>`).join('')+
+      `<div class="hint" style="font-weight:900;margin-top:.7rem">الأنشطة</div>`+
+      (DATA.acts.length?DATA.acts.map(a=>`<label class="vrow"><input type="checkbox" data-act="vact" data-id="${esc(a.id)}" ${AH[a.id]?'':'checked'}><span>${esc(a.name)}</span></label>`).join(''):'<p class="hint">مفيش أنشطة.</p>');
+    })()}
+  </div>
   <div class="card"><b>تصدير تقرير إكسل (CSV)</b><p class="hint">جدول ملخص بالأنشطة والإيراد والمصروف والصافي</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="csvall">تصدير</button></div>
   <p class="hint" style="text-align:center">جميع البيانات محفوظة محلياً داخل جهازك ولا تحتاج لأي اتصال بالشبكة.</p>`;
@@ -2027,6 +2042,8 @@ document.addEventListener('click',ev=>{
   else if(a==='bgdel'){clearBg()}
   else if(a==='ccolreset'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor('');render();toast('رجعت الكروت للأبيض')}
   else if(a==='csize'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardSize(+t.dataset.v);render()}
+  else if(a==='vrow'){DATA.view=DATA.view||{};DATA.view.bHide=DATA.view.bHide||{};const k=t.dataset.k;if(t.checked)delete DATA.view.bHide[k];else DATA.view.bHide[k]=1;save();toast(t.checked?'ظهر':'اتخفى')}
+  else if(a==='vact'){DATA.view=DATA.view||{};DATA.view.aHide=DATA.view.aHide||{};const id=t.dataset.id;if(t.checked)delete DATA.view.aHide[id];else DATA.view.aHide[id]=1;save();toast(t.checked?'ظهر في الميزانية':'اتخفى من الميزانية')}
   else if(a==='syin'){SY.err='';SY.msg='';sySave();render();
     (async function(){
       for(let i=0;i<3;i++){
