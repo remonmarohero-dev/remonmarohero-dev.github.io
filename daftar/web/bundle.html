@@ -19,7 +19,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=73, _drop=false;
+  var _vc=74, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -497,7 +497,7 @@ function distTotal(){const d=distData();let t=0;DIST_DENS.forEach(k=>{t+=(+d.pac
 function distSetPack(k,v){const d=distData();d.packs[k]=Math.max(0,Math.floor(+v||0));distSave(d);DISTRES=null;const t=document.getElementById('distTot');if(t)t.textContent=fmtN(distTotal())}
 function distSetName(id,v){const d=distData();const p=d.ppl.find(x=>x.id===id);if(p){p.name=v;distSave(d)}}
 function distSetAmt(id,v){const d=distData();const p=d.ppl.find(x=>x.id===id);if(p){p.amt=Math.max(0,+v||0);distSave(d);DISTRES=null}}
-function distAdd(){const d=distData();d.ppl.push({id:'p'+Date.now().toString(36),name:'',amt:0});distSave(d);DISTRES=null;distPaint()}
+function distAdd(){const d=distData();let id;do{id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}while(d.ppl.some(x=>x.id===id));d.ppl.push({id:id,name:'',amt:0});distSave(d);DISTRES=null;distPaint()}
 function distDel(id){const d=distData();d.ppl=d.ppl.filter(x=>x.id!==id);distSave(d);DISTRES=null;distPaint()}
 function distPaint(){
  const d=distData();const host=document.getElementById('distHost');
@@ -520,23 +520,54 @@ function distTry(need,avail,dens){
 function distRun(){
  const d=distData();
  const avail={};DIST_DENS.forEach(k=>avail[k]=+d.packs[k]||0);
- const dens=DIST_DENS.filter(k=>(avail[k]||0)>0);
- const rows=d.ppl.map(p=>({id:p.id,name:String(p.name||''),amt:+p.amt||0,take:{},got:0,short:0}));
- const order=rows.map((r,i)=>i).sort((a,b)=>rows[b].amt-rows[a].amt);
- order.forEach(i=>{
-  const p=rows[i];
-  if(p.amt<=0)return;
-  const a=distTry(p.amt,avail,dens);
-  if(a){Object.keys(a).forEach(k=>{p.take[k]=(p.take[k]||0)+a[k];p.got+=a[k]*(+k)})}
-  else{
-   let rem=p.amt;
-   dens.forEach(k=>{const n=Math.min(avail[k]||0,Math.floor(rem/(+k)));if(n>0){p.take[k]=(p.take[k]||0)+n;p.got+=n*(+k);rem-=n*(+k);avail[k]-=n}});
+ const rows=d.ppl.map(p=>({name:String(p.name||''),amt:+p.amt||0,take:{},got:0,short:0}));
+ /* الأكبر الأول، واحدة واحدة: كل ورقة كبيرة بتروح لصاحب أكبر احتياج لسه، والفئات الصغيرة تتوزع بدل ما تركن */
+ DIST_DENS.forEach(den=>{
+  let guard=0;
+  while((avail[den]||0)>0&&guard<20000){
+   guard++;
+   let best=-1,bestNeed=0;
+   for(let i=0;i<rows.length;i++){const need=rows[i].amt-rows[i].got;if(need>=den&&need>bestNeed){best=i;bestNeed=need}}
+   if(best<0)break;
+   rows[best].take[den]=(rows[best].take[den]||0)+1;
+   rows[best].got+=den;
+   avail[den]--;
   }
-  p.short=Math.max(0,Math.round(p.amt-p.got));
  });
+ rows.forEach(r=>r.short=Math.max(0,Math.round(r.amt-r.got)));
  let left=0;DIST_DENS.forEach(k=>{left+=(avail[k]||0)*k});
  DISTRES={rows:rows,left:left};
  distPaint();
+}
+function distExport(){
+ if(!DISTRES){toast('اضغط «وزّع» الأول');return}
+ const used=DIST_DENS.filter(k=>DISTRES.rows.some(r=>(r.take[k]||0)>0));
+ const head=['الاسم','المبلغ'].concat(used.map(k=>'فئة '+k)).concat(['الحالة']);
+ const lines=[head.join(',')];
+ let tot=0;
+ DISTRES.rows.forEach(r=>{
+  tot+=r.amt;
+  const cells=[r.name||'-',r.amt].concat(used.map(k=>r.take[k]||0)).concat([r.short>0?('ناقص '+r.short):'تمام']);
+  lines.push(cells.map(x=>{const t=String(x);return /[",\n]/.test(t)?('"'+t.replace(/"/g,'""')+'"'):t}).join(','));
+ });
+ lines.push(['المجموع',tot].concat(used.map(k=>DISTRES.rows.reduce((a,r)=>a+(r.take[k]||0),0))).concat([DISTRES.left>0?('متبقي '+DISTRES.left):'اتوزع كله']).join(','));
+ const csv='\uFEFF'+lines.join('\r\n');
+ download(csv,'text/csv;charset=utf-8','توزيع_المال_'+today()+'.csv');
+ toast('اتنزّل ملف إكسيل');
+}
+function distPrint(){
+ if(!DISTRES){toast('اضغط «وزّع» الأول');return}
+ const used=DIST_DENS.filter(k=>DISTRES.rows.some(r=>(r.take[k]||0)>0));
+ const th=used.map(k=>'<th>'+k+'</th>').join('');
+ const tr=DISTRES.rows.map(r=>'<tr><td class="nm">'+esc(r.name||'—')+'</td><td>'+fmtN(r.amt)+'</td>'+used.map(k=>'<td>'+(r.take[k]||'')+'</td>').join('')+'<td class="'+(r.short>0?'bad':'ok')+'">'+(r.short>0?('ناقص '+fmtN(r.short)):'تمام')+'</td></tr>').join('');
+ const tot=DISTRES.rows.reduce((a,r)=>a+r.amt,0);
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>توزيع المال</title><style>body{font-family:system-ui,Tahoma,sans-serif;padding:1.2rem;color:#111} h2{margin:0 0 .2rem;color:#1e3a8a} .sub{color:#555;font-size:.85rem;margin-bottom:.8rem} table{width:100%;border-collapse:collapse;font-size:.9rem} th,td{border:1px solid #cbd5e1;padding:.35rem .4rem;text-align:center} th{background:#e8eeff} td.nm{text-align:right;font-weight:800} .ok{color:#16a34a;font-weight:800} .bad{color:#dc2626;font-weight:800} tfoot td{font-weight:900;background:#f1f5f9} .ft{margin-top:1rem;font-size:.8rem;color:#666;text-align:center}</style></head><body><h2>توزيع المال</h2><div class="sub">'+esc(new Date().toLocaleString('ar-EG'))+'</div><table><thead><tr><th>الاسم</th><th>المبلغ</th>'+th+'<th>الحالة</th></tr></thead><tbody>'+tr+'</tbody><tfoot><tr><td>المجموع</td><td>'+fmtN(tot)+'</td>'+used.map(k=>'<td>'+DISTRES.rows.reduce((a,r)=>a+(r.take[k]||0),0)+'</td>').join('')+'<td>'+(DISTRES.left>0?('متبقي '+fmtN(DISTRES.left)):'اتوزع كله')+'</td></tr></tfoot></table><div class="ft">تصميم ريمون إبراهيم</div></body></html>';
+ try{
+  const w=window.open('','_blank');
+  if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(function(){try{w.focus();w.print()}catch(e){}},350);return}
+ }catch(e){}
+ if(window.AndroidBridge&&AndroidBridge.printPage){try{AndroidBridge.printPage();return}catch(e){}}
+ window.print();
 }
 function distCards(d){
  const tot=distTotal();
@@ -575,6 +606,10 @@ function distCards(d){
    <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
     <button class="btn ghost sm" onclick="distAdd()">+ إضافة شخص</button>
     <button class="btn sm" onclick="distRun()">وزّع</button>
+   </div>
+   <div style="display:flex;gap:.4rem;margin-top:.45rem;flex-wrap:wrap">
+    <button class="btn ghost sm" onclick="distExport()">💾 تصدير إكسيل</button>
+    <button class="btn ghost sm" onclick="distPrint()">🖨 طباعة</button>
    </div>
   </div>${out}`;
 }
