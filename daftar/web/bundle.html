@@ -427,7 +427,7 @@ function vLock(){const t=S.pinMode==='offcheck'?'أدخل الرقم السري 
 
 /* ---------- views ---------- */
 function vChooser(){return `<div class="pin"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">${esc(names.chooser||'اختر البرنامج')}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">تقدر ترجع وتختار التاني في أي وقت</p></div>
- <div class="chooser">${[["cash1","cash",cash[1].s.title||CASH_DEF.title],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book","الأنشطة الخمسة"]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}</div>
+ <div class="chooser">${[["cash1","cash",cash[1].s.title||CASH_DEF.title],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book","الأنشطة الخمسة"],["dist","cash","توزيع المال"]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.1rem"><button class="hb" style="justify-content:center" data-act="modal" data-v="theme">${ic('palette',16)} المظهر والخلفية</button><button class="hb" style="justify-content:center" data-act="modal" data-v="settings">${ic('gear',16)} الإعدادات</button><button class="hb" style="justify-content:center" data-act="modal" data-v="sync">☁️ المزامنة</button><button class="hb" style="justify-content:center" data-act="lock">${ic('lock')} قفل التطبيق</button></div>
  ${S.upd?`<div style="opacity:.55;font-size:.7rem;margin-top:.2rem"><button data-act="updinfo" style="font-size:.7rem;font-weight:800;text-decoration:underline;background:none;border:0;color:inherit;cursor:pointer;padding:0">في إصدار جديد ${esc(S.upd.vn)}</button></div>`:''}</div>`}
 
@@ -461,6 +461,110 @@ function act5Mount(){
 }
 function act5Perm(){try{if(isOwner())return 'edit';const p=CR()||{};return p.act5==='view'?'view':'edit'}catch(e){return 'edit'}}
 function act5Bridge(){try{const f=ACT5F;if(!f||!f.contentWindow)return;const t=sy.tok||{};if(!t.at)return;f.contentWindow.postMessage({t:'act5_sso',at:t.at,exp:t.exp||0,em:sy.email||'',perm:act5Perm()},'*')}catch(e){}}
+
+/* ---------- توزيع المال: فئات + أشخاص + توزيع بالظبط ---------- */
+const DIST_DENS=[200,100,50,20,10,5,1];
+const DISTK='daftar_dist_v1';
+let DISTRES=null;
+function distData(){
+ let d=null;try{d=ld(DISTK,null)}catch(e){}
+ if(!d||typeof d!=='object')d={};
+ if(!d.packs||typeof d.packs!=='object')d.packs={};
+ DIST_DENS.forEach(k=>{if(d.packs[k]===undefined)d.packs[k]=0});
+ if(!Array.isArray(d.ppl))d.ppl=[];
+ return d;
+}
+function distSave(d){try{sv(DISTK,d||distData())}catch(e){}}
+function distTotal(){const d=distData();let t=0;DIST_DENS.forEach(k=>{t+=(+d.packs[k]||0)*k});return t}
+function distSetPack(k,v){const d=distData();d.packs[k]=Math.max(0,Math.floor(+v||0));distSave(d);DISTRES=null;distPaint()}
+function distSetName(id,v){const d=distData();const p=d.ppl.find(x=>x.id===id);if(p){p.name=v;distSave(d)}}
+function distSetAmt(id,v){const d=distData();const p=d.ppl.find(x=>x.id===id);if(p){p.amt=Math.max(0,+v||0);distSave(d);DISTRES=null;distPaint()}}
+function distAdd(){const d=distData();d.ppl.push({id:'p'+Date.now().toString(36),name:'',amt:0});distSave(d);DISTRES=null;distPaint()}
+function distDel(id){const d=distData();d.ppl=d.ppl.filter(x=>x.id!==id);distSave(d);DISTRES=null;distPaint()}
+function distPaint(){
+ const d=distData();const host=document.getElementById('distHost');
+ if(!host)return;
+ host.innerHTML=distCards(d);
+}
+function distTry(need,avail,dens){
+ let rem=Math.round(need);const take={};
+ for(let i=0;i<dens.length;i++){
+  const den=dens[i];
+  if(rem<=0)break;
+  const maxNote=Math.min(avail[den]||0,Math.floor(rem/den));
+  let cap=0;for(let j=i+1;j<dens.length;j++)cap+=(avail[dens[j]]||0)*dens[j];
+  let k=maxNote;
+  while(k>0&&(rem-k*den)>cap)k--;
+  if(k>0){take[den]=k;rem-=k*den;avail[den]-=k}
+ }
+ return rem===0?take:null;
+}
+function distRun(){
+ const d=distData();
+ const avail={};DIST_DENS.forEach(k=>avail[k]=+d.packs[k]||0);
+ const dens=DIST_DENS.filter(k=>(avail[k]||0)>0);
+ const rows=d.ppl.map(p=>({id:p.id,name:String(p.name||''),amt:+p.amt||0,take:{},got:0,short:0}));
+ const order=rows.map((r,i)=>i).sort((a,b)=>rows[b].amt-rows[a].amt);
+ order.forEach(i=>{
+  const p=rows[i];
+  if(p.amt<=0)return;
+  const a=distTry(p.amt,avail,dens);
+  if(a){Object.keys(a).forEach(k=>{p.take[k]=(p.take[k]||0)+a[k];p.got+=a[k]*(+k)})}
+  else{
+   let rem=p.amt;
+   dens.forEach(k=>{const n=Math.min(avail[k]||0,Math.floor(rem/(+k)));if(n>0){p.take[k]=(p.take[k]||0)+n;p.got+=n*(+k);rem-=n*(+k);avail[k]-=n}});
+  }
+  p.short=Math.max(0,Math.round(p.amt-p.got));
+ });
+ let left=0;DIST_DENS.forEach(k=>{left+=(avail[k]||0)*k});
+ DISTRES={rows:rows,left:left};
+ distPaint();
+}
+function distCards(d){
+ const tot=distTotal();
+ const denRows=DIST_DENS.map(k=>`<div style="display:flex;align-items:center;gap:.7rem;padding:.2rem 0">
+   <span style="font-weight:900;font-size:.95rem;min-width:2.6rem">${k}</span>
+   <input type="number" inputmode="numeric" min="0" step="1" value="${+d.packs[k]||0}" oninput="distSetPack('${k}',this.value)" style="width:5.5rem;text-align:center;padding:.35rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.95rem;background:#fff">
+ </div>`).join('');
+ const pplRows=(d.ppl||[]).map(p=>`<div style="display:flex;align-items:center;gap:.35rem;padding:.22rem 0">
+   <input type="text" value="${esc(p.name||'')}" placeholder="الاسم أو الرقم" oninput="distSetName('${esc(p.id)}',this.value)" style="flex:1 1 40%;min-width:0;padding:.35rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;background:#fff">
+   <input type="number" inputmode="decimal" min="0" value="${+p.amt||0}" placeholder="المبلغ" oninput="distSetAmt('${esc(p.id)}',this.value)" style="flex:0 0 5.2rem;width:5.2rem;text-align:center;padding:.35rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;background:#fff">
+   <button class="btn ghost sm" onclick="distDel('${esc(p.id)}')" style="padding:.2rem .45rem;flex:0 0 auto">حذف</button>
+ </div>`).join('');
+ let out='';
+ if(DISTRES){
+  const used=DIST_DENS.filter(k=>DISTRES.rows.some(r=>(r.take[k]||0)>0));
+  out=`<div class="card" style="padding:.6rem .8rem"><h2>التوزيع</h2>
+   <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem">
+    <thead><tr><th style="text-align:right;padding:.3rem">الاسم</th><th style="padding:.3rem">المبلغ</th>${used.map(k=>`<th style="padding:.3rem">${k}</th>`).join('')}<th style="padding:.3rem">الحالة</th></tr></thead>
+    <tbody>${DISTRES.rows.map(r=>`<tr style="border-top:1px solid var(--border)">
+      <td style="text-align:right;padding:.3rem;font-weight:800">${esc(r.name||'—')}</td>
+      <td style="text-align:center;padding:.3rem">${fmtN(r.amt)}</td>
+      ${used.map(k=>`<td style="text-align:center;padding:.3rem">${r.take[k]||''}</td>`).join('')}
+      <td style="text-align:center;padding:.3rem;color:${r.short>0?'#dc2626':'#16a34a'};font-weight:900">${r.short>0?('ناقص '+fmtN(r.short)):'تمام'}</td>
+    </tr>`).join('')}</tbody></table></div>
+   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.55rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المتبقي في الدرج</b><b style="font-size:1.05rem">${fmtN(DISTRES.left)}</b></div>
+  </div>`;
+ }
+ return `<div class="card" style="padding:.6rem .8rem"><h2>الفئات</h2>
+   <p class="hint">اكتب عدد الأوراق اللي معاك من كل فئة.</p>
+   ${denRows}
+   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.55rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المجموع</b><b style="font-size:1.05rem">${fmtN(tot)}</b></div>
+  </div>
+  <div class="card" style="padding:.6rem .8rem"><h2>الأشخاص</h2>
+   <p class="hint">اكتب الاسم (أو الرقم) والمبلغ اللي بياخده كل واحد.</p>
+   ${pplRows||'<p class="hint">مفيش أسماء لسه.</p>'}
+   <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
+    <button class="btn ghost sm" onclick="distAdd()">+ إضافة شخص</button>
+    <button class="btn sm" onclick="distRun()">وزّع</button>
+   </div>
+  </div>${out}`;
+}
+function vDist(){
+ const back=`<button class="hb" data-act="go" data-v="chooser">رجوع</button>`;
+ return header('توزيع المال',back)+`<main><div id="distHost">${distCards(distData())}</div></main>`;
+}
+
 function header(title,extra=''){return `<header class="hdr"><div class="hdr-in"><div class="brand"><button class="hb" data-act="go" data-v="chooser" aria-label="القائمة الرئيسية">${ic('menu')}</button><div style="min-width:0"><h1>${esc(title)}</h1><div class="badge-off"><span class="dot ${S.online?'':'off'}"></span>${S.online?'جاهز بدون إنترنت 100%':'وضع عدم الاتصال (Offline 100%)'}</div></div></div><div class="acts">${extra}</div></div></header>`}
 function vLedger(){
  const T=totals(),q=S.q.trim().toLowerCase();
@@ -922,7 +1026,7 @@ setTimeout(()=>{if(sy.tok)syncNow(false)},4000);
 window.addEventListener('online',()=>{if(sy.tok)syncNow(false)});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sy.tok){let _t=false;try{const e=document.activeElement;_t=!!e&&(e.tagName==='INPUT'||e.tagName==='TEXTAREA')}catch(x){}if(!_t)syncNow(false)}});
 function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=null;document.body.classList.toggle('nothm',!canTheme());applyTheme();
  if(S.view==='lock'&&!localStorage.getItem(K.pin)&&S.pinMode!=='setup'&&S.pinMode!=='confirm'){S.pin='';S.view='chooser'}
- let h='';if(S.view==='welcome')h=vWelcome();else if(S.view==='lock')h=vLock();else if(S.view==='chooser')h=vChooser();else if(S.view==='ledger')h=vLedger()+vModal();else if(S.view==='cash1')h=vCash(1);else if(S.view==='bank')h=vBank();else if(S.view==='calc')h=vCalc();else if(S.view==='sheet')h=vSheet();else if(S.view==='car')h=vCar();else if(S.view==='act5')h=act5View();
+ let h='';if(S.view==='welcome')h=vWelcome();else if(S.view==='lock')h=vLock();else if(S.view==='chooser')h=vChooser();else if(S.view==='ledger')h=vLedger()+vModal();else if(S.view==='cash1')h=vCash(1);else if(S.view==='bank')h=vBank();else if(S.view==='calc')h=vCalc();else if(S.view==='sheet')h=vSheet();else if(S.view==='car')h=vCar();else if(S.view==='act5')h=act5View();else if(S.view==='dist')h=vDist();
  if(S.view!=='ledger'&&S.modal)h+=vModal();
  {const _g=rgGate();if(_g){h=vGate(_g)+(S.modal==='sync'?vModal():'');S.rpt=null}}
  if(S.rpt)h=vReport();else if(S.upd&&S.view!=='lock')h=updBanner()+h;
