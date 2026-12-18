@@ -1937,6 +1937,7 @@ document.addEventListener('click',ev=>{
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
   else if(a==='home'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='journal'||a==='budget'||a==='kzn'||a==='debts'||a==='tab:acts'){const vv=a==='tab:acts'?'acts':a;VIEW={v:vv,id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='elbill'||a==='elec'||a==='profit'){VIEW={v:a,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='report'){VIEW={v:'report',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='newact'){VIEW={v:'new',id:null,month:''};render()}
   else if(a==='addact'){addAct()}
