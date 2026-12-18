@@ -225,7 +225,7 @@ async function accGet(){
   }catch(e){
     /* درايف مش رادّ — نقرا نسخة محفوظة على نفس الموقع، والقراءة بس */
     try{
-      const r=await fetch("./a5accounts.json?t="+Date.now(),{cache:"no-store"});
+      const r=await fetch("./a5acc.json?t="+Date.now(),{cache:"no-store"});
       if(!r.ok) throw e;
       const o=await r.json();
       A5OFF=true;return o;
@@ -360,16 +360,27 @@ function whyErr(e){
   return m||"خطأ غير معروف";
 }
 async function driveRead(id){
-  const k=(CFG&&CFG.key)||"";
-  if(k){
-    const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media&key="+encodeURIComponent(k),{cache:"no-store"});
-    if(!r.ok) throw new Error("drive "+r.status);
-    return await r.text();
+  const CK="dc_"+id;
+  try{
+    const k=(CFG&&CFG.key)||"";
+    let txt;
+    if(k){
+      const r=await withTimeout(fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media&key="+encodeURIComponent(k),{cache:"no-store"}),8000);
+      if(!r.ok) throw new Error("drive "+r.status);
+      txt=await r.text();
+    }else{
+      const at=await access();
+      const r=await withTimeout(fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media",{headers:{Authorization:"Bearer "+at},cache:"no-store"}),8000);
+      if(!r.ok) throw new Error("drive "+r.status);
+      txt=await r.text();
+    }
+    try{localStorage.setItem(CK,txt)}catch(e){}
+    return txt;
+  }catch(e){
+    /* درايف مش رادّ: نستخدم آخر نسخة اتقرت على الجهاز ده */
+    try{const c=localStorage.getItem(CK);if(c)return c}catch(_){}
+    throw e;
   }
-  const at=await access();
-  const r=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media",{headers:{Authorization:"Bearer "+at},cache:"no-store"});
-  if(!r.ok) throw new Error("drive "+r.status);
-  return await r.text();
 }
 async function currentBundle(){
   let s={};try{s=await loadSettings()||{}}catch(e){}
