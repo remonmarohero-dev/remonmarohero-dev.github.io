@@ -857,8 +857,50 @@ function vCar(){const V=carView(),i=carData.info;
  <div class="card" data-box="car.summary" style="padding:.7rem .9rem;margin-bottom:.6rem"><div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-bottom:.4rem"><span style="display:flex;align-items:center;gap:.3rem"><button class="btn ghost sm" data-act="carmon" data-v="-1" ${carAll?'disabled':''} aria-label="الشهر السابق">▶</button><b style="min-width:7rem;text-align:center">${carAll?'كل الشهور':esc(carMonthLabel(carMonth))}</b><button class="btn ghost sm" data-act="carmon" data-v="1" ${carAll?'disabled':''} aria-label="الشهر التالي">◀</button></span><button class="btn ghost sm" data-act="carall">${carAll?'شهر واحد':'كل الشهور'}</button></div>
  <div style="font-weight:800;margin-bottom:.2rem">ملخص المصاريف ${carAll?'(كل الشهور)':'— '+esc(carMonthLabel(carMonth))}</div>${sum}<div style="display:flex;justify-content:space-between;border-top:2px solid rgba(128,128,128,.3);margin-top:.5rem;padding-top:.4rem;font-size:1.1rem"><b>إجمالي المصاريف</b><b>${fmt(V.all)}</b></div><div style="display:flex;justify-content:space-between;margin-top:.3rem;font-size:1.05rem;color:#16a34a"><b>إجمالي الإيرادات</b><b>${fmt(V.rall)}</b></div><div style="display:flex;justify-content:space-between;border-top:1px dashed rgba(128,128,128,.4);margin-top:.35rem;padding-top:.35rem;font-size:1.1rem;color:${V.rall-V.all<0?'#dc2626':'#16a34a'}"><b>الصافي (إيرادات - مصاريف)</b><b dir="ltr">${fmt(V.rall-V.all)}</b></div></div>
  <div class="noprint" data-box="car.actions" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem"><button class="btn" data-act="carnew">➕ إضافة سجل</button><button class="btn" style="background:#16a34a" data-act="carrnew">💰 إضافة إيراد</button><button class="btn ghost" data-act="carxls">💾 Excel</button><button class="btn ghost" data-act="carrpt">📅 تقرير بفترة</button><button class="btn ghost" data-act="carpdf">📄 حفظ / طباعة PDF</button></div>
- <div data-box="car.logs"><div style="font-weight:800;margin-bottom:.4rem">السجلات (${V.sel.length})</div>${rows||'<div class="card muted" style="padding:1rem;text-align:center">لا توجد سجلات في هذه الفترة</div>'}</div>
+ ${carFuelCmp()}<div data-box="car.logs"><div style="font-weight:800;margin-bottom:.4rem">السجلات (${V.sel.length})</div>${rows||'<div class="card muted" style="padding:1rem;text-align:center">لا توجد سجلات في هذه الفترة</div>'}</div>
  <div data-box="car.revs"><div style="font-weight:800;margin:.8rem 0 .4rem">💰 الإيرادات (${V.rsel.length})</div>${rrows||'<div class="card muted" style="padding:1rem;text-align:center">لا توجد إيرادات في هذه الفترة</div>'}</div></main>`}
+
+/* ---------- مقارنة استهلاك البنزين والغاز من عداد الكيلومتر ---------- */
+function carFuelCmp(){
+ const logs=(carData.logs||[]).filter(l=>l&&(+l.km>0));
+ if(logs.length<4)return '';
+ const kinds=[['petrol','⛽ بنزين','لتر'],['gas','🔥 غاز','متر مكعب']];
+ const res=[];
+ kinds.forEach(k=>{
+  const arr=logs.filter(l=>l.cat===k[0]&&(+l.lit>0)).slice().sort((a,b)=>(+a.km)-(+b.km));
+  let dist=0,lit=0,cost=0,pairs=0;
+  for(let i=1;i<arr.length;i++){
+   const d=(+arr[i].km)-(+arr[i-1].km);
+   const L=+arr[i].lit||0;
+   if(d>0&&L>0){dist+=d;lit+=L;cost+=(+arr[i].cost||0);pairs++}
+  }
+  if(pairs>0&&dist>0&&lit>0)res.push({k:k[0],label:k[1],unit:k[2],dist:dist,lit:lit,cost:cost,pairs:pairs,
+    per:dist/lit,cpk:cost/dist,cpkRaw:(cost/dist)});
+ });
+ if(res.length<1)return '';
+ let best=null;res.forEach(r=>{if(!best||r.cpk<best.cpk)best=r});
+ const cards=res.map(r=>{
+  const win=(best&&r.k===best.k&&res.length>1);
+  return `<div class="card" style="padding:.6rem .8rem;margin-bottom:.5rem;border-right:5px solid ${r.k==='gas'?'#0891b2':'#dc2626'}${win?';box-shadow:0 0 0 2px #16a34a inset':''}">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem">
+    <b>${r.label}</b>${win?'<span style="background:#16a34a;color:#fff;font-size:.72rem;font-weight:900;padding:.12rem .5rem;border-radius:1rem">الأوفر</span>':''}
+   </div>
+   <div style="font-size:.9rem;line-height:1.95;margin-top:.25rem">
+    المسافة: <b>${fmtN(Math.round(r.dist))}</b> كم ·
+    الكمية: <b>${fmtN(+r.lit.toFixed(2))}</b> ${r.unit}<br>
+    الاستهلاك: <b>${fmtN(+r.per.toFixed(2))}</b> كم لكل ${r.unit}<br>
+    التكلفة: <b>${fmtN(+r.cpk.toFixed(3))}</b> لكل كم
+   </div>
+  </div>`;
+ }).join('');
+ const note=res.length>1?`<div style="margin-top:.35rem;font-size:.85rem;color:#16a34a;font-weight:800">الأوفر: ${best.label} — ${fmtN(+best.cpk.toFixed(3))} لكل كم</div>`:'<div style="margin-top:.35rem;font-size:.82rem" class="muted">محتاج تعبئتين على الأقل من كل نوع عشان المقارنة تظبط.</div>';
+ return `<div class="card" data-box="car.fuelcmp" style="padding:.7rem .9rem;margin-bottom:.6rem">
+  <div style="font-weight:800;margin-bottom:.35rem">⛽ مقارنة البنزين والغاز</div>
+  ${cards}${note}
+  <div class="muted" style="font-size:.75rem;margin-top:.3rem">الحساب: المسافة بين كل تعبئة واللي قبلها من نفس النوع، والكمية اللي اتفتحت في التعبئة الجديدة.</div>
+ </div>`;
+}
+
 function carTypeUI(cat){const fuel=(cat==='petrol'||cat==='solar'||cat==='gas'),maint=(cat==='maint');
  const fb=$('#c-fuel'),mb=$('#c-maint');if(fb)fb.style.display=fuel?'':'none';if(mb)mb.style.display=maint?'':'none';
  const cf=$('#c-cost-fg'),df=$('#c-desc-fg'),wf=$('#c-who-fg');
