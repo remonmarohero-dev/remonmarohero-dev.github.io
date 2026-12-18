@@ -215,7 +215,23 @@ async function putSettings(obj){
 /* ===== باسورد المستخدمين (ملف حسابات الأنشطة) ===== */
 const ACT5_SCREENS=["acts","journal","kzn","budget","report","debts","settings"];
 function accId(){return (CFG&&CFG.acc)||"1v6ILSUE0teT69JNKT2WIuT9IUS_kx82t"}
-async function accGet(){const t=await driveRead(accId());let o={};try{o=JSON.parse(t)||{}}catch(e){throw new Error("ملف حسابات الأنشطة مش مقروء")}return o}
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},ms)})])}
+let A5OFF=false;
+async function accGet(){
+  try{
+    const t=await withTimeout(driveRead(accId()),7000);
+    let o={};try{o=JSON.parse(t)||{}}catch(e){throw new Error("ملف حسابات الأنشطة مش مقروء")}
+    A5OFF=false;return o;
+  }catch(e){
+    /* درايف مش رادّ — نقرا نسخة محفوظة على نفس الموقع، والقراءة بس */
+    try{
+      const r=await fetch("./a5accounts.json?t="+Date.now(),{cache:"no-store"});
+      if(!r.ok) throw e;
+      const o=await r.json();
+      A5OFF=true;return o;
+    }catch(e2){throw e}
+  }
+}
 async function accPut(o){const at=await access();const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(accId())+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify(o)});if(!r.ok)throw new Error("drive "+r.status);return true}
 function pinHash(pw,salt){var h=sha256hex(String(salt||"")+":"+String(pw||""));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||""));return h}
 function maskEm(em){const s=String(em||"");const i=s.indexOf("@");if(i<1)return s;const l=s.slice(0,i),d=s.slice(i+1);return (l.length>2?l.slice(0,2):l.slice(0,1))+"***@"+d}
@@ -536,8 +552,8 @@ document.addEventListener("click",async function(ev){
       const us=Array.isArray(o.users)?o.users:[];
       const tb=document.querySelector("#a5table tbody");
       tb.innerHTML=us.length?us.map(a5Row).join(""):'<tr><td colspan="3" class="muted">مفيش إيميلات مسجلة في الأنشطة لسه.</td></tr>';
-      a5Msg("عدد الإيميلات: "+us.length,true);
-    }catch(e){a5Msg("مش قادر أقرا ملف الأنشطة: "+e.message,false)}
+      a5Msg(A5OFF?("عدد الإيميلات: "+us.length+" — من نسخة محفوظة (درايف مش رادّ، الحفظ مقفول)"):("عدد الإيميلات: "+us.length),true);
+    }catch(e){a5Msg("مش قادر أقرا ملف الأنشطة: "+e.message+" — جرّب «تحميل القائمة» تاني.",false)}
     return;
   }
   if(t&&t.getAttribute&&t.hasAttribute("data-a5save")){
@@ -545,6 +561,7 @@ document.addEventListener("click",async function(ev){
     const h=tr.getAttribute("data-h");
     const on=[].map.call(tr.querySelectorAll("input[data-a5s]"),function(i){return i.checked?i.getAttribute("data-a5s"):null}).filter(Boolean);
     if(on.indexOf("acts")<0&&!confirm("هتشيل شاشة الأنشطة من الإيميل ده. نكمّل؟"))return;
+    if(A5OFF){a5Msg("مش هحفظ وانت على نسخة محفوظة — اضغط «تحميل القائمة» الأول لما درايف يرجع.",false);return}
     try{
       const o=await accGet();
       const us=Array.isArray(o.users)?o.users:[];
