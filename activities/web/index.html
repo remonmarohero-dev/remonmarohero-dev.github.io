@@ -471,6 +471,11 @@ function saveElTotal(){const el=document.getElementById('elTotal');DATA.elTotal=
 function itemAdd(){const el=document.getElementById('newItem');const n=((el&&el.value)||'').trim();if(!n){toast('اكتب اسم البند');return}const list=items().slice();if(list.some(x=>x===n)){toast('البند موجود');return}list.push(n);DATA.items=list;save();render();toast('اتضاف البند ✓')}
 function itemRen(i){const list=items().slice();const n=prompt('اسم البند الجديد:',list[i]);if(n===null)return;const v=String(n).trim();if(!v){toast('الاسم فاضي');return}list[i]=v;DATA.items=list;save();render();toast('اتعدل البند ✓')}
 function itemDel(i){const list=items().slice();if(!confirm('أحذف البند «'+list[i]+'»؟'))return;list.splice(i,1);DATA.items=list;save();render();toast('اتحذف البند')}
+function jCapture(){
+  const g=id=>{const el=document.getElementById(id);return el?el.value:null};
+  const v={amt:g('jAmt'),dt:g('jDt'),rec:g('jRec'),note:g('jNote'),act:g('jAct'),item:g('jItem')};
+  Object.keys(v).forEach(k=>{if(v[k]!==null)FORM[k]=v[k]});
+}
 function journalView(){
   const opts=DATA.acts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
   const mon=(VIEW.month===null)?'':(VIEW.month||curMonth());
@@ -501,17 +506,17 @@ function journalView(){
   const mons=months(); if(mon && mons.indexOf(mon)<0) mons.unshift(mon);
   return `<div class="card"><h2>قيد جديد</h2>
     <div class="form entryForm">
-      <div><label>المبلغ</label><input type="number" id="jAmt" inputmode="decimal" placeholder="0"></div>
-      <div><label>التاريخ</label><input type="date" id="jDt" value="${today()}"></div>
-      <div><label>رقم الإيصال</label><input id="jRec" placeholder="اختياري"></div>
-      <div class="full"><label>البيان</label><input id="jNote" placeholder="مثال: مبيعات الصبح"></div>
-      <div><label>النشاط</label><select id="jAct">${opts||'<option value="">مفيش أنشطة</option>'}</select></div>
+      <div><label>المبلغ</label><input type="number" id="jAmt" inputmode="decimal" placeholder="0" value="${FORM.amt!==undefined?esc(String(FORM.amt)):''}"></div>
+      <div><label>التاريخ</label><input type="date" id="jDt" value="${FORM.dt?esc(String(FORM.dt)):today()}"></div>
+      <div><label>رقم الإيصال</label><input id="jRec" placeholder="اختياري" value="${FORM.rec!==undefined?esc(String(FORM.rec)):''}"></div>
+      <div class="full"><label>البيان</label><input id="jNote" placeholder="مثال: مبيعات الصبح" value="${FORM.note!==undefined?esc(String(FORM.note)):''}"></div>
+      <div><label>النشاط</label><select id="jAct">${DATA.acts.length?DATA.acts.map(a=>`<option value="${a.id}" ${FORM.act===a.id?'selected':''}>${esc(a.name)}</option>`).join(''):'<option value="">مفيش أنشطة</option>'}</select></div>
       <div><label>نوع القيد</label><div class="seg">
         <button data-act="jtype" data-t="in" class="${FORM.type==='in'?'on':''}">وارد</button>
         <button data-act="jtype" data-t="out" class="${FORM.type==='out'?'on':''}">منصرف</button>
       </div></div>
       <div class="full" id="jItemWrap" style="${FORM.type==='out'?'':'display:none'}"><label>بند المصروف</label>
-        <select id="jItem">${items().map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
+        <select id="jItem">${items().map(n=>`<option ${FORM.item===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
       <div class="full"><button class="btn" data-act="jadd">ترحيل القيد</button></div>
     </div>
     <p class="hint">القيد بيترحّل على طول لشاشة النشاط المختار، ومنها للإجماليات والملخص.</p>
@@ -1931,7 +1936,7 @@ document.addEventListener('click',ev=>{
   else if(a==='itemren'){itemRen(+t.dataset.i)}
   else if(a==='itemdel'){itemDel(+t.dataset.i)}
   else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:report'||a==='tab:kzn'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
-  else if(a==='jtype'){FORM.type=t.dataset.t;render()}
+  else if(a==='jtype'){jCapture();FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
   else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
   else if(a==='kctab'){kcSync();kcDraft().tab=t.dataset.id;render();window.scrollTo(0,0)}
@@ -2129,7 +2134,7 @@ function addJournal(){
   const item=(FORM.type==='out'&&itemEl)?String(itemEl.value||''):'';
   a.entries=a.entries||[];
   a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:0,exp:FORM.type==='out'?amt:0,item:item,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
-  a.u=Date.now();save();render();
+  a.u=Date.now();save();FORM.amt='';FORM.rec='';FORM.note='';FORM.item=undefined;FORM.dt=undefined;render();
   toast('اترحّل على '+a.name+' ✓');
 }
 function delJournal(aid,eid){
