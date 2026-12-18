@@ -244,6 +244,12 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
 .ebrow .en{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ebrow .ea{font-variant-numeric:tabular-nums}
 .ebtn{font-family:inherit;font-weight:800;font-size:.68rem;padding:.18rem .5rem;border-radius:8px;border:1px solid var(--line);background:#f8fafc;color:#1e3a8a}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin-top:.3rem}
+@media(min-width:430px){.dgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:620px){.dgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dcell{display:flex;align-items:center;gap:.35rem;border:1px solid var(--line);border-radius:10px;padding:.3rem .45rem;background:#f8fafc}
+.dcell span{font-weight:900;font-size:.78rem;min-width:1.9rem;color:#1e3a8a}
+.dcell input{flex:1;min-width:0;text-align:center;padding:.28rem;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-weight:800;font-size:.85rem}
 </style>
 <script src="https://accounts.google.com/gsi/client"></script>
 </head>
@@ -1472,9 +1478,9 @@ function distView(){
   const d=distData();
   const tot=distTotal();
   const res=FORM.distRes||null;
-  const denRows=DIST_DENS.map(k=>`<div class="brow"><span>${k}</span>
-      <input type="number" inputmode="numeric" min="0" step="1" id="dp_${k}" value="${+d.packs[k]||0}" data-dpack="${k}" style="width:6rem;text-align:center;padding:.3rem;border:1px solid var(--line);border-radius:8px;font-family:inherit">
-    </div>`).join('');
+  const denRows=`<div class="dgrid">`+DIST_DENS.map(k=>`<label class="dcell"><span>${k}</span>
+      <input type="number" inputmode="numeric" min="0" step="1" id="dp_${k}" value="${+d.packs[k]||0}" data-dpack="${k}">
+    </label>`).join('')+`</div>`;
   const pplRows=(d.ppl||[]).map((p,i)=>`<div class="brow" style="align-items:center;gap:.4rem">
       <input type="text" id="dn_${esc(p.id)}" value="${esc(p.name||'')}" data-dname="${esc(p.id)}" placeholder="الاسم أو الرقم" style="flex:1;padding:.35rem;border:1px solid var(--line);border-radius:8px;font-family:inherit">
       <input type="number" inputmode="decimal" min="0" id="da_${esc(p.id)}" value="${+p.amt||0}" data-damt="${esc(p.id)}" placeholder="المبلغ" style="width:6.5rem;text-align:center;padding:.35rem;border:1px solid var(--line);border-radius:8px;font-family:inherit">
