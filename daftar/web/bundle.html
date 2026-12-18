@@ -19,7 +19,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=77, _drop=false;
+  var _vc=78, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -488,6 +488,7 @@ function act5Bridge(){try{const f=ACT5F;if(!f||!f.contentWindow)return;const t=s
 const DIST_DENS=[200,100,50,20,10,5,1];
 const DISTK='daftar_dist_v1';
 let DISTRES=null;
+let DISTPSTG=0,DISTPSTGT=0;
 const DISTLOGK='daftar_dist_log_v1';
 function distLogAll(){try{const a=JSON.parse(localStorage.getItem(DISTLOGK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function distLogSave(a){try{localStorage.setItem(DISTLOGK,JSON.stringify(a||[]))}catch(e){}}
@@ -495,6 +496,11 @@ function distPost(){
  const d=distData(),tot=distTotal();
  const ppl=(d.ppl||[]).filter(p=>String(p.name||'').trim()||(+p.amt||0)).map(p=>({name:String(p.name||'').trim(),amt:+p.amt||0}));
  if(!ppl.length&&!tot){toast('مفيش بيانات تتحفظ');return}
+ if(!ppl.length&&tot){
+  const now=Date.now();
+  if(!(DISTPSTG&&now-DISTPSTGT<9000)){DISTPSTG=1;DISTPSTGT=now;distPaint();toast('مفيش أشخاص مسجلين — هيتحفظ الفئات بس. اضغط «حفظ وترحيل» تاني خلال ٩ ثواني لو ده المطلوب');return}
+  DISTPSTG=0;
+ }
  const packs={};DIST_DENS.forEach(k=>{packs[k]=+d.packs[k]||0});
  const calc=distCalc(d);
  const L=distLogAll();
@@ -540,7 +546,7 @@ function distLogDetail(r){
   ${packs.length?packs.map(k=>`<div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:1px dashed var(--border);font-size:.85rem"><span>فئة ${k} × ${+((r.packs||{})[k])||0}</span><b>${fmtN((+((r.packs||{})[k])||0)*k)}</b></div>`).join(''):'<p class="hint">مفيش فئات مسجلة.</p>'}
   <div style="display:flex;justify-content:space-between;margin-top:.45rem;padding-top:.4rem;border-top:1px solid var(--border)"><b>المجموع</b><b>${fmtN(r.total)}</b></div>
   <div style="font-weight:900;font-size:.85rem;margin:.7rem 0 .2rem">الأشخاص</div>
-  ${(r.rows||[]).length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem"><thead><tr><th style="text-align:right;padding:.3rem">الاسم</th><th style="padding:.3rem">المبلغ</th>${used.map(k=>`<th style="padding:.3rem">${k}</th>`).join('')}<th style="padding:.3rem">الحالة</th></tr></thead><tbody>${rowsTbl}</tbody></table></div>`:'<p class="hint">مفيش أشخاص.</p>'}
+  ${(r.rows||[]).length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem"><thead><tr><th style="text-align:right;padding:.3rem">الاسم</th><th style="padding:.3rem">المبلغ</th>${used.map(k=>`<th style="padding:.3rem">${k}</th>`).join('')}<th style="padding:.3rem">الحالة</th></tr></thead><tbody>${rowsTbl}</tbody></table></div>`:'<p class="hint">التوزيع ده متسجل من غير أسماء — اتسجل قبل ما نضيف حفظ الأشخاص، أو اتحفظ قبل ما تضيفهم. الفئات والمجموع متسجلين.</p>'}
   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.5rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المتبقي في الدرج</b><b>${fmtN(r.left||0)}</b></div>
   <div style="display:flex;gap:.4rem;margin-top:.6rem;flex-wrap:wrap">
     <button class="btn sm" onclick="distLogPrint('${esc(r.id)}')" style="flex:1">طباعة</button>
@@ -693,6 +699,7 @@ function distCards(d){
   <div class="card" style="padding:.6rem .8rem"><h2>الأشخاص</h2>
    <p class="hint">اكتب الاسم (أو الرقم) والمبلغ اللي بياخده كل واحد.</p>
    ${pplRows||'<p class="hint">مفيش أسماء لسه.</p>'}
+   ${(!pplRows&&tot)?'<p class="hint" style="color:#b45309;font-weight:800">لو حفظت كده، التوزيع هيتسجل بالفئات بس من غير أسماء.</p>':''}
    <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
     <button class="btn ghost sm" onclick="distAdd()">+ إضافة شخص</button>
     <button class="btn sm" onclick="distRun()" style="flex:1">وزّع</button>
@@ -1221,7 +1228,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=76,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=78,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
