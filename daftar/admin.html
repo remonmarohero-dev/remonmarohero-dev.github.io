@@ -44,8 +44,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 
   <div class="card" id="pinResetCard">
     <h2>لو نسيت الرقم السري</h2>
-    <p class="muted">الأزرار دي بتمسح رقم القفل من <b>الجهاز/المتصفح اللي انت فاتح منه الصفحة دي بس</b>. <b>مفيش أي بيانات بتتمسح</b>: الدفاتر والأنشطة والنسخ الاحتياطية بتفضل زي ما هي. بعد المسح افتح البرنامج وحدّد رقم جديد من الإعدادات.
-<br>ولو نسيت رقم دفتر: زر «مسح رقم دفتر» فوق بيمسحه من الجهاز ده بس، وبعدها تحدد رقم جديد من شاشة القفل.</p>
+    <p class="muted">بتمسح رقم القفل من <b>الجهاز ده بس</b>، و<b>مفيش بيانات بتتمسح</b>. بعدها حدّد رقم جديد من الإعدادات.</p>
     <p class="muted" id="prState">…</p>
     <div class="row">
       <button class="btn" id="prShell">مسح رقم الشل</button>
@@ -56,7 +55,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
   </div>
   <div class="card" id="authCard">
     <h2>الدخول</h2>
-    <p class="muted" id="authMsg">بتدخل بحساب جوجل بتاع صاحب البرنامج. كل أمر هنا بيتأكد منه السيرفر.</p>
+    <p class="muted" id="authMsg">بتدخل بحساب صاحب البرنامج.</p>
     <div class="row">
       <button class="btn" id="signin">تسجيل الدخول بجوجل</button>
       <button class="btn ghost hide" id="signout">خروج</button>
@@ -71,7 +70,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 
   <div class="card hide" id="codeCard">
     <h2>كود البرنامج كامل (زي Apps Script)</h2>
-    <p class="muted">ده ملف التطبيق كله (HTML + CSS + JS). عدّل واحفظ، والأجهزة هتنزّل النسخة الجديدة أول ما تفتح على النت وتفضل شغالة بيها أوفلاين. قبل كل حفظ بياخد نسخة احتياطية تلقائي، ولو نسخة كسرت الشاشة الجهاز بيرجع للنسخة اللي قبلها لوحده.</p>
+    <p class="muted">ده كود التطبيق كله. عدّل واحفظ — الأجهزة بتنزّل الجديد أول ما تفتح على النت. قبل كل حفظ بياخد نسخة احتياطية، ولو حصل خطأ بيرجع للنسخة اللي قبلها لوحده.</p>
     <p class="muted"><b>مش بيتغير بالكود:</b> أيقونة التطبيق واسمه وصلاحياته، غلاف الأندرويد (APK)، وملف ويندوز — دول محتاجين نسخة موقعة جديدة.</p>
     <div class="row"><button class="btn ghost" id="codeLoad">تحميل النسخة الحالية</button><button class="btn ghost" id="codeCheck">فحص</button><button class="btn" id="codeSave">حفظ ونشر</button><span class="muted" id="codeInfo"></span></div>
     <textarea id="codeBox" dir="ltr" spellcheck="false" placeholder="اضغط «تحميل النسخة الحالية» الأول" style="height:20rem;margin-top:.6rem"></textarea>
@@ -83,7 +82,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 
   <div class="card hide" id="mainCard">
     <h2>كود التحديث (بيوصل لكل الأجهزة)</h2>
-    <p class="muted">الكود بيتحفظ في ملف الإعدادات اللي التطبيق بيقراه مع كل فتح. لو الكود فيه خطأ، التطبيق بيلغيه لوحده ويرجع للأصلي.</p>
+    <p class="muted">الكود بيتحفظ في الإعدادات. لو فيه خطأ، التطبيق بيرجع للأصلي لوحده.</p>
     <textarea id="patch" dir="ltr" spellcheck="false" placeholder="// الصق الكود هنا"></textarea>
     <p class="muted" id="patchAt"></p>
     <div class="row">
@@ -102,7 +101,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 
   <div class="card" id="act5ScreensCard">
     <h2>شاشات الأنشطة لكل إيميل</h2>
-    <p class="muted" style="font-size:.8rem;margin:.2rem 0 .5rem">حدد لكل إيميل شاشات تطبيق الأنشطة اللي تظهر له. ده منفصل عن عمود «الأنشطة» اللي فوق (تعديل / مشاهدة).</p>
+    <p class="muted" style="font-size:.8rem;margin:.2rem 0 .5rem">شاشات الأنشطة لكل إيميل — منفصلة عن عمود «الأنشطة» فوق.</p>
     <div class="row"><button class="btn ghost" id="a5load">تحميل القائمة</button><span class="muted" id="a5msg"></span></div>
     <div style="overflow:auto;margin-top:.6rem"><table id="a5table"><thead><tr><th>الإيميل</th><th>الشاشات</th><th></th></tr></thead><tbody></tbody></table></div>
   </div>
@@ -337,7 +336,7 @@ function codeValid(txt){
 }
 function whyErr(e){
   const m=String((e&&e.message)||"");
-  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "الاتصال بدرايف فشل — راجع النت أو حدّث الصفحة وجرّب تانى (مفتاح درايف موجود فى config.json)";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "الاتصال بدرايف فشل — راجع النت وحدّث الصفحة.";
   if(/nologin/.test(m)) return "لازم تسجل دخول بحساب جوجل الأول";
   if(/expired|invalid_grant/.test(m)) return "تسجيل الدخول انتهى — سجّل دخول تاني";
   if(/drive 40[13]/.test(m)) return "درايف رفض الصلاحية ("+m+")";
