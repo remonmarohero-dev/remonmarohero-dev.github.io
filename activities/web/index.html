@@ -1242,7 +1242,7 @@ async function sySync(silent){
       const me=String(SY.email||'').toLowerCase();
       if(me&&String(f.owners[0].emailAddress).toLowerCase()!==me)throw new Error('ملف المزامنة على حساب جوجل تانى — مش هيكتب فيه');
     }
-    const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{}});
+    const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{},delE:DATA.delE||{}});
     SY.last=Date.now();SY.fileId=id;SY.msg='تمت المزامنة ✓';SY.err='';sySave();try{await syBgPull(false)}catch(e){}render();
     if(!silent)toast('تمت المزامنة ✓');
   }catch(e){
