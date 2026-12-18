@@ -17,6 +17,15 @@
  var raw=localStorage.getItem('daftar_bundle_v1');if(!raw)return;
  var b=null;try{b=JSON.parse(raw)}catch(e){b=null}
  if(!b||!b.html||typeof b.html!=='string')return;
+ /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
+ try{
+  var _vc=73, _drop=false;
+  if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
+  /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
+  var _mm=String(b.html).match(/const APP_VC=(\d+)/);
+  if(_mm&&(+_mm[1])<_vc)_drop=true;
+  if(_drop){localStorage.removeItem('daftar_bundle_v1');localStorage.removeItem('daftar_bundle_ver_v1');localStorage.removeItem('daftar_bundle_prev_v1');localStorage.removeItem('daftar_bundle_ok_v1');return}
+ }catch(e){}
  var st=localStorage.getItem('daftar_bundle_ok_v1')||'ok';
  if(st==='pending'){
   var tr=+(localStorage.getItem('daftar_bundle_try_v1')||0);
@@ -330,7 +339,7 @@ function rgGate(){if(!rgUrl()||S.cfgPrev)return 0;const em=(sy.tok&&sy.email)?St
 function vGate(k){const note='<p style="font-size:.88rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">عشان تستخدم البرنامج لازم تسجّل دخولك بحساب جوجل. اللي بيوصل لصاحب البرنامج (ريمون إبراهيم) <b>إيميلك واسم حسابك ووقت آخر فتح</b>، لإدارة الوصول وتحديد الشاشات المتاحة ليك. رقم الإصدار كان بيتسجل في النسخ الأقدم وبقى مش بيتبعت. بياناتك المحاسبية (الحسابات والقيود) بتفضل على جهازك ومبتتبعتش له.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="privacy" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><p style="font-size:.85rem;line-height:1.8;margin:.3rem 1rem 0;text-align:right;opacity:.8">ولو غير موافق لن تتمكن من الإكمال.</p>';
  let b='';if(k===2)b='<h2 style="margin-top:.8rem">تم إيقاف الوصول</h2><p style="opacity:.9;font-size:.9rem;margin:.6rem 1rem 0;line-height:1.8">حسابك متوقف من صاحب البرنامج. تواصل معاه لو ده بالغلط.</p><button class="btn" style="margin-top:1rem" data-act="sylogout">تبديل الحساب</button>';
  else if(k===3)b='<h2 style="margin-top:.8rem">موافقة على التسجيل</h2>'+note+'<div style="margin-top:1rem"><button class="btn" data-act="rgagree">موافق</button> <button class="btn ghost" data-act="sylogout">غير موافق</button></div>';
- else b='<h2 style="margin-top:.8rem">قبل ما تبدأ</h2><p style="font-size:.9rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="polopen" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><button class="btn" style="margin-top:1rem;width:100%" data-act="rglogin">تسجيل الدخول بجوجل</button><button class="btn ghost" style="margin-top:.5rem;width:100%;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" data-act="rgskip">المتابعة بدون تسجيل (لاحقاً)</button>';
+ else b='<h2 style="margin-top:.8rem">قبل ما تبدأ</h2><p style="font-size:.9rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="polopen" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><button class="btn" style="margin-top:1rem;width:100%" data-act="rglogin">تسجيل الدخول بجوجل</button>';
  return '<div class="pin" role="dialog"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">'+ic('book',32)+'</div>'+b+'</div></div>'}
 const snm=k=>k==='cash1'?(cash[1].s.title||CASH_DEF.title):k==='bank'?(bank.s.title||BANK_DEF.title):(names[k]||(CFG.names&&CFG.names[k])||NMDEF[k]||'');
 const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة']];
@@ -427,7 +436,7 @@ document.addEventListener('keydown',function(ev){try{
  if(k==='Enter'){ev.preventDefault();if(S.pin.length===4)pinDone();return}
 }catch(e){}});
 function vWelcome(){return `<div class="pin" role="dialog" aria-label="مرحباً"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">أهلاً بيك في دفتر الحسابات</h2><p style="opacity:.9;font-size:.9rem;margin:.6rem 1rem 0;line-height:1.7">سجّل الدخول بحساب جيميل. الحساب ده هو اللي هتتزامن عليه بياناتك، وتقدر تغيره بعد كده من نافذة المزامنة.</p></div>
- <div style="width:100%;max-width:20rem;padding:0 1rem"><button class="btn" style="width:100%;padding:1rem;font-size:1.05rem" data-act="wlogin">تسجيل الدخول بجيميل</button></div></div>`}
+ <div style="width:100%;max-width:20rem;padding:0 1rem"><button class="btn" style="width:100%;padding:1rem;font-size:1.05rem" data-act="wlogin">تسجيل الدخول بجيميل</button><button class="btn ghost" style="width:100%;margin-top:.6rem;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" data-act="wskip">المتابعة بدون تسجيل (لاحقاً)</button></div></div>`}
 function vLock(){const t=S.pinMode==='offcheck'?'أدخل الرقم السري الحالي لإيقافه':S.pinMode==='setup'?(localStorage.getItem(K.pin)?'تغيير الرقم السري':'تعيين رقم سري جديد'):S.pinMode==='confirm'?'تأكيد الرقم السري':'أدخل الرقم السري';
  const sub=S.pinMode==='offcheck'?'<button class="btn ghost sm" data-act="pincancel" style="margin-top:.3rem">إلغاء</button>':S.pinMode==='setup'?'أنشئ رمزاً من 4 أرقام لحماية بياناتك':S.pinMode==='confirm'?'أعد إدخال نفس الرقم السري للتأكيد':'أدخل الرمز المكون من 4 أرقام للدخول';
  return `<div class="pin" role="dialog" aria-label="قفل دفتر الحسابات"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('lock',32)}</div><h2 style="margin-top:.8rem">${t}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">${sub}</p>
@@ -485,9 +494,9 @@ function distData(){
 }
 function distSave(d){try{sv(DISTK,d||distData())}catch(e){}}
 function distTotal(){const d=distData();let t=0;DIST_DENS.forEach(k=>{t+=(+d.packs[k]||0)*k});return t}
-function distSetPack(k,v){const d=distData();d.packs[k]=Math.max(0,Math.floor(+v||0));distSave(d);DISTRES=null;distPaint()}
+function distSetPack(k,v){const d=distData();d.packs[k]=Math.max(0,Math.floor(+v||0));distSave(d);DISTRES=null;const t=document.getElementById('distTot');if(t)t.textContent=fmtN(distTotal())}
 function distSetName(id,v){const d=distData();const p=d.ppl.find(x=>x.id===id);if(p){p.name=v;distSave(d)}}
-function distSetAmt(id,v){const d=distData();const p=d.ppl.find(x=>x.id===id);if(p){p.amt=Math.max(0,+v||0);distSave(d);DISTRES=null;distPaint()}}
+function distSetAmt(id,v){const d=distData();const p=d.ppl.find(x=>x.id===id);if(p){p.amt=Math.max(0,+v||0);distSave(d);DISTRES=null}}
 function distAdd(){const d=distData();d.ppl.push({id:'p'+Date.now().toString(36),name:'',amt:0});distSave(d);DISTRES=null;distPaint()}
 function distDel(id){const d=distData();d.ppl=d.ppl.filter(x=>x.id!==id);distSave(d);DISTRES=null;distPaint()}
 function distPaint(){
@@ -558,7 +567,7 @@ function distCards(d){
  return `<div class="card" style="padding:.6rem .8rem"><h2>الفئات</h2>
    <p class="hint">اكتب عدد الأوراق اللي معاك من كل فئة.</p>
    ${denRows}
-   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.55rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المجموع</b><b style="font-size:1.05rem">${fmtN(tot)}</b></div>
+   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.55rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المجموع</b><b id="distTot" style="font-size:1.05rem">${fmtN(tot)}</b></div>
   </div>
   <div class="card" style="padding:.6rem .8rem"><h2>الأشخاص</h2>
    <p class="hint">اكتب الاسم (أو الرقم) والمبلغ اللي بياخده كل واحد.</p>
@@ -1085,7 +1094,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=68,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=73,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
