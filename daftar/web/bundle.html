@@ -891,7 +891,7 @@ async function syncNow(manual){if(sy.busy||!sy.tok)return;if(!navigator.onLine){
  catch(e){S.syErr=e.message==='retry'?'':e.message==='expired'?'انتهت صلاحية الدخول، سجّل الدخول من جديد':(e.message==='noauth'?'':'تعذرت المزامنة ('+e.message+')');S.syMsg='';if(manual&&S.syErr)toast(S.syErr)}
  finally{sy.busy=false;if(S.modal==='sync'||S.view==='chooser')render();if(S.patchPending){S.patchPending=0;setTimeout(()=>{try{location.reload()}catch(e){patchRun()}},700)}}}
 async function syLogin(){S.sy={st:'load'};render();
- if(gisReady()){
+ if(!SYNC_SEC&&gisReady()){
   try{
    const at=await gisToken(false);
    sy.tok={at:at,exp:Date.now()+3500000};sy.bad=0;sy.email='';sySave();
