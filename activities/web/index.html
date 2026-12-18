@@ -235,6 +235,15 @@ body.home-bg .devbox .hint{color:#475569}
 body.act5ro::after{content:'مشاهدة فقط';position:fixed;bottom:.6rem;left:.6rem;background:#b45309;color:#fff;padding:.35rem .8rem;border-radius:1rem;font-size:.75rem;font-weight:800;z-index:99999;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-act="delact"],body.act5ro [data-act="renact"],body.act5ro [data-act="jadd"],body.act5ro [data-act="jdel"],body.act5ro [data-act="dadd"],body.act5ro [data-act="ddel"],body.act5ro [data-act="dtadd"],body.act5ro [data-act="dtdel"],body.act5ro [data-act="dsettle"],body.act5ro [data-act="saveact"],body.act5ro [data-act="saveopen"],body.act5ro [data-act="del"],body.act5ro [data-act="delactid"]{display:none!important}
 .elnote{margin-top:.6rem;padding:.55rem .7rem;border-radius:10px;background:#fee2e2;color:#991b1b;font-weight:800;font-size:.75rem;line-height:1.6}
+.ablk{border:1px solid var(--line);border-radius:12px;padding:.5rem .6rem;margin-top:.5rem;background:#fff}
+.ahd{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;font-size:.8rem;margin-bottom:.35rem}
+.ebadge{background:#fee2e2;color:#991b1b;font-weight:800;font-size:.65rem;padding:.1rem .4rem;border-radius:6px}
+.ebrow{display:flex;align-items:center;gap:.45rem;padding:.28rem 0;border-top:1px dashed var(--line);font-size:.78rem}
+.ebrow.off{opacity:.45}
+.ebrow .ed{font-family:ui-monospace,monospace;font-size:.7rem;color:var(--muted);min-width:5.6rem}
+.ebrow .en{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ebrow .ea{font-variant-numeric:tabular-nums}
+.ebtn{font-family:inherit;font-weight:800;font-size:.68rem;padding:.18rem .5rem;border-radius:8px;border:1px solid var(--line);background:#f8fafc;color:#1e3a8a}
 </style>
 <script src="https://accounts.google.com/gsi/client"></script>
 </head>
@@ -875,6 +884,27 @@ function itemsCard(){
     <p class="hint">البنود دي هي اللي تظهر في خانة «بند المصروف» في شاشة القيود وفي الميزانية.</p>
   </div>`;
 }
+function budgetEntriesCard(){
+  const BV=DATA.view||{},AH=BV.aHide||{},EH=BV.eHide||{};
+  const bm=VIEW.month;
+  const blocks=[];
+  DATA.acts.forEach(function(a){
+    const es=(a.entries||[]).filter(function(e){return !bm||String(e.date||'').slice(0,7)===bm});
+    if(!es.length)return;
+    es.sort(function(x,y){return String(y.date||'').localeCompare(String(x.date||''))||((+y.at||0)-(+x.at||0))});
+    let hidN=0,hidSum=0;
+    const body=es.map(function(e){
+      const v=entVals(e),amt=(v.inc+v.add+v.settle)-v.exp,hid=!!EH[e.id];
+      if(hid){hidN++;hidSum+=amt}
+      return `<div class="ebrow${hid?' off':''}"><span class="ed">${esc(e.date||'')}</span><span class="en">${esc(e.note||e.rec||'')||'—'}</span><b class="ea" style="color:${amt<0?'var(--bad)':'var(--ok)'}">${fmt(amt)}</b><button class="ebtn noprint" data-act="evis" data-eid="${esc(e.id)}">${hid?'إظهار':'إخفاء'}</button></div>`;
+    }).join('');
+    blocks.push(`<div class="ablk"><div class="ahd"><b>${bdg(a)} ${esc(a.name)}</b>${AH[a.id]?'<span class="ebadge">مخفي من الميزانية</span>':''}<span class="hint">${es.length} قيد${hidN?' — مخفي: '+hidN+' ('+fmt(hidSum)+')':''}</span><button class="ebtn noprint" data-act="vact2" data-id="${esc(a.id)}">${AH[a.id]?'إظهار النشاط':'إخفاء النشاط'}</button></div>${body}</div>`);
+  });
+  if(!blocks.length)return '';
+  return `<div class="card"><h2>قيود الشهر — لكل نشاط</h2>
+    <p class="hint">جنب كل قيد «إخفاء / إظهار»، وجنب كل نشاط «إخفاء النشاط» من الميزانية. الإخفاء بيشيل القيد من العرض هنا بس — أرقام الميزانية فوق بتفضل زي ما هي.</p>
+    ${blocks.join('')}</div>`;
+}
 function budgetView(){
   const bAll=!!VIEW.bAll;
   const bm=bAll?'':(VIEW.month||curMonth());
@@ -936,6 +966,7 @@ function budgetView(){
     </div>
     ${DATA.acts.length?'':'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
     ${itemsCard()}
+    ${budgetEntriesCard()}
     <div class="card"><h2>رصيد أول المدة</h2>
       <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
       <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
@@ -2245,6 +2276,8 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='vrow'){DATA.view=DATA.view||{};DATA.view.bHide=DATA.view.bHide||{};const k=t.dataset.k;if(t.checked)delete DATA.view.bHide[k];else DATA.view.bHide[k]=1;save();toast(t.checked?'ظهر':'اتخفى')}
   else if(a==='vact'){DATA.view=DATA.view||{};DATA.view.aHide=DATA.view.aHide||{};const id=t.dataset.id;if(t.checked)delete DATA.view.aHide[id];else DATA.view.aHide[id]=1;save();toast(t.checked?'ظهر في الميزانية':'اتخفى من الميزانية')}
+  else if(a==='vact2'){DATA.view=DATA.view||{};DATA.view.aHide=DATA.view.aHide||{};const id=t.dataset.id;if(DATA.view.aHide[id]){delete DATA.view.aHide[id];toast('النشاط رجع يظهر في الميزانية')}else{DATA.view.aHide[id]=1;toast('النشاط اتخفى من الميزانية')}save();render()}
+  else if(a==='evis'){DATA.view=DATA.view||{};DATA.view.eHide=DATA.view.eHide||{};const id=t.dataset.eid;if(DATA.view.eHide[id]){delete DATA.view.eHide[id];toast('القيد رجع يظهر')}else{DATA.view.eHide[id]=1;toast('القيد اتخفى')}save();render()}
   else if(a==='syin'){SY.err='';SY.msg='';sySave();render();
     (async function(){
       for(let i=0;i<3;i++){
