@@ -194,7 +194,7 @@ body.home-bg .devbox .hint{color:#475569}
 .tabs button{flex:1;background:none;border:0;padding:.5rem .2rem .6rem;font-family:inherit;font-size:.68rem;font-weight:800;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.15rem}
 .tabs button.on{color:var(--blue2)}
 .tabs button{padding:.75rem .2rem}
-.ro [data-act="add"],.ro [data-act="del"],.ro [data-act="newact"],.ro [data-act="rename"],.ro [data-act="delact"],.ro [data-act="addact"],.ro [data-act="saveact"],.ro [data-act="saveopen"],.ro [data-act="jadd"],.ro [data-act="jdel"],.ro [data-act="kcadd"],.ro [data-act="kcpost"],.ro [data-act="kcdel"],.ro [data-act="kcedit"],.ro [data-act="kchdel"],.ro [data-act="dadd"],.ro [data-act="ddel"],.ro [data-act="dsettle"]{display:none!important}
+.ro [data-act="add"],.ro [data-act="del"],.ro [data-act="newact"],.ro [data-act="rename"],.ro [data-act="delact"],.ro [data-act="addact"],.ro [data-act="saveact"],.ro [data-act="saveopen"],.ro [data-act="jadd"],.ro [data-act="jdel"],.ro [data-act="kcadd"],.ro [data-act="kcpost"],.ro [data-act="kcdel"],.ro [data-act="kcedit"],.ro [data-act="kchdel"],.ro [data-act="dadd"],.ro [data-act="ddel"],.ro [data-act="dsettle"],.ro [data-act="dadd2"],.ro [data-act="ddel2"],.ro [data-act="dgo"]{display:none!important}
 .ro .entryForm{display:none}
 .roTag{background:#fef3c7;color:#92400e;border-radius:99px;padding:.15rem .5rem;font-size:.68rem;font-weight:800;margin-inline-start:.4rem}
 .toast{position:fixed;bottom:1rem;right:50%;transform:translateX(50%);background:#0f172a;color:#fff;padding:.6rem 1rem;border-radius:var(--rb);font-size:.8rem;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:20}
@@ -371,6 +371,7 @@ function menuView(){
       ${tile('elbill','فاتورة الكهرباء','إجمالي الفاتورة ونسبة كل نشاط','<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>')}
       ${tile('elec','الكهرباء','نصيب كل نشاط من الفاتورة','<path d="M4 19V5M4 19h16"/><path d="M8 15l3-5 3 3 4-6"/>')}
       ${tile('profit','نسبة الأرباح','الربح بعد خصم الكهرباء والنسبة','<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>')}
+      ${canSee('dist')?tile('dist','توزيع مال','اقسم الفئات على الناس بالمبلغ','<path d="M3 7h7v5H3zM14 7h7v5h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>'):''}
     </div>
   </div>`;
 }
@@ -1167,7 +1168,7 @@ function syncView(){
         <button class="btn ghost sm" data-act="syout" style="flex:0 0 auto">خروج</button>
       </div>`
     :`<button class="btn" data-act="syin" style="margin-top:.6rem">تسجيل الدخول بجوجل</button>
-      ${SY.dev?`<p class="hint" style="margin-top:.6rem">افتح <b dir="ltr">${esc(SY.dev.url)}</b> واكتب الكود: <b dir="ltr" style="font-size:1rem">${esc(SY.dev.code)}</b></p>`:''}`}
+      ${SY.dev?`<p class="hint" style="margin-top:.6rem">افتح <b dir="ltr">${esc(SY.dev.url)}</b> واكتب الكود: <b dir="ltr" style="font-size:1rem">${esc(SY.dev.code)}</b> <button class="btn ghost sm" data-act="devcopy" style="padding:.15rem .6rem;margin-inline-start:.35rem;font-size:.78rem">نسخ</button></p>`:''}`}
     ${SY.msg?`<p class="hint" style="color:var(--ok);font-weight:800">${esc(SY.msg)}</p>`:''}
     ${SY.err?`<p class="hint" style="color:var(--bad);font-weight:800">${esc(SY.err)}</p>`:''}
   </div>
@@ -1236,6 +1237,94 @@ async function pwChange(){
   PWMSG='اتحفظ ✓ — الباسورد الجديد شغال من أي جهاز';
   render();
 }
+
+/* ===== توزيع مال: فئات + أشخاص + توزيع بالظبط ===== */
+const DIST_DENS=[200,100,50,20,10,5,1];
+function distData(){
+  if(!DATA.dist||typeof DATA.dist!=='object')DATA.dist={};
+  const d=DATA.dist;
+  if(!d.packs||typeof d.packs!=='object')d.packs={};
+  DIST_DENS.forEach(k=>{if(d.packs[k]===undefined)d.packs[k]=0});
+  if(!Array.isArray(d.ppl))d.ppl=[];
+  return d;
+}
+function distTotal(){const d=distData();let t=0;DIST_DENS.forEach(k=>{t+=(+d.packs[k]||0)*k});return t}
+function distTry(need,avail,dens){
+  let rem=Math.round(need);const take={};
+  for(let i=0;i<dens.length;i++){
+    const d=dens[i];
+    if(rem<=0)break;
+    const maxNote=Math.min(avail[d]||0,Math.floor(rem/d));
+    let cap=0;for(let j=i+1;j<dens.length;j++)cap+=(avail[dens[j]]||0)*dens[j];
+    let k=maxNote;
+    while(k>0&&(rem-k*d)>cap)k--;
+    if(k>0){take[d]=k;rem-=k*d;avail[d]-=k}
+  }
+  return rem===0?take:null;
+}
+function distRun(){
+  const d=distData();
+  const avail={};DIST_DENS.forEach(k=>avail[k]=+d.packs[k]||0);
+  const dens=DIST_DENS.filter(k=>(avail[k]||0)>0);
+  const rows=d.ppl.map(p=>({id:p.id,name:String(p.name||''),amt:+p.amt||0,take:{},got:0,short:0}));
+  const order=rows.map((r,i)=>i).sort((a,b)=>rows[b].amt-rows[a].amt);
+  order.forEach(i=>{
+    const p=rows[i];
+    if(p.amt<=0)return;
+    const a=distTry(p.amt,avail,dens);
+    if(a){Object.keys(a).forEach(k=>{p.take[k]=(p.take[k]||0)+a[k];p.got+=a[k]*(+k)});}
+    else{
+      let rem=p.amt;
+      dens.forEach(k=>{const n=Math.min(avail[k]||0,Math.floor(rem/k));if(n>0){p.take[k]=(p.take[k]||0)+n;avail[k]-=n;rem-=n*k;p.got+=n*k}});
+      p.short=rem;
+    }
+  });
+  const left=Object.keys(avail).reduce((s,k)=>s+(avail[k]||0)*(+k),0);
+  return {rows:rows,left:left};
+}
+function distView(){
+  const d=distData();
+  const tot=distTotal();
+  const res=FORM.distRes||null;
+  const denRows=DIST_DENS.map(k=>`<div class="brow"><span>${k}</span>
+      <input type="number" inputmode="numeric" min="0" step="1" id="dp_${k}" value="${+d.packs[k]||0}" data-dpack="${k}" style="width:6rem;text-align:center;padding:.3rem;border:1px solid var(--line);border-radius:8px;font-family:inherit">
+    </div>`).join('');
+  const pplRows=(d.ppl||[]).map((p,i)=>`<div class="brow" style="align-items:center;gap:.4rem">
+      <input type="text" id="dn_${esc(p.id)}" value="${esc(p.name||'')}" data-dname="${esc(p.id)}" placeholder="الاسم أو الرقم" style="flex:1;padding:.35rem;border:1px solid var(--line);border-radius:8px;font-family:inherit">
+      <input type="number" inputmode="decimal" min="0" id="da_${esc(p.id)}" value="${+p.amt||0}" data-damt="${esc(p.id)}" placeholder="المبلغ" style="width:6.5rem;text-align:center;padding:.35rem;border:1px solid var(--line);border-radius:8px;font-family:inherit">
+      <button class="btn ghost sm" data-act="ddel2" data-id="${esc(p.id)}" style="padding:.2rem .5rem">حذف</button>
+    </div>`).join('');
+  let outCard='';
+  if(res){
+    const used=DIST_DENS.filter(k=>res.rows.some(r=>(r.take[k]||0)>0));
+    outCard=`<div class="card"><h2>التوزيع</h2>
+      <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem">
+        <thead><tr><th style="text-align:right;padding:.3rem">الاسم</th><th style="padding:.3rem">المبلغ</th>${used.map(k=>`<th style="padding:.3rem">${k}</th>`).join('')}<th style="padding:.3rem">الحالة</th></tr></thead>
+        <tbody>${res.rows.map(r=>`<tr style="border-top:1px solid var(--line)">
+          <td style="text-align:right;padding:.3rem;font-weight:800">${esc(r.name||'—')}</td>
+          <td style="text-align:center;padding:.3rem">${fmt(r.amt)}</td>
+          ${used.map(k=>`<td style="text-align:center;padding:.3rem">${r.take[k]||''}</td>`).join('')}
+          <td style="text-align:center;padding:.3rem;color:${r.short>0?'var(--bad)':'var(--ok)'};font-weight:900">${r.short>0?('ناقص '+fmt(r.short)):'تمام'}</td>
+        </tr>`).join('')}</tbody></table></div>
+      <div class="btot"><span>المتبقي في الدرج</span><b>${fmt(res.left)}</b></div>
+    </div>`;
+  }
+  return `<div class="card"><h2>الفئات</h2>
+      <p class="hint">اكتب عدد الأوراق اللي معاك من كل فئة.</p>
+      ${denRows}
+      <div class="btot"><span>المجموع</span><b>${fmt(tot)}</b></div>
+    </div>
+    <div class="card"><h2>الأشخاص</h2>
+      <p class="hint">اكتب الاسم (أو الرقم) والمبلغ اللي بياخده كل واحد.</p>
+      ${pplRows||'<p class="hint">مفيش أسماء لسه.</p>'}
+      <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
+        <button class="btn ghost sm" data-act="dadd2">+ إضافة شخص</button>
+        <button class="btn sm" data-act="dgo">وزّع</button>
+      </div>
+    </div>
+    ${outCard}`;
+}
+
 function settingsView(){
   const lpn=localPin();
   const pinOk=(lpn&&lpn.off)||localPinUnlocked();
@@ -1741,9 +1830,9 @@ const OWNERK='act5_owner_v1';
 function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
 function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())return true}catch(e){}return false}
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
-const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['elbill','فاتورة الكهرباء'],['elec','الكهرباء'],['profit','نسبة الأرباح'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
-const P_CORE=['acts','journal','kzn','budget','elbill','elec','profit','report'];
-const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff'];
+const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['elbill','فاتورة الكهرباء'],['elec','الكهرباء'],['profit','نسبة الأرباح'],['dist','توزيع مال'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
+const P_CORE=['acts','journal','kzn','budget','elbill','elec','profit','dist','report'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','dadd2','ddel2','dgo','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':v))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
 async function accProveOwner(){
@@ -1926,12 +2015,12 @@ function render(){
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
-  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='elbill'?'فاتورة الكهرباء':VIEW.v==='elec'?'الكهرباء':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='report'?'الملخص':'الأنشطة'));
-  $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':'إيراد ومصروف لكل نشاط';
+  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='elbill'?'فاتورة الكهرباء':VIEW.v==='elec'?'الكهرباء':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':'الأنشطة'));
+  $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':VIEW.v==='dist'?'توزيع الأوراق على الأشخاص':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
-  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='elbill'?elBillView():VIEW.v==='elec'?elecView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView())
+  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='elbill'?elBillView():VIEW.v==='elec'?elecView():VIEW.v==='profit'?profitView():VIEW.v==='dist'?distView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView())
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   applyPerm();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -1947,7 +2036,7 @@ document.addEventListener('click',ev=>{
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
   else if(a==='home'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='journal'||a==='budget'||a==='kzn'||a==='debts'||a==='tab:acts'){const vv=a==='tab:acts'?'acts':a;VIEW={v:vv,id:null,month:''};render();window.scrollTo(0,0)}
-  else if(a==='elbill'||a==='elec'||a==='profit'){VIEW={v:a,id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='elbill'||a==='elec'||a==='profit'||a==='dist'){VIEW={v:a,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='report'){VIEW={v:'report',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='newact'){VIEW={v:'new',id:null,month:''};render()}
   else if(a==='addact'){addAct()}
@@ -2053,6 +2142,15 @@ document.addEventListener('click',ev=>{
   else if(a==='bgdel'){clearBg()}
   else if(a==='ccolreset'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor('');render();toast('رجعت الكروت للأبيض')}
   else if(a==='csize'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardSize(+t.dataset.v);render()}
+  else if(a==='dadd2'){const d=distData();d.ppl.push({id:'p'+Date.now().toString(36),name:'',amt:0});save();FORM.distRes=null;render()}
+  else if(a==='ddel2'){const d=distData();d.ppl=d.ppl.filter(x=>x.id!==t.dataset.id);save();FORM.distRes=null;render()}
+  else if(a==='dgo'){
+    const d=distData();
+    [].forEach.call(document.querySelectorAll('[data-dpack]'),function(i){d.packs[i.getAttribute('data-dpack')]=Math.max(0,Math.floor(+i.value||0))});
+    [].forEach.call(document.querySelectorAll('[data-dname]'),function(i){const p=d.ppl.filter(x=>x.id===i.getAttribute('data-dname'))[0];if(p)p.name=String(i.value||'').trim()});
+    [].forEach.call(document.querySelectorAll('[data-damt]'),function(i){const p=d.ppl.filter(x=>x.id===i.getAttribute('data-damt'))[0];if(p)p.amt=Math.max(0,+i.value||0)});
+    save();FORM.distRes=distRun();render();toast('اتوزّع ✓');
+  }
   else if(a==='vrow'){DATA.view=DATA.view||{};DATA.view.bHide=DATA.view.bHide||{};const k=t.dataset.k;if(t.checked)delete DATA.view.bHide[k];else DATA.view.bHide[k]=1;save();toast(t.checked?'ظهر':'اتخفى')}
   else if(a==='vact'){DATA.view=DATA.view||{};DATA.view.aHide=DATA.view.aHide||{};const id=t.dataset.id;if(t.checked)delete DATA.view.aHide[id];else DATA.view.aHide[id]=1;save();toast(t.checked?'ظهر في الميزانية':'اتخفى من الميزانية')}
   else if(a==='syin'){SY.err='';SY.msg='';sySave();render();
