@@ -26,7 +26,12 @@
   document.open();document.write(out);document.close();
  }
  async function run(){
-  try{var h1=await (await fetch("./bundle.html?v="+Math.floor(Date.now()/600000),{cache:"no-store"})).text();if(ok(h1)){show(h1);return}}catch(e){}
+  /* النسخة بتتحمّل من نفس موقع جيت هب — مش من درايف */
+  var SRC2="https://daftar-eg.github.io/";
+  var _try=["./bundle.html?v="+Math.floor(Date.now()/600000),SRC2+"?v="+Math.floor(Date.now()/600000)];
+  for(var _i=0;_i<2;_i++){
+    try{var h1=await (await fetch(_try[_i],{cache:"no-store"})).text();if(ok(h1)){show(h1);return}}catch(e){}
+  }
   var bid=null;
   try{var st=await (await fetch(durl(SRC),{cache:"no-store"})).json();if(st&&st.bundle&&st.bundle.id)bid=st.bundle.id}catch(e){}
   if(!bid){
