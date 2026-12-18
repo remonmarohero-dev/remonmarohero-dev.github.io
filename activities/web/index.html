@@ -234,6 +234,7 @@ body.home-bg .devbox .hint{color:#475569}
 .mfoot{text-align:center;font-size:.82rem;color:var(--muted);margin-top:1.1rem;font-weight:800}
 body.act5ro::after{content:'مشاهدة فقط';position:fixed;bottom:.6rem;left:.6rem;background:#b45309;color:#fff;padding:.35rem .8rem;border-radius:1rem;font-size:.75rem;font-weight:800;z-index:99999;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-act="delact"],body.act5ro [data-act="renact"],body.act5ro [data-act="jadd"],body.act5ro [data-act="jdel"],body.act5ro [data-act="dadd"],body.act5ro [data-act="ddel"],body.act5ro [data-act="dtadd"],body.act5ro [data-act="dtdel"],body.act5ro [data-act="dsettle"],body.act5ro [data-act="saveact"],body.act5ro [data-act="saveopen"],body.act5ro [data-act="del"],body.act5ro [data-act="delactid"]{display:none!important}
+.elnote{margin-top:.6rem;padding:.55rem .7rem;border-radius:10px;background:#fee2e2;color:#991b1b;font-weight:800;font-size:.75rem;line-height:1.6}
 </style>
 <script src="https://accounts.google.com/gsi/client"></script>
 </head>
@@ -282,6 +283,7 @@ function pfDateSet(){
 }
 try{window.addEventListener('beforeprint',pfDateSet)}catch(e){}
 try{pfDateSet()}catch(e){}
+var DEDUPED=0;
 let DATA=load(), VIEW={v:'journal',id:null,month:''}, FORM={type:'in',dtype:'in'};
 
 function seed(){
@@ -291,7 +293,7 @@ function seed(){
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(K)||'null');
-    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(!Array.isArray(j.ents))j.ents=[];if(!Array.isArray(j.dtx))j.dtx=[];if(!j.mig)j.mig=0;if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={hist:[]};if(!Array.isArray(j.kzn.hist))j.kzn.hist=[];return j}
+    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(!Array.isArray(j.ents))j.ents=[];if(!Array.isArray(j.dtx))j.dtx=[];if(!j.mig)j.mig=0;if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={hist:[]};if(!Array.isArray(j.kzn.hist))j.kzn.hist=[];const _n0=j.acts.length;dedupeActs(j);if(j.acts.length!==_n0){DEDUPED=_n0-j.acts.length;try{localStorage.setItem(K,JSON.stringify(j))}catch(e){}}return j}
     // ترحيل من النسخة القديمة (أنشطة ثابتة ككائن)
     const old=JSON.parse(localStorage.getItem('act5_data_v1')||'null');
     if(old&&old.acts&&!Array.isArray(old.acts)){
@@ -477,8 +479,16 @@ function elPct(a){
   if(a.elecPct===undefined||a.elecPct===null||a.elecPct===''){const k=String(a.name||'').trim();return ELMAP[k]!==undefined?ELMAP[k]:0}
   return +a.elecPct||0;
 }
-function elShare(a){return Math.round((+DATA.elTotal||0)*elPct(a))/100}
-function setElPct(id,v){const a=actById(id);if(!a)return;a.elecPct=Math.max(0,parseFloat(v)||0);a.u=Date.now();save();render()}
+function elPctSum(){return (DATA.acts||[]).reduce(function(s,a){return s+elPct(a)},0)}
+function elShare(a){var t=+DATA.elTotal||0,sp=elPctSum();if(sp>100)return Math.round(t*elPct(a)/sp);return Math.round(t*elPct(a))/100}
+function setElPct(id,v){
+  const a=actById(id);if(!a)return;
+  let p=Math.max(0,parseFloat(v)||0);
+  const others=(DATA.acts||[]).reduce(function(s,x){return s+(x.id===id?0:elPct(x))},0);
+  const room=Math.max(0,100-others);
+  if(p>room){p=room;toast('أقصى نسبة للنشاط ده '+fmt(room)+'% — مجموع النسب لازم 100% أو أقل')}
+  a.elecPct=p;a.u=Date.now();save();render();
+}
 function setPct30(id,v){const a=actById(id);if(!a)return;a.pct=Math.max(0,parseFloat(v)||0);a.u=Date.now();save();render()}
 function saveElTotal(){const el=document.getElementById('elTotal');DATA.elTotal=Math.max(0,parseFloat(String((el&&el.value)||'').replace(',','.'))||0);save();render();toast('اتحفظ إجمالي الفاتورة ✓')}
 function itemAdd(){const el=document.getElementById('newItem');const n=((el&&el.value)||'').trim();if(!n){toast('اكتب اسم البند');return}const list=items().slice();if(list.some(x=>x===n)){toast('البند موجود');return}list.push(n);DATA.items=list;save();render();toast('اتضاف البند ✓')}
@@ -814,8 +824,10 @@ function elecView(){
   const total=+DATA.elTotal||0;
   const rows=DATA.acts.map(a=>`<tr><td>${bdg(a)} ${esc(a.name)}</td><td class="num">${fmt(elPct(a))}%</td><td class="num">${fmt(elShare(a))}</td></tr>`).join('');
   const sa=DATA.acts.reduce((s,a)=>s+elShare(a),0);
+  const sp2=elPctSum();
   return `<div class="card"><h2>الكهرباء</h2>
     <div class="brow"><span>اجمالي فاتورة الشهر</span><b>${fmt(total)}</b></div>
+    ${sp2>100?`<div class="elnote">مجموع النسب ${fmt(sp2)}% — لازم 100% أو أقل.</div>`:''}
     <div style="overflow-x:auto"><table class="t6" style="margin-top:.5rem"><thead><tr><th>النشاط</th><th>النسبة</th><th>نصيبه من الفاتورة</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty">مفيش أنشطة</td></tr>'}</tbody><tfoot><tr class="totrow"><td>الإجمالي</td><td></td><td class="num">${fmt(sa)}</td></tr></tfoot></table></div>
     <p class="hint">الأرقام دي بتروح لوحدها على بند «الكهرباء» في خلية المصروفات بالميزانية.</p>
   </div>`;
@@ -828,6 +840,7 @@ function elCard(){
   return `<div class="card"><h2>حساب فاتورة كهرباء الشهر</h2>
     <div class="form entryForm"><div><label>اجمالي الفاتورة</label><input type="number" id="elTotal" value="${total||''}" inputmode="decimal" placeholder="0"></div>
     <div style="align-self:end"><button class="btn" data-act="saveel">حفظ</button></div></div>
+    ${sp>100?`<div class="elnote">مجموع النسب ${fmt(sp)}% — لازم 100% أو أقل. المبالغ بتتحسب على 100% بالتناسب لحد ما تظبطها.</div>`:''}
     <div style="overflow-x:auto"><table class="t6" style="margin-top:.6rem"><thead><tr><th>النشاط</th><th>النسبة %</th><th>المبلغ</th></tr></thead><tbody>
     ${DATA.acts.length?DATA.acts.map(a=>`<tr><td>${bdg(a)} ${esc(a.name)}</td>
       <td><input type="number" class="pctin" value="${elPct(a)}" inputmode="decimal" onchange="setElPct('${esc(a.id)}',this.value)" style="width:4.2rem;padding:.25rem .3rem;font-family:inherit;font-weight:800;font-size:.72rem;text-align:center;border:1px solid var(--line);border-radius:8px"></td>
@@ -967,6 +980,39 @@ function signGateView(){
   </div>`;
 }
 function sySave(){try{localStorage.setItem(SYK,JSON.stringify(SY))}catch(e){}}
+function ask(msg){
+  return new Promise(function(res){
+    try{
+      const ov=document.createElement('div');
+      ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:1rem';
+      const bx=document.createElement('div');
+      bx.style.cssText='background:#fff;color:#0f172a;border-radius:14px;padding:1rem 1.1rem;max-width:22rem;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:right';
+      const tx=document.createElement('div');
+      tx.style.cssText='font-weight:800;font-size:.9rem;line-height:1.8;margin-bottom:.9rem';
+      tx.textContent=msg;
+      const row=document.createElement('div');row.style.cssText='display:flex;gap:.5rem';
+      const by=document.createElement('button');by.className='btn';by.style.flex='1';by.textContent='أيوه';
+      const bn=document.createElement('button');bn.className='btn ghost';bn.style.flex='1';bn.textContent='إلغاء';
+      row.appendChild(by);row.appendChild(bn);bx.appendChild(tx);bx.appendChild(row);ov.appendChild(bx);
+      document.body.appendChild(ov);
+      const done=function(v){try{ov.remove()}catch(e){};res(v)};
+      by.onclick=function(){done(true)};bn.onclick=function(){done(false)};
+      ov.onclick=function(e){if(e.target===ov)done(false)};
+    }catch(e){res(true)}
+  });
+}
+var SYNCBUSY=false;
+async function syncNow(){
+  if(SYNCBUSY){toast('المزامنة شغالة — استنى لحظة');return}
+  let ok=false;
+  try{ok=await ask('هيتم دمج بياناتك مع النسخة السحابية (مش مسح). نكمّل؟')}catch(e){ok=true}
+  if(!ok){toast('اتلغت المزامنة');SY.msg='';SY.err='';sySave();render();return}
+  SYNCBUSY=true;
+  SY.msg='بيزامن…';SY.err='';sySave();render();toast('بيزامن…');
+  try{await sySync(false)}
+  catch(e){SY.err=String((e&&e.message)||e);SY.msg='';sySave();render();toast('فشل المزامنة: '+SY.err)}
+  finally{SYNCBUSY=false;render()}
+}
 /* ===== توكن مشترك من شاشة التحكم (الصفحة الأم) ===== */
 const SSOK='act5_sso_v1';
 function ssoTok(){try{const t=JSON.parse(localStorage.getItem(SSOK)||'null');if(t&&t.at&&t.exp>Date.now()+60000)return t}catch(e){}return null}
@@ -983,6 +1029,22 @@ window.addEventListener('message',function(ev){const d=ev&&ev.data;if(!d)return;
   if(d.t==='act5_sync'){try{sySync(false)}catch(e){}}
 });
 try{if(/(^|[?&])embed=1/.test(location.search))document.body.classList.add('embed')}catch(e){}
+function tmo(p,ms,label){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error((label||'الطلب')+' مش بيرد — جرّب تانى بعد لحظات'))},ms||20000)})])}
+async function gfetch(url,opt,ms,label){
+  let r;try{r=await tmo(fetch(url,opt),ms||25000,label)}catch(e){throw new Error('النت: '+String(e&&e.message||e))}
+  if(!r.ok){const tx=await r.text().catch(function(){return ''});throw new Error('درايف '+r.status+(tx?' — '+tx.replace(/\s+/g,' ').slice(0,140):''))}
+  return r;
+}
+async function syScopeCheck(at){
+  try{
+    const r=await tmo(fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(at)),15000,'فحص صلاحية التوكن');
+    if(!r.ok)return 'توكن جوجل مرفوض ('+r.status+') — اعمل دخول جوجل تانى';
+    const j=await r.json().catch(function(){return {}});
+    const sc=String(j.scope||'');
+    if(sc.indexOf('drive')<0)return 'التوكن مش فيه صلاحية درايف ('+(sc.replace(/https:\/\/www.googleapis.com\/auth\//g,'')||'بدون صلاحيات')+')';
+    return '';
+  }catch(e){return ''}
+}
 async function syTok(){
   const _s=ssoTok();if(_s)return _s.at;
   const t=SY.tok;if(!t||!t.at)throw new Error('nologin');
@@ -1003,8 +1065,7 @@ async function syDevice(){
   });
 }
 async function syFind(at){
-  const r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name,modifiedTime,owners)&q='+encodeURIComponent("name='"+SYNAME+"' and trashed=false"),{headers:{Authorization:'Bearer '+at}});
-  if(!r.ok)throw new Error('drive '+r.status);
+  const r=await gfetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name,modifiedTime,owners)&q='+encodeURIComponent("name='"+SYNAME+"' and trashed=false"),{headers:{Authorization:'Bearer '+at}},25000,'البحث فى درايف');
   const j=await r.json().catch(()=>({}));
   return j.files&&j.files[0]?j.files[0]:null;
 }
@@ -1041,20 +1102,50 @@ async function syDevicePage(){
   return false;
 }
 async function syGet(at,id){
-  const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+at}});
-  if(!r.ok)throw new Error('drive '+r.status);
+  const r=await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+at}},25000,'قراءة ملف درايف');
   return await r.json().catch(()=>null);
 }
 async function syPut(at,id,doc){
   const body=JSON.stringify(doc);let r;
-  if(id){r=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body});}
+  if(id){r=await gfetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body},30000,'رفع ملف درايف');}
   else{
     const b='act5b'+Date.now();
-    r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'multipart/related; boundary='+b},
-      body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:SYNAME,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--'});
+    r=await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+at,'Content-Type':'multipart/related; boundary='+b},
+      body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:SYNAME,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--'},30000,'رفع ملف درايف');
   }
-  if(!r.ok)throw new Error('drive '+r.status);
   const j=await r.json().catch(()=>({}));return j.id||id;
+}
+function normName(s){return String(s==null?'':s).replace(/\s+/g,' ').trim().toLowerCase()}
+function dedupeActs(d){
+  if(!d||!Array.isArray(d.acts))return d;
+  d.del=d.del||{};
+  const byName={},out=[];
+  d.acts.forEach(function(a){
+    if(!a||typeof a!=='object')return;
+    const k=normName(a.name);
+    const ex=byName[k];
+    if(!ex){byName[k]=a;out.push(a);return}
+    const em={},sg={};
+    const sig=function(e){return e&&e.at?[e.date||'',+e.inc||0,+e.add||0,+e.settle||0,+e.exp||0,e.note||'',+e.at].join('|'):''};
+    (ex.entries||[]).forEach(function(e){if(!e||!e.id)return;em[e.id]=e;const g=sig(e);if(g)sg[g]=1});
+    (a.entries||[]).forEach(function(e){
+      if(!e||!e.id)return;
+      const p=em[e.id];
+      if(p){if((+e.at||0)>(+p.at||0))em[e.id]=e;return}
+      const g=sig(e);
+      if(g&&sg[g])return; /* نفس القيد بنفس التوقيت بالظبط = نسخة مكررة */
+      em[e.id]=e;if(g)sg[g]=1;
+    });
+    ex.entries=Object.keys(em).map(function(x){return em[x]});
+    ex.u=Math.max(+ex.u||0,+a.u||0);
+    const has=function(x){return x!==undefined&&x!==null&&x!==''};
+    if(has(a.elecPct)&&!has(ex.elecPct))ex.elecPct=a.elecPct;
+    if(has(a.pct)&&!has(ex.pct))ex.pct=a.pct;
+    if(!ex.c&&a.c)ex.c=a.c;
+    d.del[a.id]=Date.now();
+  });
+  if(out.length!==d.acts.length)d.acts=out;
+  return d;
 }
 function mergeDoc(local,remote){
   const del=Object.assign({},local.del||{});
@@ -1082,7 +1173,7 @@ function mergeDoc(local,remote){
   const putX=(x)=>{if(!x||!x.id)return;const ex=xm[x.id];if(!ex||(+x.at||0)>(+ex.at||0))xm[x.id]={id:x.id,entId:x.entId,type:x.type==='pay'?'pay':'inv',amt:+x.amt||0,date:x.date,note:x.note||'',at:+x.at||0};};
   ((remote.dtx)||[]).forEach(putX);((local.dtx)||[]).forEach(putX);
   const dtxO=Object.keys(xm).map(k=>xm[k]).filter(x=>(del[x.id]||0)<=(+x.at||0)).sort((a,b)=>(+a.at||0)-(+b.at||0));
-  return {acts:acts,debts:debts,ents:entsO,dtx:dtxO,delE:delE,mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del};
+  return dedupeActs({acts:acts,debts:debts,ents:entsO,dtx:dtxO,delE:delE,mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del});
 }
 const SCRU='act5_scr_url_v1', SCRK='act5_scr_key_v1';
 function scrCfg(){try{return {u:String(localStorage.getItem(SCRU)||''),k:String(localStorage.getItem(SCRK)||'')}}catch(e){return {u:'',k:''}}}
@@ -1137,6 +1228,7 @@ async function sySync(silent){
       const ks=Object.keys(localStorage).filter(k=>k.indexOf('act5_bk_')===0).sort();
       while(ks.length>5){try{localStorage.removeItem(ks.shift())}catch(e){}}
     }catch(e){}
+    const _sc=await syScopeCheck(at);if(_sc)throw new Error(_sc);
     const f=await syFind(at);
     let remote=null;
     if(f&&f.id)remote=await syGet(at,f.id);
@@ -2169,7 +2261,7 @@ document.addEventListener('click',ev=>{
         }
       }
     })()}
-  else if(a==='synow'){if(confirm('هيتم دمج بياناتك مع النسخة السحابية (مش مسح). نكمّل؟'))sySync(false)}
+  else if(a==='synow'){syncNow()}
   else if(a==='sypull'){syPull()}
   else if(a==='scrsave'){
     const u=String(($('#scrU')||{}).value||'').trim(), k=String(($('#scrK')||{}).value||'').trim();
@@ -2378,6 +2470,7 @@ try{pageSelfCheck()}catch(e){}
 setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
 setTimeout(function(){try{pageUpdate()}catch(e){}},25000);
 window.addEventListener('online',function(){try{pageUpdateSoon()}catch(e){}});
+if(DEDUPED>0)setTimeout(function(){try{toast('اتدمج '+DEDUPED+' نشاط مكرر بنفس الاسم ✓')}catch(e){}},1500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){try{pageUpdateSoon()}catch(e){}}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)gateBoot()});
 window.addEventListener('online',function(){gateBoot()});
