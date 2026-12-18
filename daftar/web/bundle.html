@@ -245,7 +245,7 @@ async function shareBackup(content,name){
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
 const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
-const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',ledger:'دفتر الحسابات',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي'};
+const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',ledger:'دفتر الحسابات',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة الخمسة',dist:'توزيع المال'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme();
 const cfgGuest=()=>!isOwner()||!!S.cfgPrev;
@@ -342,7 +342,7 @@ function vGate(k){const note='<p style="font-size:.88rem;line-height:1.9;margin:
  else b='<h2 style="margin-top:.8rem">قبل ما تبدأ</h2><p style="font-size:.9rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="polopen" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><button class="btn" style="margin-top:1rem;width:100%" data-act="rglogin">تسجيل الدخول بجوجل</button>';
  return '<div class="pin" role="dialog"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">'+ic('book',32)+'</div>'+b+'</div></div>'}
 const snm=k=>k==='cash1'?(cash[1].s.title||CASH_DEF.title):k==='bank'?(bank.s.title||BANK_DEF.title):(names[k]||(CFG.names&&CFG.names[k])||NMDEF[k]||'');
-const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة']];
+const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','الأنشطة الخمسة'],['dist','توزيع المال']];
 const BGDEF={mode:'none',c1:'#1e3a8a',c2:'#2563eb',angle:180,img:'',op:100,ca:100};
 const bgOf=v=>({...BGDEF,...(bgs[v]||{})});
 const bgCss=b=>b.mode==='gradient'?`linear-gradient(${b.angle}deg,${b.c1},${b.c2})`:(b.mode==='image'&&b.img?`url("${b.img}") center/cover no-repeat`:'none');
@@ -436,7 +436,7 @@ document.addEventListener('keydown',function(ev){try{
  if(k==='Enter'){ev.preventDefault();if(S.pin.length===4)pinDone();return}
 }catch(e){}});
 function vWelcome(){return `<div class="pin" role="dialog" aria-label="مرحباً"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">أهلاً بيك في دفتر الحسابات</h2><p style="opacity:.9;font-size:.9rem;margin:.6rem 1rem 0;line-height:1.7">سجّل الدخول بحساب جيميل. الحساب ده هو اللي هتتزامن عليه بياناتك، وتقدر تغيره بعد كده من نافذة المزامنة.</p></div>
- <div style="width:100%;max-width:20rem;padding:0 1rem"><button class="btn" style="width:100%;padding:1rem;font-size:1.05rem" data-act="wlogin">تسجيل الدخول بجيميل</button><button class="btn ghost" style="width:100%;margin-top:.6rem;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" data-act="wskip">المتابعة بدون تسجيل (لاحقاً)</button></div></div>`}
+ <div style="width:100%;max-width:20rem;padding:0 1rem"><button class="btn" style="width:100%;padding:1rem;font-size:1.05rem" data-act="wlogin">تسجيل الدخول بجيميل</button></div></div>`}
 function vLock(){const t=S.pinMode==='offcheck'?'أدخل الرقم السري الحالي لإيقافه':S.pinMode==='setup'?(localStorage.getItem(K.pin)?'تغيير الرقم السري':'تعيين رقم سري جديد'):S.pinMode==='confirm'?'تأكيد الرقم السري':'أدخل الرقم السري';
  const sub=S.pinMode==='offcheck'?'<button class="btn ghost sm" data-act="pincancel" style="margin-top:.3rem">إلغاء</button>':S.pinMode==='setup'?'أنشئ رمزاً من 4 أرقام لحماية بياناتك':S.pinMode==='confirm'?'أعد إدخال نفس الرقم السري للتأكيد':'أدخل الرمز المكون من 4 أرقام للدخول';
  return `<div class="pin" role="dialog" aria-label="قفل دفتر الحسابات"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('lock',32)}</div><h2 style="margin-top:.8rem">${t}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">${sub}</p>
@@ -445,7 +445,7 @@ function vLock(){const t=S.pinMode==='offcheck'?'أدخل الرقم السري 
 
 /* ---------- views ---------- */
 function vChooser(){return `<div class="pin"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">${esc(names.chooser||'اختر البرنامج')}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">تقدر ترجع وتختار التاني في أي وقت</p></div>
- <div class="chooser">${[["cash1","cash",cash[1].s.title||CASH_DEF.title],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book","الأنشطة الخمسة"],["dist","cash","توزيع المال"]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}</div>
+ <div class="chooser">${[["cash1","cash",cash[1].s.title||CASH_DEF.title],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book",snm("act5")],["dist","cash",snm("dist")]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.1rem"><button class="hb" style="justify-content:center" data-act="modal" data-v="theme">${ic('palette',16)} المظهر والخلفية</button><button class="hb" style="justify-content:center" data-act="modal" data-v="settings">${ic('gear',16)} الإعدادات</button><button class="hb" style="justify-content:center" data-act="modal" data-v="sync">☁️ المزامنة</button><button class="hb" style="justify-content:center" data-act="lock">${ic('lock')} قفل التطبيق</button></div>
  ${S.upd?`<div style="opacity:.55;font-size:.7rem;margin-top:.2rem"><button data-act="updinfo" style="font-size:.7rem;font-weight:800;text-decoration:underline;background:none;border:0;color:inherit;cursor:pointer;padding:0">في إصدار جديد ${esc(S.upd.vn)}</button></div>`:''}</div>`}
 
@@ -457,7 +457,7 @@ function act5View(){
  let note='';
  try{if(ACT5MSG)note=`<div class="card" style="margin:.7rem"><b>الأنشطة مش فتحت</b><p class="muted hint">${esc(ACT5MSG)}</p><button class="btn sm" data-act="act5retry" style="margin-top:.4rem">حاول تاني</button></div>`}catch(e){note=''}
  const back=`<button class="hb" data-act="go" data-v="chooser">رجوع</button>`;
- return header('الأنشطة الخمسة',back)+`<main style="padding:0"><div id="act5host">${note}</div></main>`;
+ return header(snm('act5'),back)+`<main style="padding:0"><div id="act5host">${note}</div></main>`;
 }
 function act5Mount(){
  try{
@@ -484,6 +484,31 @@ function act5Bridge(){try{const f=ACT5F;if(!f||!f.contentWindow)return;const t=s
 const DIST_DENS=[200,100,50,20,10,5,1];
 const DISTK='daftar_dist_v1';
 let DISTRES=null;
+const DISTLOGK='daftar_dist_log_v1';
+function distLogAll(){try{const a=JSON.parse(localStorage.getItem(DISTLOGK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function distLogSave(a){try{localStorage.setItem(DISTLOGK,JSON.stringify(a||[]))}catch(e){}}
+function distPost(){
+ const d=distData(),tot=distTotal();
+ const ppl=(d.ppl||[]).filter(p=>String(p.name||'').trim()||(+p.amt||0)).map(p=>({name:String(p.name||'').trim(),amt:+p.amt||0}));
+ if(!ppl.length&&!tot){toast('مفيش بيانات تتحفظ');return}
+ const packs={};DIST_DENS.forEach(k=>{packs[k]=+d.packs[k]||0});
+ const L=distLogAll();
+ L.unshift({id:'dl'+Date.now().toString(36),at:Date.now(),total:tot,packs:packs,ppl:ppl});
+ while(L.length>60)L.pop();
+ distLogSave(L);
+ const nd={packs:{},ppl:[]};DIST_DENS.forEach(k=>{nd.packs[k]=0});
+ distSave(nd);DISTRES=null;distPaint();toast('اتحفظ واترحّل ✓ — ابدأ توزيع جديد');
+}
+function distLogCard(){
+ const L=distLogAll();
+ if(!L.length)return '';
+ return `<div class="card" style="padding:.6rem .8rem"><h2>سجل التوزيعات <span class="badge">${L.length}</span></h2>
+  ${L.map(r=>`<div style="display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border)">
+    <span style="flex:1;min-width:0;font-size:.85rem"><b>${fmtN(r.total)}</b> — ${(r.ppl||[]).length} شخص<br><span class="muted" style="font-size:.75rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</span></span>
+    <button class="btn ghost sm" onclick="distLogDel('${esc(r.id)}')" style="padding:.2rem .45rem">حذف</button>
+  </div>`).join('')}</div>`;
+}
+function distLogDel(id){distLogSave(distLogAll().filter(x=>x.id!==id));distPaint();toast('اتشال من السجل')}
 function distData(){
  let d=null;try{d=ld(DISTK,null)}catch(e){}
  if(!d||typeof d!=='object')d={};
@@ -571,10 +596,10 @@ function distPrint(){
 }
 function distCards(d){
  const tot=distTotal();
- const denRows=DIST_DENS.map(k=>`<div style="display:flex;align-items:center;gap:.7rem;padding:.2rem 0">
-   <span style="font-weight:900;font-size:.95rem;min-width:2.6rem">${k}</span>
-   <input type="number" inputmode="numeric" min="0" step="1" value="${+d.packs[k]||0}" oninput="distSetPack('${k}',this.value)" style="width:5.5rem;text-align:center;padding:.35rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.95rem;background:#fff">
- </div>`).join('');
+ const denRows=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2rem,1fr));gap:.45rem">`+DIST_DENS.map(k=>`<label style="display:flex;align-items:center;gap:.45rem;padding:.28rem .45rem;border:1px solid var(--border);border-radius:10px;background:#f8fafc">
+   <span style="font-weight:900;font-size:.9rem;min-width:2.1rem;color:#1e3a8a">${k}</span>
+   <input type="number" inputmode="numeric" min="0" step="1" value="${+d.packs[k]||0}" oninput="distSetPack('${k}',this.value)" style="flex:1;min-width:0;text-align:center;padding:.3rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;font-weight:800;background:#fff">
+ </label>`).join('')+`</div>`;
  const pplRows=(d.ppl||[]).map(p=>`<div style="display:flex;align-items:center;gap:.35rem;padding:.22rem 0">
    <input type="text" value="${esc(p.name||'')}" placeholder="الاسم أو الرقم" oninput="distSetName('${esc(p.id)}',this.value)" style="flex:1 1 40%;min-width:0;padding:.35rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;background:#fff">
    <input type="number" inputmode="decimal" min="0" value="${+p.amt||0}" placeholder="المبلغ" oninput="distSetAmt('${esc(p.id)}',this.value)" style="flex:0 0 5.2rem;width:5.2rem;text-align:center;padding:.35rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;background:#fff">
@@ -605,17 +630,18 @@ function distCards(d){
    ${pplRows||'<p class="hint">مفيش أسماء لسه.</p>'}
    <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
     <button class="btn ghost sm" onclick="distAdd()">+ إضافة شخص</button>
-    <button class="btn sm" onclick="distRun()">وزّع</button>
+    <button class="btn sm" onclick="distRun()" style="flex:1">وزّع</button>
+    <button class="btn sm" onclick="distPost()" style="flex:1;background:#059669">حفظ وترحيل</button>
    </div>
    <div style="display:flex;gap:.4rem;margin-top:.45rem;flex-wrap:wrap">
     <button class="btn ghost sm" onclick="distExport()">💾 تصدير إكسيل</button>
     <button class="btn ghost sm" onclick="distPrint()">🖨 طباعة</button>
    </div>
-  </div>${out}`;
+  </div>${out}${distLogCard()}`;
 }
 function vDist(){
  const back=`<button class="hb" data-act="go" data-v="chooser">رجوع</button>`;
- return header('توزيع المال',back)+`<main><div id="distHost">${distCards(distData())}</div></main>`;
+ return header(snm('dist'),back)+`<main><div id="distHost">${distCards(distData())}</div></main>`;
 }
 
 function header(title,extra=''){return `<header class="hdr"><div class="hdr-in"><div class="brand"><button class="hb" data-act="go" data-v="chooser" aria-label="القائمة الرئيسية">${ic('menu')}</button><div style="min-width:0"><h1>${esc(title)}</h1><div class="badge-off"><span class="dot ${S.online?'':'off'}"></span>${S.online?'جاهز بدون إنترنت 100%':'وضع عدم الاتصال (Offline 100%)'}</div></div></div><div class="acts">${extra}</div></div></header>`}
@@ -979,7 +1005,7 @@ function carXls(){const V=carView();if(!V.sel.length&&!V.rsel.length){toast('ل�
  const rr=V.rsel.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.d)}</td><td>${esc(r.desc)}</td><td>${r.amt}</td></tr>`).join('');
  download('\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><h2>مصاريف السيارة'+(i.plate?' - '+esc(i.plate):'')+'</h2><p>تاريخ الترخيص: '+esc(i.lic||'-')+' | انتهاء الترخيص: '+esc(i.exp||'-')+'</p><h3>السجلات '+(carAll?'(كل الشهور)':'- '+esc(carMonthLabel(carMonth)))+`</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>م</th><th>التاريخ</th><th>الوقت</th><th>العداد (كم)</th><th>النوع</th><th>اللترات / المتر</th><th>سعر الوحدة</th><th>الوصف</th><th>الفني / المكان</th><th>التكلفة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#e0e7ff;font-weight:bold"><td colspan="9">الإجمالي</td><td>${V.all}</td></tr></tfoot></table><h3>الإيرادات</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#166534;color:#fff"><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rr}</tbody><tfoot><tr style="background:#dcfce7;font-weight:bold"><td colspan="3">إجمالي الإيرادات</td><td>${V.rall}</td></tr></tfoot></table><h3>الملخص الشهري (مصاريف حسب النوع، الإيرادات، الصافي)</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>الشهر</th>${CARCATS.map(c=>'<th>'+c[2]+'</th>').join('')}<th>إجمالي المصاريف</th><th>الإيرادات</th><th>الصافي</th></tr></thead><tbody>${mk}</tbody></table></body></html>`,'application/vnd.ms-excel;charset=utf-8','مصاريف_السيارة_'+today()+'.xls');toast('تم حفظ ملف Excel')}
 const SYK='daftar_sync_v1';let sy=ld(SYK,{});sy={h:{},t:{},dead:{},tok:null,last:0,fid:'',init:false,...sy,busy:false};
-const SYNC_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com',SYNC_SEC='',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='daftar-sync.json';
+const SYNC_CID='845109101568-3l8sbllahh1tb47nj8ka5jhb2avtg5pq.apps.googleusercontent.com',SYNC_SEC='',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='daftar-sync.json';
 const SYT='daftar_sync_tok_v1';
 if(!sy.tok){try{const m=JSON.parse(localStorage.getItem(SYT)||'null');if(m&&m.rt)sy.tok=m}catch{}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch{}
@@ -991,7 +1017,7 @@ function syHash(v){const t=JSON.stringify(v);if(typeof t!=='string')return 'u:'+
 const syHas=k=>{try{return localStorage.getItem(k)!==null}catch{return false}};
 function sySnap(){const m={};ledger.entities.forEach(e=>m['e:'+e.id]=e);ledger.transactions.forEach(x=>m['t:'+x.id]=x);
  [1,2].forEach(n=>{cash[n].h.forEach(r=>m['h'+n+':'+r.id]=r);if(syHas(n==1?K.s1:K.s2))m['cs'+n]=cash[n].s});
- bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};return m}
+ bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{if(distLogAll().length)m.dlog=distLogAll()}catch(e){}return m}
 const syDel=k=>/^(e|t|h1|h2|c|r|bk):/.test(k);
 function syStamp(snap){const now=Date.now(),base=sy.init?now:1;for(const k in snap){const h=syHash(snap[k]);if(sy.h[k]!==h){sy.h[k]=h;sy.t[k]=base;delete sy.dead[k]}}
  for(const k in sy.h){if(!(k in snap)){delete sy.h[k];delete sy.t[k];if(syDel(k)&&sy.init)sy.dead[k]=now}}}
@@ -1004,6 +1030,7 @@ function syApply(k,r){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),id=i<0?'':k.sl
  else if(p==='r'){up(carData.rev);carSort()}
  else if(r.d)return;
  else if(p==='patch'){patchRemote(r.v&&r.v.code||'')}
+ else if(p==='dlog'){if(!r.d)distLogSave(r.v||[])}
  else if(p==='bkst'){bank.s={...bank.s,...r.v}}
  else if(p==='car'){carData.info={...carData.info,...r.v}}
  else if(p==='cs1'||p==='cs2'){const n=+p[2];cash[n].s={...cash[n].s,...r.v}}
@@ -1129,7 +1156,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=73,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=74,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
