@@ -1,9 +1,8 @@
 {
- "versionCode": 26,
+ "versionCode": 5,
  "versionName": "1",
- "code": 77,
- "app": "https://remonmarohero-dev.github.io/activities/web/",
- "apk": "https://remonmarohero-dev.github.io/download/activities.apk",
- "win": "https://remonmarohero-dev.github.io/download/activities-windows.zip",
- "page": "https://remonmarohero-dev.github.io/activities/"
+ "apk": "https://drive.usercontent.google.com/download?id=1-hZHk-WCiQ92cw2TjIufGPMoe63E0GsE&export=download&confirm=t",
+ "win": "https://drive.usercontent.google.com/download?id=1hJvCIW9H2FZB1sS43e5U84h_2Yqg4Bv5&export=download&confirm=t",
+ "html": "https://drive.usercontent.google.com/download?id=17u1gwxgNcfPMCcdeMfpKwlymAQSfufdN&export=download&confirm=t",
+ "page": "https://remonmarohero-dev.github.io/activities/app.html"
 }
