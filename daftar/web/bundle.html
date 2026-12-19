@@ -14,12 +14,13 @@
 (function(){try{
  if(window.__DAFTAR_BUNDLE)return;
  if(window.__DAFTAR_BOOTED)return; /* لو التطبيق اشتغل خلاص في نفس الصفحة، مينفعش نكتبها تاني (بيعمل خطأ) */
+ if(!window.AndroidBridge){try{localStorage.removeItem('daftar_bundle_v1');localStorage.removeItem('daftar_bundle_ver_v1');localStorage.removeItem('daftar_bundle_prev_v1');localStorage.removeItem('daftar_bundle_ok_v1')}catch(e){}return}
  var raw=localStorage.getItem('daftar_bundle_v1');if(!raw)return;
  var b=null;try{b=JSON.parse(raw)}catch(e){b=null}
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=82, _drop=false;
+  var _vc=83, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -281,7 +282,7 @@ async function bundleFetch(id,ver){try{
  localStorage.setItem('daftar_bundle_ok_v1','pending');
  setTimeout(function(){try{location.reload()}catch(e){}},400)}catch(e){}}
 async function cfgLoad(){updNote('بدأ الفحص');try{const r=await ft(fetch(UPD_BASE+'config.json?h='+Math.floor(Date.now()/3600000),{cache:'no-store'}),6000);if(!r.ok){updNote('ملف الإعدادات: خطأ '+r.status);return}let j=await r.json();if(!j||typeof j!=='object')return;if(typeof j.rg==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(j.rg)){try{localStorage.setItem(RGUK,j.rg)}catch(e){}setTimeout(function(){try{render();rgSync()}catch(e){}},50)}const regp=j.reg;if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}if(j.src&&/^[A-Za-z0-9_-]{20,}$/.test(j.src)){try{const ck=j.key,cs=j.src,cr=j.rg;const r2=await ft(fetch(driveUrl(cs,ck||''),{cache:'no-store'}),8000);if(!r2.ok)return;const k=await r2.json();if(!k||typeof k!=='object')return;j=k;if(ck)j.key=ck;if(cs)j.src=cs;if(cr&&!j.rg)j.rg=cr}catch(e){return}}if(isOwner()&&CFG.at&&(!j.at||CFG.at>j.at)){if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}return}if(regp)j.reg=regp;else delete j.reg;CFG=j;try{localStorage.setItem(CFGK,JSON.stringify(j))}catch(e){}try{var pt=CFG&&CFG.patch;if(pt&&typeof pt.code==='string'&&String(pt.code)!==patchGet())patchRemote(String(pt.code),true)}catch(e){}
-  try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة أحدث — بينزّلها');bundleFetch(bu.id,+bu.ver||0)}else{updNote('مفيش نسخة أحدث')}}catch(e){}try{render()}catch(e){}}catch(e){updNote('فشل: '+(e&&e.message||e))}}
+  try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&window.AndroidBridge&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة أحدث — بينزّلها');bundleFetch(bu.id,+bu.ver||0)}else{updNote('مفيش نسخة أحدث')}}catch(e){}try{render()}catch(e){}}catch(e){updNote('فشل: '+(e&&e.message||e))}}
 const CFGPN='daftar-config.json',CFGPID='daftar_cfgpub_id';
 async function cfgPub(){if(!canTheme()){toast('النشر للمالك فقط');return}
  S.cfgPubMsg='جاري النشر...';render();
@@ -1234,7 +1235,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=82,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=83,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
