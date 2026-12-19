@@ -84,31 +84,20 @@ th{font-weight:800;color:#334155;font-size:.78rem}
     <h2>كود البرنامج كامل (زي Apps Script)</h2>
     <p class="muted">ده كود التطبيق كله. عدّل واحفظ — الأجهزة بتنزّل الجديد أول ما تفتح على النت. قبل كل حفظ بياخد نسخة احتياطية، ولو حصل خطأ بيرجع للنسخة اللي قبلها لوحده.</p>
     <p class="muted"><b>مش بيتغير بالكود:</b> أيقونة التطبيق واسمه وصلاحياته، غلاف الأندرويد (APK)، وملف ويندوز — دول محتاجين نسخة موقعة جديدة.</p>
-    <div class="row"><button class="btn ghost" id="codeLoad">تحميل النسخة الحالية</button><button class="btn ghost" id="codeCheck">فحص</button><button class="btn" id="codeSave">حفظ ونشر</button><span class="muted" id="codeInfo"></span></div>
+    <div class="row"><button class="btn ghost" id="codeLoad">تحميل النسخة الحالية</button><button class="btn ghost" id="codeCheck">فحص</button><button class="btn" id="codeSave">حفظ ونشر للكل 🌍</button></div>
+    <p class="muted" id="codeInfo" style="direction:ltr;text-align:left;word-break:break-all;margin:.35rem 0 0"></p>
     <textarea id="codeBox" dir="ltr" spellcheck="false" placeholder="اضغط «تحميل النسخة الحالية» الأول" style="height:20rem;margin-top:.6rem"></textarea>
     <div class="msg" id="codeMsg"></div>
     <h2 style="margin-top:.9rem">النسخ السابقة</h2>
     <div class="row"><button class="btn ghost" id="codeHist">تحديث القائمة</button><span class="muted" id="histMsg"></span></div>
     <div style="overflow:auto"><table id="histTable"><thead><tr><th>النسخة</th><th>الحجم</th><th></th></tr></thead><tbody></tbody></table></div>
-  </div>
-
-  <div class="card hide" id="mainCard">
-    <h2>كود التحديث (بيوصل لكل الأجهزة)</h2>
-    <p class="muted">الكود بيتحفظ في الإعدادات. لو فيه خطأ، التطبيق بيرجع للأصلي لوحده.</p>
-    <textarea id="patch" dir="ltr" spellcheck="false" placeholder="// الصق الكود هنا"></textarea>
-    <p class="muted" id="patchAt"></p>
-    <div class="row">
-      <button class="btn" id="publish">حفظ ونشر للكل</button>
-      <button class="btn ghost" id="clearPatch">مسح الكود</button>
-      <button class="btn ghost" id="reloadPatch">تحديث من الملف</button>
-    </div>
-    <div class="msg" id="patchMsg"></div>
-    <div class="row hide" id="createRow">
-      <button class="btn" id="createFile">إنشاء ملف الإعدادات</button>
+    <div class="row hide" id="createRow" style="margin-top:.6rem">
+      <button class="btn ghost" id="createFile">إنشاء ملف الإعدادات</button>
       <span class="muted">محتاج مرة واحدة بس، وبعدها هبعتلك رقم الملف.</span>
     </div>
     <p class="muted hide" id="fileInfo"></p>
   </div>
+
 
 
   <div class="card" id="act5ScreensCard">
@@ -303,7 +292,6 @@ function renderAuth(){
   $("#signin").classList.toggle("hide",!!t);
   $("#signout").classList.toggle("hide",!t);
   const owner=t&&isOwn(EMAIL);
-  $("#mainCard").classList.toggle("hide",!owner);
   $("#codeCard").classList.toggle("hide",!owner);
   $("#usersCard").classList.toggle("hide",!owner);
   $("#who").textContent=EMAIL||"";
@@ -311,20 +299,17 @@ function renderAuth(){
   else if(owner) msg($("#authMsg"),"","");
 }
 function renderPatch(){
-  const p=(SETTINGS&&SETTINGS.patch)||null;
-  $("#patch").value=(p&&p.code)||"";
-  $("#patchAt").textContent=p&&p.at?("آخر نشر: "+new Date(p.at).toLocaleString("ar-EG")):"مفيش كود منشور حالياً.";
-  $("#createRow").classList.toggle("hide",!!SETTINGS_ID);
-  $("#fileInfo").classList.toggle("hide",!SETTINGS_ID);
-  if(SETTINGS_ID){$("#fileInfo").textContent="ملف الإعدادات: "+SETTINGS_ID;$("#fileInfo").classList.remove("hide")}
+  const cr=$("#createRow"), fi=$("#fileInfo");
+  if(cr)cr.classList.toggle("hide",!!SETTINGS_ID);
+  if(fi){fi.classList.toggle("hide",!SETTINGS_ID);if(SETTINGS_ID)fi.textContent="ملف الإعدادات: "+SETTINGS_ID}
 }
 async function boot(){
   try{await loadCfg();}catch(e){}
   try{await who();}catch(e){}
   renderAuth();
-  try{await loadSettings()}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
+  try{await loadSettings()}catch(e){msg($("#codeMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
   if(isOwn(EMAIL)){
-    try{await loadSettings();renderPatch();}catch(e){msg($("#patchMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
+    try{await loadSettings();renderPatch();}catch(e){msg($("#codeMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
   }
 }
 $("#signin").onclick=async()=>{
@@ -332,27 +317,9 @@ $("#signin").onclick=async()=>{
   try{await gisSignIn();await who(true);renderAuth();await boot();}catch(e){msg($("#authMsg"),"فشل الدخول: "+e.message,false)}
 };;
 $("#signout").onclick=()=>{TOK=null;EMAIL="";saveTok(null);$("#devBox").classList.add("hide");renderAuth()};
-$("#publish").onclick=async()=>{
-  const code=$("#patch").value.trim();
-  if(!code){msg($("#patchMsg"),"الصق الكود الأول",false);return}
-  if(code.length>20000){msg($("#patchMsg"),"الكود أطول من 20000 حرف",false);return}
-  try{new Function("S","render","toast","patchDrop",code)}catch(e){msg($("#patchMsg"),"الكود فيه خطأ: "+e.message,false);return}
-  try{
-    if(!SETTINGS_ID){msg($("#patchMsg"),"اعمل ملف الإعدادات الأول",false);return}
-    const cur=await loadSettings()||{};
-    cur.patch={code:code,at:Date.now()};cur.at=cur.patch.at;
-    await putSettings(cur); SETTINGS=cur; renderPatch();
-    msg($("#patchMsg"),"اتنشر ✓ — الأجهزة هتاخده مع أول فتح.","ok");
-  }catch(e){msg($("#patchMsg"),"فشل النشر: "+e.message,false)}
-};
-$("#clearPatch").onclick=async()=>{
-  try{if(!SETTINGS_ID)return;const cur=await loadSettings()||{};cur.patch={code:"",at:Date.now()};cur.at=cur.patch.at;await putSettings(cur);SETTINGS=cur;renderPatch();msg($("#patchMsg"),"اتمسح ✓ — الأجهزة هتشيله مع أول فتح.","ok")}
-  catch(e){msg($("#patchMsg"),"فشل المسح: "+e.message,false)}
-};
-$("#reloadPatch").onclick=async()=>{try{await loadSettings();renderPatch();msg($("#patchMsg"),"اتحدّث من الملف","ok")}catch(e){msg($("#patchMsg"),e.message,false)}};
 $("#createFile").onclick=async()=>{
-  try{const id=await createSettings();msg($("#patchMsg"),"اتعمل ملف الإعدادات. ابعت الرقم ده للمبرمج عشان يتحط في config.json: "+id,true);renderPatch()}
-  catch(e){msg($("#patchMsg"),"فشل إنشاء الملف: "+e.message,false)}
+  try{const id=await createSettings();msg($("#codeMsg"),"اتعمل ملف الإعدادات. ابعت الرقم ده للمبرمج عشان يتحط في config.json: "+id,true);renderPatch()}
+  catch(e){msg($("#codeMsg"),"فشل إنشاء الملف: "+e.message,false)}
 };
 function codeValid(txt){
   if(!txt||txt.length<5000) return "الكود قصير أوي أو فاضي";
