@@ -19,7 +19,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=81, _drop=false;
+  var _vc=82, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -451,9 +451,11 @@ function vLock(){const t=S.pinMode==='offcheck'?'أدخل الرقم السري 
 function vChooser(){return `<div class="pin"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">${esc(names.chooser||'اختر البرنامج')}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">تقدر ترجع وتختار التاني في أي وقت</p></div>
  <div class="chooser">${[["cash1","cash",cash[1].s.title||CASH_DEF.title],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book",snm("act5")],["dist","cash",snm("dist")]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.1rem"><button class="hb" style="justify-content:center" data-act="modal" data-v="theme">${ic('palette',16)} المظهر والخلفية</button><button class="hb" style="justify-content:center" data-act="modal" data-v="settings">${ic('gear',16)} الإعدادات</button><button class="hb" style="justify-content:center" data-act="modal" data-v="sync">☁️ المزامنة</button><button class="hb" style="justify-content:center" data-act="lock">${ic('lock')} قفل التطبيق</button></div>
- <div style="text-align:center;margin-top:1rem">
-  <p class="muted" style="font-size:.78rem;font-weight:700;margin-bottom:.4rem">تواصل مع المطور في حالة أي استفسار</p>
-  <a class="btn sm" href="https://wa.me/201226361692" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#25D366;color:#fff;font-weight:800;padding:.5rem 1.1rem;border-radius:9999px">واتساب</a>
+ <div style="text-align:center;margin-top:1.1rem">
+  <div style="display:inline-block;background:rgba(255,255,255,.96);border:1px solid rgba(15,23,42,.14);box-shadow:0 3px 14px rgba(0,0,0,.18);border-radius:16px;padding:.8rem 1.1rem">
+   <p style="font-size:.95rem;font-weight:900;color:#0f172a;margin:0 0 .55rem;line-height:1.5">تواصل مع المطور في حالة أي استفسار</p>
+   <a class="btn sm" href="https://wa.me/201226361692" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#25D366;color:#fff;font-weight:800;padding:.55rem 1.4rem;border-radius:9999px;font-size:.9rem">واتساب</a>
+  </div>
  </div>
  ${S.upd?`<div style="opacity:.55;font-size:.7rem;margin-top:.2rem"><button data-act="updinfo" style="font-size:.7rem;font-weight:800;text-decoration:underline;background:none;border:0;color:inherit;cursor:pointer;padding:0">في إصدار جديد ${esc(S.upd.vn)}</button></div>`:''}</div>`}
 
@@ -1081,7 +1083,7 @@ function carXls(){const V=carView();if(!V.sel.length&&!V.rsel.length){toast('ل�
  const rr=V.rsel.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.d)}</td><td>${esc(r.desc)}</td><td>${r.amt}</td></tr>`).join('');
  download('\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><h2>مصاريف السيارة'+(i.plate?' - '+esc(i.plate):'')+'</h2><p>تاريخ الترخيص: '+esc(i.lic||'-')+' | انتهاء الترخيص: '+esc(i.exp||'-')+'</p><h3>السجلات '+(carAll?'(كل الشهور)':'- '+esc(carMonthLabel(carMonth)))+`</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>م</th><th>التاريخ</th><th>الوقت</th><th>العداد (كم)</th><th>النوع</th><th>اللترات / المتر</th><th>سعر الوحدة</th><th>الوصف</th><th>الفني / المكان</th><th>التكلفة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#e0e7ff;font-weight:bold"><td colspan="9">الإجمالي</td><td>${V.all}</td></tr></tfoot></table><h3>الإيرادات</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#166534;color:#fff"><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rr}</tbody><tfoot><tr style="background:#dcfce7;font-weight:bold"><td colspan="3">إجمالي الإيرادات</td><td>${V.rall}</td></tr></tfoot></table><h3>الملخص الشهري (مصاريف حسب النوع، الإيرادات، الصافي)</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>الشهر</th>${CARCATS.map(c=>'<th>'+c[2]+'</th>').join('')}<th>إجمالي المصاريف</th><th>الإيرادات</th><th>الصافي</th></tr></thead><tbody>${mk}</tbody></table></body></html>`,'application/vnd.ms-excel;charset=utf-8','مصاريف_السيارة_'+today()+'.xls');toast('تم حفظ ملف Excel')}
 const SYK='daftar_sync_v1';let sy=ld(SYK,{});sy={h:{},t:{},dead:{},tok:null,last:0,fid:'',init:false,...sy,busy:false};
-const SYNC_CID='845109101568-3l8sbllahh1tb47nj8ka5jhb2avtg5pq.apps.googleusercontent.com',SYNC_SEC='',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='daftar-sync.json';
+const SYNC_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com',SYNC_SEC='',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='daftar-sync.json';
 const SYT='daftar_sync_tok_v1';
 if(!sy.tok){try{const m=JSON.parse(localStorage.getItem(SYT)||'null');if(m&&m.rt)sy.tok=m}catch{}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch{}
@@ -1232,7 +1234,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=81,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=82,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
