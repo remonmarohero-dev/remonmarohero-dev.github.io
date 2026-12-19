@@ -207,6 +207,7 @@ body.home-bg .devbox .hint{color:#475569}
 .kx{border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:.75rem;font-weight:800;cursor:pointer;padding:0 .2rem}
 .chip{background:#eef2ff;color:var(--blue);border-radius:99px;padding:.2rem .6rem;font-size:.72rem;font-weight:800}
 @media print{body{background:#fff;padding:0}.topbar,.tabs,.form,.seg,.btn,.del,.monthbar,.noprint{display:none!important}.card{box-shadow:none;border:1px solid #ddd}}
+@media print{body.printbudget .bsec{display:none!important}body.printbudget .bgcols{break-inside:avoid}}
 
 /* ===== قايمة الأنشطة + إدارة الأنشطة ===== */
 .aitem{display:flex;align-items:center;justify-content:space-between;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;margin-top:.55rem;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05)}
@@ -437,12 +438,13 @@ function actView(){
   if(!a)return `<div class="card"><div class="empty">مفيش أنشطة</div></div>`;
   const t=sumOf(a), list=entriesOf(a).slice().reverse(), ms=months();
   const pct=(a.pct===undefined?30:+a.pct)||0, elec=+a.elec||0;
-  return `<div class="card"><h2>${bdg(a)}<span id="actName">${esc(a.name)}</span>
+  return editCardHtml()+`<div class="card"><h2>${bdg(a)}<span id="actName">${esc(a.name)}</span>
      <span style="flex:1"></span>
      <button class="btn ghost sm" data-act="rename">تعديل الاسم</button>
      <button class="btn danger sm" data-act="delact">حذف النشاط</button></h2>
     <p class="hint">الإدخال من شاشة القيود بس — اختار النشاط هناك والقيد يترحّل لوحده على الشاشة دي.</p>
   </div>`+
+  `${budgetEntriesCard(a.id)}`+
   `<div class="card"><h2>${esc(a.name)} — متابعة ${VIEW.month?'شهر '+arMonth(VIEW.month):'كل الشهور'}</h2>
     <div class="monthbar noprint"><button class="btn ghost sm" data-act="rpt" data-scope="${esc(a.id)}">تقرير مفصل / طباعة</button><select id="mSel">
       <option value="">كل الشهور</option>
@@ -507,6 +509,138 @@ function arMonth(m){
 }
 function curMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 /* ===== بنود المصاريف + فاتورة الكهرباء + جدول الـ30% ===== */
+/* ===== سلة المحذوفات — أي حذف بينتقل هنا ويقدر يرجع ===== */
+const TRASH_MAX=300;
+const TRASH_KIND={entry:'قيد',act:'نشاط',item:'بند مصروف',debt:'مديونية',dtx:'حركة كشف',kch:'عملية خزينة',distlog:'توزيع',distp:'شخص توزيع'};
+function trashAll(){if(!Array.isArray(DATA.trash))DATA.trash=[];return DATA.trash}
+function trashCount(){return trashAll().length}
+function meEmail(){try{
+  var e=String((PERM&&PERM.who)||'');if(e)return e;
+  if(SY&&SY.email)return String(SY.email);
+  try{var s=loginSess&&loginSess();if(s&&s.em)return String(s.em)}catch(x){}
+  return String(localStorage.getItem('act5_owner_email_v1')||'');
+}catch(e){return ''}}
+function meHash(){const em=meEmail();try{return em?accHash(em):''}catch(e){return ''}}
+function trashAdd(kind,where,label,d){
+  DATA.tseq=(+DATA.tseq||0)+1;
+  const em=meEmail();
+  const t={id:'t'+DATA.tseq+'-'+Date.now().toString(36),kind:kind,where:String(where||''),label:String(label||''),at:Date.now(),by:em,byh:(em?(function(){try{return accHash(em)}catch(e){return ''}})():''),d:d||{}};
+  const T=trashAll();T.unshift(t);
+  if(T.length>TRASH_MAX)DATA.trash=T.slice(0,TRASH_MAX);
+  return t;
+}
+function trashRestore(tid){
+  const T=trashAll();const i=T.findIndex(function(t){return t.id===tid});if(i<0)return;
+  const t=T[i],d=t.d||{};
+  if(!trashCanTouch(t)){toast('السطر ده مش بتاعك');return}
+  try{
+    if(t.kind==='entry'){
+      const a=actById(d.aid);
+      if(!a){toast('النشاط الأصلي مش موجود — رجّع النشاط الأول');return}
+      a.entries=a.entries||[];
+      const e=Object.assign({},d.e,{at:Date.now()});
+      if(!a.entries.some(function(x){return x.id===e.id}))a.entries.push(e);
+      a.u=Date.now();if(DATA.delE)delete DATA.delE[e.id];
+    }else if(t.kind==='act'){
+      const ac=Object.assign({},d.act,{u:Date.now()});
+      if(!actById(ac.id))DATA.acts.push(ac);
+      if(DATA.del)delete DATA.del[ac.id];
+    }else if(t.kind==='item'){
+      const L=items().slice();if(L.indexOf(d.name)<0){L.splice(Math.max(0,Math.min(+d.idx||L.length,L.length)),0,d.name);DATA.items=L}
+    }else if(t.kind==='debt'){
+      DATA.debts=DATA.debts||[];DATA.dtx=DATA.dtx||[];
+      const dd=Object.assign({},d.debt,{at:Date.now()});
+      if(!DATA.debts.some(function(x){return x.id===dd.id}))DATA.debts.push(dd);
+      (d.dtx||[]).forEach(function(x){if(!DATA.dtx.some(function(y){return y.id===x.id}))DATA.dtx.push(x)});
+      if(DATA.del)delete DATA.del[dd.id];
+    }else if(t.kind==='dtx'){
+      DATA.dtx=DATA.dtx||[];
+      if(!DATA.dtx.some(function(x){return x.id===d.x.id}))DATA.dtx.push(d.x);
+      if(DATA.del)delete DATA.del[d.x.id];
+    }else if(t.kind==='kch'){
+      const h=kznHist();if(!h.some(function(r){return r.id===d.r.id}))h.push(d.r);
+      const a=actById(d.r.actId);
+      if(a&&d.e){a.entries=a.entries||[];if(!a.entries.some(function(x){return x.id===d.e.id}))a.entries.push(d.e);a.u=Date.now()}
+    }else if(t.kind==='distlog'){
+      const L=distLog();if(!L.some(function(r){return r.id===d.r.id}))L.push(d.r);
+    }else if(t.kind==='distp'){
+      const dd=distData();dd.ppl=dd.ppl||[];
+      if(!dd.ppl.some(function(p){return p.id===d.p.id}))dd.ppl.push(d.p);
+    }
+  }catch(err){toast('مش قادر أرجّع السطر ده');return}
+  DATA.delT=DATA.delT||{};DATA.delT[t.id]=Date.now();
+  T.splice(i,1);
+  save();FORM.distRes=null;render();toast('رجع مكانه ✓');
+}
+function trashPurge(tid){
+  if(!isOwnerNow()){toast('المسح النهائي لصاحب البرنامج بس');return}
+  const _t0=trashAll().filter(function(x){return x.id===tid})[0];
+  if(_t0&&!trashCanTouch(_t0)){toast('السطر ده مش بتاعك');return}
+  if(!confirm('مسح نهائي؟ مش هينفع يترجع تاني.'))return;
+  const T=trashAll();const i=T.findIndex(function(t){return t.id===tid});if(i<0)return;
+  DATA.delT=DATA.delT||{};DATA.delT[T[i].id]=Date.now();
+  T.splice(i,1);save();render();toast('اتمسح نهائي');
+}
+function trashEmpty(){
+  if(!isOwnerNow()){toast('تفريغ السلة لصاحب البرنامج بس');return}
+  const T=trashAll();if(!T.length){toast('السلة فاضية');return}
+  if(!confirm('تفضي السلة كلها؟ ('+T.length+' سطر) مش هينفع ترجع.'))return;
+  DATA.delT=DATA.delT||{};T.forEach(function(t){DATA.delT[t.id]=Date.now()});
+  DATA.trash=[];save();render();toast('اتفضت السلة');
+}
+function trashLabel(t){return TRASH_KIND[t.kind]||'سطر'}
+function trashRowTitle(t){
+  const d=t.d||{};
+  try{
+    if(t.kind==='entry'||t.kind==='kch'){const v=entVals(d.e||{});const amt=(v.inc+v.add+v.settle)-v.exp;return (d.e&&(d.e.note||d.e.rec)||'قيد')+' — '+fmt(Math.abs(amt))+(amt<0?' مصروف':' وارد')}
+    if(t.kind==='act')return (d.act&&d.act.name)||'نشاط';
+    if(t.kind==='item')return d.name||'بند';
+    if(t.kind==='debt')return ((d.debt&&d.debt.name)||'مديونية')+' — '+fmt(d.debt&&d.debt.amt);
+    if(t.kind==='dtx')return ((d.x&&d.x.note)||'حركة')+' — '+fmt(d.x&&d.x.amt);
+    if(t.kind==='distlog')return 'توزيع '+fmt(d.r&&d.r.total)+' — '+((d.r&&d.r.ppl&&d.r.ppl.length)||0)+' شخص';
+    if(t.kind==='distp')return (d.p&&d.p.name)||'شخص';
+  }catch(e){}
+  return t.label||'—';
+}
+function canSeeTrash(){try{if(!PERM)return true;if(PERM.owner)return true;return !!PERM.tr}catch(e){return false}}
+function trashMine(t){const mh=meHash();return !!(mh&&t&&t.byh===mh)}
+function trashCanTouch(t){return isOwnerNow()||trashMine(t)}
+function trashVisible(){
+  const own=isOwnerNow(),mh=meHash();
+  return trashAll().filter(function(t){return own?true:(mh&&t.byh===mh)}).sort(function(a,b){return (+b.at||0)-(+a.at||0)});
+}
+function trashView(){
+  const T=trashVisible();
+  const own=isOwnerNow();
+  const row=function(t){
+    const dt=new Date(+t.at||Date.now());
+    const p2=function(n){return (n<10?'0':'')+n};
+    const dts=dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate())+' '+p2(dt.getHours())+':'+p2(dt.getMinutes());
+    const can=trashCanTouch(t);
+    return `<div class="brow" style="align-items:flex-start;gap:.45rem">
+      <span style="flex:1;min-width:0"><span class="chip">${esc(trashLabel(t))}</span> <b>${esc(trashRowTitle(t))}</b><br>
+      <span class="hint">${esc(t.where||'—')} · ${esc(dts)}${own?' · '+esc(t.by||'من غير إيميل'):''}</span></span>
+      <span style="display:flex;gap:.3rem;flex-shrink:0">
+        ${can?`<button class="btn ghost sm" data-act="trashrestore" data-id="${esc(t.id)}">رجوع</button>`:''}
+        ${(own&&can)?`<button class="btn danger sm" data-act="trashpurge" data-id="${esc(t.id)}">مسح نهائي</button>`:''}
+      </span></div>`;
+  };
+  let body='';
+  if(!T.length){body='<div class="empty">السلة فاضية — مفيش حاجة متشالة</div>'}
+  else if(own){
+    const groups={};T.forEach(function(t){const k=t.by||'من غير إيميل';(groups[k]=groups[k]||[]).push(t)});
+    body=Object.keys(groups).sort().map(function(k){
+      const g=groups[k];
+      return `<div style="margin:.6rem 0 .3rem;font-weight:900;color:var(--blue2)">${esc(k)} <span class="chip">${g.length}</span></div>`+g.map(row).join('');
+    }).join('');
+  }else{body=T.map(row).join('')}
+  return `<div style="margin-bottom:.5rem"><button class="btn ghost sm" data-act="tab:settings">رجوع للإعدادات</button></div>
+  <div class="card"><h2>سلة المحذوفات <span class="chip">${T.length}</span></h2>
+    <p class="hint">${own?'كل اللي اتشال من أي شاشة، مقسّم بالإيميل. «رجوع» بيرجّع السطر لمكانه بأرقامه.':'اللي انت شلته بس. «رجوع» بيرجّعه لمكانه بأرقامه.'}</p>
+    ${body}
+    ${(own&&T.length)?`<div style="margin-top:.6rem"><button class="btn danger sm" data-act="trashempty">تفضي السلة كلها</button></div>`:''}
+  </div>`;
+}
 function items(){return (DATA.items&&DATA.items.length)?DATA.items:['مصاريف','سداد مديونيات','نسبة 30%','الكهرباء']}
 const ELMAP={'القطاع':10,'التسالى':20,'تسالى':20,'الكانتين':20,'كانتين':20,'المطعم':20,'مطعم':20,'المكتبية':10,'مكتبة':10,'الملاعب':20,'الالعاب':20,'الألعاب':20};
 function elPct(a){
@@ -527,12 +661,33 @@ function setPct30(id,v){const a=actById(id);if(!a)return;a.pct=Math.max(0,parseF
 function saveElTotal(){const el=document.getElementById('elTotal');DATA.elTotal=Math.max(0,parseFloat(String((el&&el.value)||'').replace(',','.'))||0);save();render();toast('اتحفظ إجمالي الفاتورة ✓')}
 function itemAdd(){const el=document.getElementById('newItem');const n=((el&&el.value)||'').trim();if(!n){toast('اكتب اسم البند');return}const list=items().slice();if(list.some(x=>x===n)){toast('البند موجود');return}list.push(n);DATA.items=list;save();render();toast('اتضاف البند ✓')}
 function itemRen(i){const list=items().slice();const n=prompt('اسم البند الجديد:',list[i]);if(n===null)return;const v=String(n).trim();if(!v){toast('الاسم فاضي');return}list[i]=v;DATA.items=list;save();render();toast('اتعدل البند ✓')}
-function itemDel(i){const list=items().slice();if(!confirm('أحذف البند «'+list[i]+'»؟'))return;list.splice(i,1);DATA.items=list;save();render();toast('اتحذف البند')}
+function itemDel(i){const list=items().slice();if(!confirm('أنقل البند «'+list[i]+'» لسلة المحذوفات؟'))return;const nm=list[i];list.splice(i,1);DATA.items=list;trashAdd('item','بنود المصاريف','',{name:nm,idx:i});save();render();toast('البند في سلة المحذوفات')}
 function jCapture(){
   const g=id=>{const el=document.getElementById(id);return el?el.value:null};
   const v={amt:g('jAmt'),dt:g('jDt'),rec:g('jRec'),note:g('jNote'),act:g('jAct'),item:g('jItem')};
   Object.keys(v).forEach(k=>{if(v[k]!==null)FORM[k]=v[k]});
 }
+function editCardHtml(){
+  if(!EDITE)return '';
+  const ea=actById(EDITE.aid), ee=ea&&(ea.entries||[]).find(function(x){return x.id===EDITE.eid});
+  if(!ea||!ee){return ''}
+  const v=entVals(ee);
+  return `<div class="card" style="border:2px solid var(--gold,#c9a227)"><h2>تعديل القيد</h2>
+    <div class="form entryForm">
+      <div><label>وارد</label><input type="number" id="eInc" inputmode="decimal" value="${v.inc||''}"></div>
+      <div><label>زيادات</label><input type="number" id="eAdd" inputmode="decimal" value="${v.add||''}"></div>
+      <div><label>سداد مديونية</label><input type="number" id="eSet" inputmode="decimal" value="${v.settle||''}"></div>
+      <div><label>مصاريف</label><input type="number" id="eExp" inputmode="decimal" value="${v.exp||''}"></div>
+      <div><label>التاريخ</label><input type="date" id="eDt" value="${esc(ee.date||'')}"></div>
+      <div><label>رقم الإيصال</label><input id="eRec" value="${esc(ee.rec||'')}"></div>
+      <div class="full"><label>البيان</label><input id="eNote" value="${esc(ee.note||'')}"></div>
+      <div><label>النشاط</label><select id="eAct">${DATA.acts.map(function(a){return `<option value="${a.id}" ${a.id===EDITE.aid?'selected':''}>${esc(a.name)}</option>`}).join('')}</select></div>
+      <div><label>بند المصروف</label><select id="eItem">${items().map(function(n){return `<option ${((ee.item||items()[0])===n)?'selected':''}>${esc(n)}</option>`}).join('')}</select></div>
+      <div class="full row2"><button class="btn ghost" data-act="jeditcancel">إلغاء</button><button class="btn" data-act="jeditsave">حفظ التعديل</button></div>
+    </div>
+    <p class="hint">التعديل بيحل محل القيد نفسه — الأرصدة والإجماليات بتتحدث على طول.</p></div>`;
+}
+
 function journalView(){
   const opts=DATA.acts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
   const mon=(VIEW.month===null)?'':(VIEW.month||curMonth());
@@ -561,26 +716,7 @@ function journalView(){
     </tr>`;
   }).join('');
   const mons=months(); if(mon && mons.indexOf(mon)<0) mons.unshift(mon);
-  const edCard=(function(){
-    if(!EDITE)return '';
-    const ea=actById(EDITE.aid), ee=ea&&(ea.entries||[]).find(function(x){return x.id===EDITE.eid});
-    if(!ea||!ee){EDITE=null;return ''}
-    const v=entVals(ee);
-    return `<div class="card" style="border:2px solid var(--gold,#c9a227)"><h2>تعديل القيد</h2>
-      <div class="form entryForm">
-        <div><label>وارد</label><input type="number" id="eInc" inputmode="decimal" value="${v.inc||''}"></div>
-        <div><label>زيادات</label><input type="number" id="eAdd" inputmode="decimal" value="${v.add||''}"></div>
-        <div><label>سداد مديونية</label><input type="number" id="eSet" inputmode="decimal" value="${v.settle||''}"></div>
-        <div><label>مصاريف</label><input type="number" id="eExp" inputmode="decimal" value="${v.exp||''}"></div>
-        <div><label>التاريخ</label><input type="date" id="eDt" value="${esc(ee.date||'')}"></div>
-        <div><label>رقم الإيصال</label><input id="eRec" value="${esc(ee.rec||'')}"></div>
-        <div class="full"><label>البيان</label><input id="eNote" value="${esc(ee.note||'')}"></div>
-        <div><label>النشاط</label><select id="eAct">${DATA.acts.map(function(a){return `<option value="${a.id}" ${a.id===EDITE.aid?'selected':''}>${esc(a.name)}</option>`}).join('')}</select></div>
-        <div><label>بند المصروف</label><select id="eItem">${items().map(function(n){return `<option ${((ee.item||items()[0])===n)?'selected':''}>${esc(n)}</option>`}).join('')}</select></div>
-        <div class="full row2"><button class="btn ghost" data-act="jeditcancel">إلغاء</button><button class="btn" data-act="jeditsave">حفظ التعديل</button></div>
-      </div>
-      <p class="hint">التعديل بيحل محل القيد نفسه — الأرصدة والإجماليات بتتحدث على طول.</p></div>`;
-  })();
+  const edCard=editCardHtml();
   return edCard+`<div class="card"><h2>قيد جديد</h2>
     <div class="form entryForm">
       <div><label>المبلغ</label><input type="number" id="jAmt" inputmode="decimal" placeholder="0" value="${FORM.amt!==undefined?esc(String(FORM.amt)):''}"></div>
@@ -869,10 +1005,12 @@ function kcPost(){kcSync();const d=kcDraft();const a=actById(d.actId);
   save();render();toast('اترحّل على '+a.name+' ✓');
 }
 function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)return;
-  if(!confirm('أحذف العملية دى؟ هتتشال من النشاط كمان.'))return;
-  const r=h[i];const a=actById(r.actId);
-  if(a&&a.entries){const j=a.entries.findIndex(e=>e.kid===id||e.id===r.eid);if(j>=0){a.entries.splice(j,1);a.u=Date.now()}}
-  h.splice(i,1);save();render();toast('اتحذفت العملية')}
+  if(!confirm('أنقل العملية دى لسلة المحذوفات؟ هتتشال من النشاط كمان، وترجع منه لو رجّعتها.'))return;
+  const r=Object.assign({},h[i]);const a=actById(r.actId);let ent=null;
+  if(a&&a.entries){const j=a.entries.findIndex(e=>e.kid===id||e.id===r.eid);if(j>=0){ent=Object.assign({},a.entries[j]);a.entries.splice(j,1);a.u=Date.now()}}
+  h.splice(i,1);
+  trashAdd('kch','الخزينة','',{r:r,e:ent});
+  save();render();toast('في سلة المحذوفات')}
 function elBillView(){return elCard()}
 function elecView(){
   const total=+DATA.elTotal||0;
@@ -931,9 +1069,37 @@ function itemsCard(){
 }
 var HDREDIT=false;
 const TITLES=[['scr:home','الرئيسية'],['scr:acts','الأنشطة'],['scr:journal','القيود'],['scr:kzn','العداد'],['scr:budget','الميزانية'],['scr:items','بنود المصاريف'],['scr:elbill','فاتورة الكهرباء'],['scr:elec','الكهرباء'],['scr:profit','نسبة الأرباح'],['scr:dist','توزيع مال'],['scr:report','الملخص'],['scr:debts','المدينية'],['scr:settings','الإعدادات'],['hdr1','مطرانية البحر الأحمر للأقباط الأرثوذكس'],['hdr2','كنيسة الشهيد العظيم مارمينا العجايبي بالغردقة'],['hdr3','قطاع الأنبا صموئيل للخدمات']];
-function dftNames(){try{const j=JSON.parse(localStorage.getItem('daftar_cfg_v1')||'null');return (j&&j.names)||null}catch(e){return null}}
+const DCFGK='act5_daftar_names_v1';
+function dftNames(){
+  try{const c=JSON.parse(localStorage.getItem(DCFGK)||'null');if(c&&c.names&&typeof c.names==='object'&&Object.keys(c.names).length)return c.names}catch(e){}
+  try{const j=JSON.parse(localStorage.getItem('daftar_cfg_v1')||'null');return (j&&j.names)||null}catch(e){return null}
+}
+/* أسماء الشاشات مصدرها ملف إعدادات دفتر على درايف — بنقراه هو نفسه، مش نسخة قديمة على الجهاز */
+async function dcfgLoad(){
+  try{
+    const hh=Math.floor(Date.now()/3600000);
+    let r=null;
+    try{r=await fetch('https://remonmarohero-dev.github.io/daftar/config.json?h='+hh,{cache:'no-store'})}catch(e){r=null}
+    if(!r||!r.ok)return;
+    const c=await r.json();const src=(c&&c.src)||'',key=(c&&c.key)||'';
+    if(!src)return;
+    const r2=await fetch(driveUrl(src,key),{cache:'no-store'});
+    if(!r2.ok)return;
+    const j=await r2.json();
+    if(!j||typeof j!=='object')return;
+    const names=(j.names&&typeof j.names==='object')?j.names:{};
+    const at=+j.at||0;
+    const prev=localStorage.getItem(DCFGK);
+    localStorage.setItem(DCFGK,JSON.stringify({names:names,at:at}));
+    if(prev!==localStorage.getItem(DCFGK)){try{render();applyTitles();applyChurch()}catch(e){}}
+  }catch(e){}
+}
 function T(k,d){try{
-  if(String(k).indexOf('scr:')===0){const n=dftNames();if(n&&n[k]&&String(n[k]).trim())return String(n[k])}
+  if(String(k).indexOf('scr:')===0){
+    const n=dftNames();const id=String(k).slice(4);
+    const v=n&&(n[k]!==undefined?n[k]:n[id]);
+    if(v&&String(v).trim())return String(v);
+  }
   const m=(DATA&&DATA.titles)||{};const v=m[k];return (v&&String(v).trim())?String(v):d}catch(e){return d}}
 function titleOf(k){const row=TITLES.filter(function(x){return x[0]===k})[0];return T(k,row?row[1]:'')}
 function applyTitles(){
@@ -963,11 +1129,12 @@ function hdrSave(){
 function itemsView(){
   return `<div style="margin-bottom:.5rem"><button class="btn ghost sm" data-act="tab:budget">رجوع للميزانية</button></div>`+itemsCard();
 }
-function budgetEntriesCard(){
+function budgetEntriesCard(onlyAid){
   const BV=DATA.view||{},AH=BV.aHide||{},EH=BV.eHide||{};
   const bm=VIEW.month;
   const blocks=[];
   DATA.acts.forEach(function(a){
+    if(onlyAid&&a.id!==onlyAid)return;
     const es=(a.entries||[]).filter(function(e){return !bm||String(e.date||'').slice(0,7)===bm});
     if(!es.length)return;
     es.sort(function(x,y){return String(y.date||'').localeCompare(String(x.date||''))||((+y.at||0)-(+x.at||0))});
@@ -980,7 +1147,8 @@ function budgetEntriesCard(){
     blocks.push(`<div class="ablk"><div class="ahd"><b>${bdg(a)} ${esc(a.name)}</b>${AH[a.id]?'<span class="ebadge">مخفي من الميزانية</span>':''}<span class="hint">${es.length} قيد${hidN?' — مخفي: '+hidN+' ('+fmt(hidSum)+')':''}</span><button class="ebtn noprint" data-act="vact2" data-id="${esc(a.id)}">${AH[a.id]?'إظهار النشاط':'إخفاء النشاط'}</button></div>${body}</div>`);
   });
   if(!blocks.length)return '';
-  return `<div class="card"><h2>قيود الشهر — لكل نشاط</h2>
+  const _a=onlyAid?actById(onlyAid):null;
+  return `<div class="card"><h2>قيود الشهر${_a?' — '+esc(_a.name):' — لكل نشاط'}</h2>
     <p class="hint">جنب كل قيد «تعديل» يفتح القيد تعدّل المبلغ أو البيان أو نوعه، و«إخفاء / إظهار»، وجنب كل نشاط «إخفاء النشاط». الإخفاء بيشيل القيد من العرض هنا بس — أرقام الميزانية فوق بتفضل زي ما هي.</p>
     ${blocks.join('')}</div>`;
 }
@@ -1024,6 +1192,7 @@ function budgetView(){
       <div class="bgmonth">${bm?'ميزانية شهر '+esc(mon):'ميزانية كل الشهور'}</div>
     </div>
     <div class="monthbar noprint" style="margin:.2rem 0 .6rem">
+      <button class="btn sm" data-act="printbudget" style="font-weight:900">طباعة الميزانية</button>
       <select id="bMon" style="font-weight:800">
         <option value="all" ${bAll?'selected':''}>كل الشهور</option>
         ${mons.map(m=>`<option value="${m}" ${(!bAll&&bm===m)?'selected':''}>${arMonth(m)}</option>`).join('')}
@@ -1048,8 +1217,7 @@ function budgetView(){
     <div class="card noprint"><h2>بنود المصاريف</h2>
       <p class="hint">بقت شاشة لوحدها — تعديل وإضافة وحذف بنود المصروف.</p>
       <button class="btn sm" style="margin-top:.4rem" data-act="items">فتح بنود المصاريف</button></div>
-    ${budgetEntriesCard()}
-    <div class="card"><h2>رصيد أول المدة</h2>
+    <div class="card bsec"><h2>رصيد أول المدة</h2>
       <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
       <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
     </div>
@@ -1295,7 +1463,18 @@ function mergeDoc(local,remote){
   const putX=(x)=>{if(!x||!x.id)return;const ex=xm[x.id];if(!ex||(+x.at||0)>(+ex.at||0))xm[x.id]={id:x.id,entId:x.entId,type:x.type==='pay'?'pay':'inv',amt:+x.amt||0,date:x.date,note:x.note||'',at:+x.at||0};};
   ((remote.dtx)||[]).forEach(putX);((local.dtx)||[]).forEach(putX);
   const dtxO=Object.keys(xm).map(k=>xm[k]).filter(x=>(del[x.id]||0)<=(+x.at||0)).sort((a,b)=>(+a.at||0)-(+b.at||0));
-  return dedupeActs({acts:acts,debts:debts,ents:entsO,dtx:dtxO,delE:delE,mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del});
+  const delT=Object.assign({},local.delT||{});
+  Object.keys(remote.delT||{}).forEach(k=>{delT[k]=Math.max(+delT[k]||0,+remote.delT[k]||0)});
+  const tm={};
+  const putT=(t)=>{if(!t||!t.id)return;if((delT[t.id]||0)>0)return;const ex=tm[t.id];if(!ex||(+t.at||0)>(+ex.at||0))tm[t.id]=t;};
+  ((remote.trash)||[]).forEach(putT);((local.trash)||[]).forEach(putT);
+  const trashO=Object.keys(tm).map(k=>tm[k]).sort((a,b)=>(+b.at||0)-(+a.at||0)).slice(0,TRASH_MAX);
+  const _out=dedupeActs({acts:acts,debts:debts,ents:entsO,dtx:dtxO,delE:delE,trash:trashO,delT:delT,tseq:Math.max(+local.tseq||0,+remote.tseq||0),mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del});
+  /* الإعدادات اللي مش قوايم: العناوين والهيدر وبنود المصاريف والتوزيع والعداد — الأحدث هو اللي يكسب، مش تتحذف في الدمج */
+  const _newer=((+local.t||0)>=(+remote.t||0))?local:remote;
+  const _pass=['titles','items','view','dist','distLog','kzn','bg','cards','theme','migSettle'];
+  _pass.forEach(function(k){if(_newer&&_newer[k]!==undefined)_out[k]=_newer[k]});
+  return _out;
 }
 const SCRU='act5_scr_url_v1', SCRK='act5_scr_key_v1';
 function scrCfg(){try{return {u:String(localStorage.getItem(SCRU)||''),k:String(localStorage.getItem(SCRK)||'')}}catch(e){return {u:'',k:''}}}
@@ -1577,6 +1756,8 @@ function settingsView(){
     <p class="hint" style="font-weight:800">${esc(PWMSG||'')}</p></div>
   <div class="card"><b>إدارة الأنشطة</b><p class="hint">إضافة نشاط جديد أو تغيير اسم نشاط أو حذفه</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="manageopen">فتح</button></div>
+  ${canSeeTrash()?`<div class="card"><b>سلة المحذوفات</b><p class="hint">أي حاجة اتشالت من أي شاشة بتتحط هنا، وجنبها زرار «رجوع» يرجّعها بأرقامها. ${trashVisible().length?'فيها '+trashVisible().length+' سطر.':'فاضية دلوقتي.'}</p>
+    <button class="btn sm" style="margin-top:.4rem" data-act="trashopen">فتح السلة</button></div>`:''}
   ${pinOk?`<div class="card"><b>المزامنة عبر سكربت (بدون جوجل)</b>
     <p class="hint">لو عندك لينك سكربت جاهز، الصقه هنا مرة واحدة، وبعدها المزامنة بتشتغل من غير أي تسجيل دخول جوجل.</p>
     <input id="scrU" class="loginp" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(scrCfg().u)}">
@@ -1784,6 +1965,7 @@ async function cfgLoad(){try{
   try{applyTheme(CFG.theme)}catch(e){}
   const bu=CFG.bundle;
   /* web build: no bundle swap (bundle = device-flow app) */
+  setTimeout(function(){try{dcfgLoad()}catch(e){}},0);
 }catch(e){}}
 if(window.__ACT5_BUNDLE){try{localStorage.setItem('act5_bundle_ok_v1','ok');localStorage.removeItem('act5_bundle_try_v1')}catch(e){}}
 function applyTheme(t){
@@ -2070,7 +2252,7 @@ function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())ret
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['items','بنود المصاريف'],['elbill','فاتورة الكهرباء'],['elec','الكهرباء'],['profit','نسبة الأرباح'],['dist','توزيع مال'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','elbill','elec','profit','dist','report'];
-const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','jedit','jeditcancel','jeditsave','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','dadd2','ddel2','dgo','distpost','distlogdel','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','jedit','jeditcancel','jeditsave','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','dadd2','ddel2','dgo','distpost','distlogdel','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff','trashopen','trashrestore','trashpurge','trashempty'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':(v==='items'?'budget':v)))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
 async function accProveOwner(){
@@ -2088,6 +2270,7 @@ async function accProveOwner(){
 }
 function permCalc(){
   let em='';try{em=String((SY&&SY.email)||'')}catch(e){}
+  if(!em){try{var _s=loginSess&&loginSess();if(_s&&_s.em)em=String(_s.em)}catch(e){}}
   if(!em){try{em=String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){}}
   em=em.trim().toLowerCase();
   const h=em?accHash(em):'';
@@ -2095,20 +2278,20 @@ function permCalc(){
   let p;
   let oh=(ACC&&ACC.owner&&ACC.owner.h)||'';if(!oh){try{oh=String(localStorage.getItem('act5_ownerh_v1')||'')}catch(e){}}
   /* المالك دايماً كل الشاشات + تعديل، مهما كان متأشّر له فى اللوحة */
-  if(isOwnerDevice()||(h&&oh&&h===oh))p={m:'edit',s:all,who:em,owner:true};
+  if(isOwnerDevice()||(h&&oh&&h===oh))p={m:'edit',s:all,who:em,owner:true,tr:true};
   else if(h&&regGet(em)){
-    p={m:'edit',s:all,who:em,owner:false};
+    p={m:'edit',s:all,who:em,owner:false,tr:false};
   }
   else if(h&&ACC&&Array.isArray(ACC.users)){
     const u=ACC.users.filter(x=>x&&x.h===h)[0];
-    if(u&&u.st!=='off'){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false}}
-    else p={m:'view',s:P_CORE.slice(),who:em,owner:false};
+    if(u&&u.st!=='off'){const sc=Array.isArray(u.s)?u.s.filter(k=>all.indexOf(k)>=0):[];p={m:(u.m==='edit'?'edit':'view'),s:(sc.length?sc:P_CORE.slice()),who:em,owner:false,tr:!!u.tr}}
+    else p={m:'view',s:P_CORE.slice(),who:em,owner:false,tr:false};
   }
-  else p={m:'view',s:P_CORE.concat(['settings']),who:em,owner:false}; /* مش مسجّل دخول: مشاهدة فقط + الإعدادات مفتوحة علشان يقدر يسجّل دخول */
+  else p={m:'view',s:P_CORE.concat(['settings']),who:em,owner:false,tr:false}; /* مش مسجّل دخول: مشاهدة فقط + الإعدادات مفتوحة علشان يقدر يسجّل دخول */
   try{localStorage.setItem('act5_perm_v1',JSON.stringify(p))}catch(e){}
   return p;
 }
-function canSee(v){const k=permKey(v);if(!PERM)return true;if(PERM.owner)return true;if(k==='home')return true;return PERM.s.indexOf(k)>=0}
+function canSee(v){if(v==='trash')return canSeeTrash();const k=permKey(v);if(!PERM)return true;if(PERM.owner)return true;if(k==='home')return true;return PERM.s.indexOf(k)>=0}
 function canEdit(){return !!(PERM&&PERM.m==='edit')}
 function applyPerm(){
   const ro=!canEdit();
@@ -2253,13 +2436,13 @@ function render(){
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
-  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='items'?'بنود المصاريف':VIEW.v==='elbill'?'فاتورة الكهرباء':VIEW.v==='elec'?'الكهرباء':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':'الأنشطة'));
+  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='trash'?'سلة المحذوفات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='items'?'بنود المصاريف':VIEW.v==='elbill'?'فاتورة الكهرباء':VIEW.v==='elec'?'الكهرباء':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':'الأنشطة'));
   try{if(!stt&&!a&&VIEW.v&&/^scr:/.test('scr:'+VIEW.v))$('#ttl').textContent=titleOf('scr:'+VIEW.v)}catch(e){}
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':VIEW.v==='dist'?'توزيع الأوراق على الأشخاص':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
-  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='elbill'?elBillView():VIEW.v==='elec'?elecView():VIEW.v==='profit'?profitView():VIEW.v==='dist'?distView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='rpt'?rptView():reportView())
+  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='elbill'?elBillView():VIEW.v==='elec'?elecView():VIEW.v==='profit'?profitView():VIEW.v==='dist'?distView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='rpt'?rptView():reportView())
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   applyPerm();applyTitles();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -2292,6 +2475,7 @@ document.addEventListener('click',ev=>{
   else if(a==='saveact'){saveActSettings()}
   else if(a==='del'){delEntry(t.dataset.eid)}
   else if(a==='print'){pfDateSet();window.print()}
+  else if(a==='printbudget'){pfDateSet();try{document.body.classList.add('printbudget')}catch(e){};setTimeout(function(){try{window.print()}catch(e){}},80);setTimeout(function(){try{document.body.classList.remove('printbudget')}catch(e){}},2500)}
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){pfDateSet();window.print()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
@@ -2312,11 +2496,15 @@ document.addEventListener('click',ev=>{
   else if(a==='itemadd'){itemAdd()}
   else if(a==='itemren'){itemRen(+t.dataset.i)}
   else if(a==='itemdel'){itemDel(+t.dataset.i)}
+  else if(a==='trashopen'){VIEW={v:'trash',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='trashrestore'){trashRestore(t.dataset.id)}
+  else if(a==='trashpurge'){trashPurge(t.dataset.id)}
+  else if(a==='trashempty'){trashEmpty()}
   else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:report'||a==='tab:kzn'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='jtype'){jCapture();FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
   else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
-  else if(a==='jedit'){EDITE={aid:t.dataset.aid,eid:t.dataset.eid};if(VIEW.v!=='journal'){VIEW={v:'journal',id:null,month:VIEW.month}};render();window.scrollTo(0,0)}
+  else if(a==='jedit'){EDITE={aid:t.dataset.aid,eid:t.dataset.eid};if(VIEW.v!=='journal'&&VIEW.v!=='act'){VIEW={v:'journal',id:null,month:VIEW.month}};render();window.scrollTo(0,0)}
   else if(a==='jeditcancel'){EDITE=null;render()}
   else if(a==='jeditsave'){jeditSave()}
   else if(a==='kctab'){kcSync();kcDraft().tab=t.dataset.id;render();window.scrollTo(0,0)}
@@ -2379,8 +2567,11 @@ document.addEventListener('click',ev=>{
     if(DATA.acts.some(x=>x.id!==id&&x.name===nm)){toast('فيه نشاط بنفس الاسم');return}
     a2.name=nm;a2.u=Date.now();save();render();toast('اتعدّل الاسم ✓')}
   else if(a==='delactid'){const id=t.dataset.id,a3=actById(id);if(!a3)return;
-    if(!confirm('حذف نشاط «'+a3.name+'» وكل حركاته؟ الخطوة دي مش بترجع.'))return;
-    DATA.acts=DATA.acts.filter(x=>x.id!==id);DATA.del=DATA.del||{};DATA.del[id]=Date.now();save();render();toast('اتحذف النشاط')}
+    if(!confirm('أنقل نشاط «'+a3.name+'» وكل حركاته لسلة المحذوفات؟'))return;
+    const snap3=JSON.parse(JSON.stringify(a3));
+    DATA.acts=DATA.acts.filter(x=>x.id!==id);DATA.del=DATA.del||{};DATA.del[id]=Date.now();
+    trashAdd('act','إدارة الأنشطة','',{act:snap3});
+    save();render();toast('النشاط في سلة المحذوفات')}
   else if(a==='addact2'){const el=document.getElementById('newActName'),nm=String((el&&el.value)||'').trim();
     if(!nm){toast('اكتب اسم النشاط');return}
     if(DATA.acts.some(x=>x.name===nm)){toast('فيه نشاط بنفس الاسم');return}
@@ -2391,9 +2582,10 @@ document.addEventListener('click',ev=>{
   else if(a==='ccolreset'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor('');render();toast('رجعت الكروت للأبيض')}
   else if(a==='csize'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardSize(+t.dataset.v);render()}
   else if(a==='distpost'){distPost()}
-  else if(a==='distlogdel'){const id=t.dataset.id;DATA.distLog=distLog().filter(function(x){return x.id!==id});save();render();toast('اتشال من السجل')}
+  else if(a==='distlogdel'){const id=t.dataset.id;const r=distLog().filter(function(x){return x.id===id})[0];if(!r)return;
+    DATA.distLog=distLog().filter(function(x){return x.id!==id});trashAdd('distlog','سجل التوزيعات','',{r:r});save();render();toast('في سلة المحذوفات')}
   else if(a==='dadd2'){const d=distData();d.ppl.push({id:'p'+Date.now().toString(36),name:'',amt:0});save();FORM.distRes=null;render()}
-  else if(a==='ddel2'){const d=distData();d.ppl=d.ppl.filter(x=>x.id!==t.dataset.id);save();FORM.distRes=null;render()}
+  else if(a==='ddel2'){const d=distData();const p=(d.ppl||[]).filter(x=>x.id===t.dataset.id)[0];d.ppl=d.ppl.filter(x=>x.id!==t.dataset.id);if(p)trashAdd('distp','توزيع مال','',{p:JSON.parse(JSON.stringify(p))});save();FORM.distRes=null;render()}
   else if(a==='dgo'){
     const d=distData();
     [].forEach.call(document.querySelectorAll('[data-dpack]'),function(i){d.packs[i.getAttribute('data-dpack')]=Math.max(0,Math.floor(+i.value||0))});
@@ -2492,10 +2684,12 @@ function renameAct(){
 }
 function delAct(){
   const a=actById(VIEW.id);if(!a)return;
-  if(!confirm('حذف نشاط «'+a.name+'» وكل حركاته؟ الخطوة دي مش بترجع.'))return;
+  if(!confirm('أنقل نشاط «'+a.name+'» وكل حركاته لسلة المحذوفات؟ تقدر ترجّعه من السلة.'))return;
+  const snap=JSON.parse(JSON.stringify(a));
   DATA.acts=DATA.acts.filter(x=>x.id!==a.id);
   DATA.del=DATA.del||{};DATA.del[a.id]=Date.now();
-  save();VIEW={v:'home',id:null,month:''};render();toast('اتحذف النشاط');
+  trashAdd('act','إدارة الأنشطة','',{act:snap});
+  save();VIEW={v:'home',id:null,month:''};render();toast('النشاط في سلة المحذوفات');
 }
 function addEntry(){
   const a=actById(VIEW.id);if(!a)return;
@@ -2517,8 +2711,11 @@ function saveActSettings(){
 function delEntry(eid){
   const a=actById(VIEW.id);if(!a)return;
   const i=(a.entries||[]).findIndex(e=>e.id===eid);if(i<0)return;
-  if(!confirm('أحذف الحركة دي؟'))return;
-  a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();save();render();toast('اتحذفت');
+  if(!confirm('أنقل الحركة دي لسلة المحذوفات؟ تقدر ترجّعها من السلة في أي وقت.'))return;
+  const e=Object.assign({},a.entries[i]);
+  a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();
+  trashAdd('entry','حركات نشاط '+a.name,'',{aid:a.id,e:e});
+  save();render();toast('اتشالت — في سلة المحذوفات');
 }
 function addJournal(){
   const amtEl=$('#jAmt'),dtEl=$('#jDt'),noteEl=$('#jNote'),actEl=$('#jAct'),recEl=$('#jRec');
@@ -2558,8 +2755,11 @@ function jeditSave(){
 function delJournal(aid,eid){
   const a=actById(aid);if(!a)return;
   const i=(a.entries||[]).findIndex(e=>e.id===eid);if(i<0)return;
-  if(!confirm('أحذف القيد ده من '+a.name+'؟'))return;
-  a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();save();render();toast('اتحذف القيد');
+  if(!confirm('أنقل القيد ده من '+a.name+' لسلة المحذوفات؟ تقدر ترجّعه من السلة.'))return;
+  const e=Object.assign({},a.entries[i]);
+  a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();
+  trashAdd('entry','قيود يومية — '+a.name,'',{aid:a.id,e:e});
+  save();render();toast('اتشال — في سلة المحذوفات');
 }
 function addDebt(){
   const nEl=$('#dName'),aEl=$('#dAmt'),dEl=$('#dDt'),noEl=$('#dNote');
@@ -2573,10 +2773,14 @@ function addDebt(){
 }
 function delDebt(id){
   const i=(DATA.debts||[]).findIndex(d=>d.id===id);if(i<0)return;
-  if(!confirm('أحذف السطر ده من المدينية؟'))return;
+  if(!confirm('أنقل السطر ده لسلة المحذوفات؟'))return;
+  const snap=Object.assign({},DATA.debts[i]);
+  const kids=(DATA.dtx||[]).filter(function(x){return x.entId===id});
   DATA.debts.splice(i,1);
+  DATA.dtx=(DATA.dtx||[]).filter(function(x){return x.entId!==id});
   DATA.del=DATA.del||{};DATA.del[id]=Date.now();
-  save();render();toast('اتحذف');
+  trashAdd('debt','المدينية','',{debt:snap,dtx:kids});
+  save();render();toast('في سلة المحذوفات');
 }
 function addDtx(entId){
   const nEl=$('#dtName'),aEl=$('#dtAmt'),dEl=$('#dtDate'),noEl=$('#dtNote');
@@ -2596,8 +2800,11 @@ function addDtx(entId){
 }
 function delDtx(id){
   const i=(DATA.dtx||[]).findIndex(x=>x.id===id);if(i<0)return;
-  if(!confirm('أحذف الحركة دى من الكشف؟'))return;
-  DATA.dtx.splice(i,1);DATA.del=DATA.del||{};DATA.del[id]=Date.now();save();render();toast('اتحذفت الحركة');
+  if(!confirm('أنقل الحركة دى لسلة المحذوفات؟'))return;
+  const snap=Object.assign({},DATA.dtx[i]);
+  DATA.dtx.splice(i,1);DATA.del=DATA.del||{};DATA.del[id]=Date.now();
+  trashAdd('dtx','كشف مديونية','',{x:snap});
+  save();render();toast('في سلة المحذوفات');
 }
 function settleDebt(id){
   const d=(DATA.debts||[]).find(x=>x.id===id);if(!d)return;
@@ -2635,6 +2842,7 @@ async function gateBoot(){
   else if(quick!==GATE){GATE=quick;render();}
   try{const _s=ssoTok();if(_s&&!(SY.tok&&SY.tok.at&&SY.tok.exp>=_s.exp)){SY.tok={at:_s.at,exp:_s.exp};sySave()}}catch(e){}
   try{await withT(cfgLoad(),4000)}catch(e){}
+  try{await withT(dcfgLoad(),4000)}catch(e){}
   try{await withT(accLoad(),3000)}catch(e){}
   try{if(!ACC)await withT(accLoad(),2000)}catch(e){}
   if(SY&&SY.tok){try{await withT(syEmail(),3000)}catch(e){};try{if(!isOwnerDevice())await withT(accProveOwner(),4000)}catch(e){}}
