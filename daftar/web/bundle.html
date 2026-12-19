@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=90, _drop=false;
+  var _vc=91, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -773,6 +773,10 @@ function updModal(){const u=updLatest()||{},plat=window.AndroidBridge?'أندر�
  <div class="card" style="padding:.7rem;margin-top:.6rem;font-size:.82rem;line-height:1.7"><b>خطوات التثبيت:</b><br>١) اضغط زر التحميل فوق.<br>٢) لو ظهرت صفحة من جوجل درايف فيها تحذير، اضغط <b>«تنزيل على أي حال» / Download anyway</b>.<br>٣) لما الملف ينزل افتحه واضغط <b>تثبيت</b> (ولو سألك اسمح بالتثبيت من هذا المصدر).<br>٤) بياناتك كلها هتفضل زي ما هي.</div>
  <div class="row2" style="margin-top:.7rem"><button class="btn ghost" data-act="updcopy">نسخ الرابط</button><button class="btn" data-act="updcheck">تحقق من التحديث</button></div>`)}
 const CFGSCREENS=[['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','الأنشطة الخمسة'],['dist','توزيع المال']];
+const ACT5TITLES=[['scr:home','الرئيسية'],['scr:acts','الأنشطة'],['scr:journal','القيود'],['scr:kzn','العداد'],['scr:budget','الميزانية'],['scr:items','بنود المصاريف'],['scr:elbill','فاتورة الكهرباء'],['scr:elec','الكهرباء'],['scr:profit','نسبة الأرباح'],['scr:dist','توزيع مال'],['scr:report','الملخص'],['scr:debts','المدينية'],['scr:settings','الإعدادات']];
+function act5Titles(){try{const d=JSON.parse(localStorage.getItem('act5_data_v1')||'null');return (d&&d.titles)||{}}catch(e){return {}}}
+function anm(k,def){const n=(CFG&&CFG.names)||{};if(n[k])return n[k];const t=act5Titles();if(t[k])return t[k];return def||''}
+function nmxRows(list){return list.map(function(a){const k=a[0],def=a[1]||'';const cur=(k.indexOf('scr:')===0)?anm(k,def):snm(k);return `<div style="padding:.45rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><input type="text" data-nmx="${k}" value="${esc(cur)}" maxlength="40" placeholder="${esc(def)}" style="width:100%;padding:.6rem .7rem;border:1px solid #cbd5e1;border-radius:.5rem;font-size:.9rem;text-align:right">${cur!==def?`<div style="font-size:.68rem;opacity:.55;margin-top:.2rem;text-align:right">الأصل: ${esc(def)}</div>`:''}</div>`}).join('')}
 const cfgHide=k=>{const r=CR();return Array.isArray(r.hide)&&r.hide.indexOf(k)>=0};
 const PINOFF='daftar_pin_off';
 const pinNeeded=()=>{if(localStorage.getItem(PINOFF)==='1')return false;const m=CFG&&CFG.pin;return m==='none'?false:(m==='owner'?!cfgGuest():true)};
@@ -792,16 +796,17 @@ function cfgUserModal(){const em=S.cfgUE||'';const L=CFGU();const r=L[em]||{hide
 function nmxApply(){
  const nm={};document.querySelectorAll('[data-nmx]').forEach(function(i){const k=i.getAttribute('data-nmx');const v=String(i.value||'').trim();if(v)nm[k]=v});
  CFG.names=Object.assign({},(CFG.names||{}),nm);
- CFGSCREENS.forEach(function(a){const k=a[0];if(!nm[k])delete CFG.names[k]});
+ CFGSCREENS.concat(ACT5TITLES).forEach(function(a){const k=a[0];if(!nm[k])delete CFG.names[k]});
  try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}
  try{names=CFG.names;sv(NMK,names)}catch(e){}
  try{if(CFG.names.cash1){cash[1].s.title=CFG.names.cash1;saveCash(1)}}catch(e){}
  try{if(CFG.names.bank){bank.s.title=CFG.names.bank;saveBank()}}catch(e){}
 }
 function namesModal(){
- const rows=CFGSCREENS.map(function(a){const k=a[0];const cur=snm(k),def=NMDEF[k]||k;return `<div style="padding:.45rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><input type="text" data-nmx="${k}" value="${esc(cur)}" maxlength="40" placeholder="${esc(def)}" style="width:100%;padding:.6rem .7rem;border:1px solid #cbd5e1;border-radius:.5rem;font-size:.9rem;text-align:right">${cur!==def?`<div style="font-size:.68rem;opacity:.55;margin-top:.2rem;text-align:right">الأصل: ${esc(def)}</div>`:''}</div>`}).join('');
+ const rows=nmxRows(CFGSCREENS.map(function(a){return [a[0],NMDEF[a[0]]||a[1]]}));
+ const rows2=nmxRows(ACT5TITLES);
  return modalShell('تغيير العناوين والشاشات',`<p class="muted hint" style="line-height:1.7;margin-bottom:.4rem">اكتب الاسم الجديد جنب كل شاشة، وبعدين اضغط «حفظ». الاسم بيتغير في كل الأماكن (الرئيسية، هيدر الشاشة، التحكم في العرض، التقارير) وعلى كل الأجهزة.</p>
- <div style="max-height:20rem;overflow:auto">${rows}</div>
+ <div style="max-height:20rem;overflow:auto"><div class="muted" style="font-size:.78rem;font-weight:800;margin:.1rem 0 .1rem">شاشات دفتر</div>${rows}<div class="muted" style="font-size:.78rem;font-weight:800;margin:1rem 0 .1rem">شاشات جوه الأنشطة</div>${rows2}</div>
  <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="mclose">إغلاق</button><button class="btn" data-act="nmxsave">حفظ</button></div>
  <button class="btn" style="width:100%;margin-top:.5rem" data-act="nmxsavepub">حفظ ونشر للكل 🌍</button>`)
 }
@@ -1251,7 +1256,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=90,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=91,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
