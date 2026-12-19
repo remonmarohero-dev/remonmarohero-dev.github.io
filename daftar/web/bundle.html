@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=85, _drop=false;
+  var _vc=86, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -762,12 +762,12 @@ function patchModal(){const code=patchGet(),at=patchAt();
  <div class="row2" style="margin-top:.5rem"><button class="btn" data-act="patchapply">تطبيق وتشغيل</button><button class="btn ghost" data-act="patchclear">حذف الكود</button></div>
  <div class="card" style="padding:.7rem;margin-top:.6rem;font-size:.8rem;line-height:1.7"><b>ملاحظات:</b><br>• لو الكود فيه خطأ أو كسر الشاشة، التطبيق بيلغيه لوحده ويرجع للنسخة الأصلية.<br>• «حذف الكود» بيرجّع البرنامج زي ما كان بالظبط.<br>• التغييرات اللي بتلمس الملف نفسه (زي الطباعة أو المزامنة) لسه محتاجة نسخة جديدة.</div>
  <button class="btn ghost" style="width:100%;margin-top:.5rem" data-act="mclose">إغلاق</button>`)}
-function updModal(){const u=S.upd||{},plat=window.AndroidBridge?'أندرويد':(/Windows/i.test(navigator.userAgent)?'ويندوز':'المتصفح');
- const row=(href,lbl,sub)=>`<a class="btn" href="${esc(href)}" target="${updTgt()}" rel="noopener" style="text-decoration:none;display:block;margin-bottom:.5rem;text-align:center">${lbl}${sub?`<div style="font-size:.72rem;opacity:.85;font-weight:400;margin-top:.15rem">${sub}</div>`:''}</a>`;
+function updModal(){const u=updLatest()||{},plat=window.AndroidBridge?'أندرويد':(/Windows/i.test(navigator.userAgent)?'ويندوز':'المتصفح');
+ const row=(href,lbl,sub)=>`<button class="btn" data-act="updopen" data-v="${esc(href)}" style="display:block;width:100%;margin-bottom:.5rem;text-align:center">${lbl}${sub?`<div style="font-size:.72rem;opacity:.85;font-weight:400;margin-top:.15rem">${sub}</div>`:''}</button>`;
  return modalShell('تحديث البرنامج',`
- <p style="font-size:.9rem;margin-bottom:.7rem">النسخة المثبتة عندك: <b dir="ltr">${APP_VN}</b>${u.vn?` — أحدث نسخة متاحة: <b dir="ltr">${esc(u.vn)}</b>`:''}</p>
- ${u.vn?'<p class="sp ok-s" style="margin-bottom:.7rem">في إصدار جديد متاح — نزّله من الزرار اللي تحت</p>':'<p class="muted hint" style="margin-bottom:.7rem">صفحة التحميل دي فيها دايماً أحدث إصدار، تقدر تنزّله في أي وقت.</p>'}
- ${row(u.apk||UPD_BASE+'apk.html','📱 نسخة الأندرويد (APK)',u.apk?'أحدث نسخة — من '+APP_VN+' إلى '+esc(u.vn||''):'صفحة التحميل')}
+ <p style="font-size:.9rem;margin-bottom:.7rem">النسخة المثبتة عندك: <b dir="ltr">${APP_VN}</b> (كود <b dir="ltr">${APP_VC}</b>)</p>
+ ${updNeedBase(u)?'<p class="sp ok-s" style="margin-bottom:.7rem">في نسخة أساس جديدة محتاجة تثبيت — نزّلها من الزرار اللي تحت</p>':'<p class="muted hint" style="margin-bottom:.7rem">مفيش تحديث محتاج تثبيت — الكود بيتحدّث لوحده من السحابة. صفحة التحميل دي فيها دايماً أحدث إصدار لو حبيت تثبّت من جديد.</p>'}
+ ${row(u.apk||UPD_BASE+'apk.html','📱 نسخة الأندرويد (APK)',u.apk?'أحدث ملف — كود '+String(+u.versionCode||0):'صفحة التحميل')}
  ${row(u.win||UPD_BASE+'windows.html','💻 نسخة ويندوز')}
  ${row(u.html||UPD_BASE+'app.html','🌐 نسخة المتصفح (HTML)')}
  <div class="card" style="padding:.7rem;margin-top:.6rem;font-size:.82rem;line-height:1.7"><b>خطوات التثبيت:</b><br>١) اضغط زر التحميل فوق.<br>٢) لو ظهرت صفحة من جوجل درايف فيها تحذير، اضغط <b>«تنزيل على أي حال» / Download anyway</b>.<br>٣) لما الملف ينزل افتحه واضغط <b>تثبيت</b> (ولو سألك اسمح بالتثبيت من هذا المصدر).<br>٤) بياناتك كلها هتفضل زي ما هي.</div>
@@ -835,7 +835,7 @@ function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')retur
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>👁 تغيير العناوين والشاشات</b><p class="muted hint">غيّر أسماء الشاشات، واختار اللي يظهر للمستخدمين التانيين. (للمالك فقط)</p><button class="btn sm" style="margin-top:.4rem" data-act="cfgopen">تغيير العناوين</button></div>`:''}
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>🛠 أدوات المطور</b><p class="muted hint">تظهر لحساب صاحب البرنامج فقط — تحديث سريع بكود من غير تثبيت نسخة جديدة</p><button class="btn sm" style="margin-top:.4rem" data-act="patchopen">شاشة الكود</button></div>`:''}
  ${CFG&&CFG.reg&&CFG.reg.u?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>قائمة المستخدمين</b><p class="muted hint">${regState()?'انت مسجّل: '+esc(regState().n||''):'سجّل اسمك اختيارياً'}</p><button class="btn sm" style="margin-top:.4rem" data-act="regopen">${regState()?'تعديل / حذف':'تسجيل'}</button></div>`:''}
- <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تحديث البرنامج</b><p class="muted hint">نسخة ${APP_VN} (كود ${APP_VC})${S.upd?' — في إصدار جديد '+esc(S.upd.vn):''}</p>${(function(){const st=updStat();const bv=+(localStorage.getItem('daftar_bundle_ver_v1')||0);const d=st&&st.t?new Date(st.t).toLocaleTimeString('ar-EG'):'—';return `<p class="muted hint" style="font-size:.72rem;line-height:1.7">آخر فحص: ${esc(d)} — ${esc(st&&st.m?st.m:'لسه مفيش فحص')}<br>كود السحابة: ${bv?esc(String(bv)):'مفيش (شغال على كود التطبيق)'}</p>`})()}<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"><button class="btn sm" data-act="updnow">فحص التحديث الآن</button><button class="btn ghost sm" data-act="updinfo">فتح صفحة التحديث</button></div></div>
+ <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تحديث البرنامج</b><p class="muted hint">نسخة التطبيق: <b dir="ltr">${APP_VN}</b> (كود <b dir="ltr">${APP_VC}</b>)</p>${(function(){const st=updStat(),lt=updLatest()||{},bv=updBv(),lv=+(lt.bundle&&lt.bundle.ver||0);const d=st&&st.t?new Date(st.t).toLocaleTimeString('ar-EG'):'—';const bd=bv?new Date(bv).toLocaleString('ar-EG'):'';const cl=bv?(bd+(lv?(bv>=lv?' — آخر نسخة':' — فيه أحدث'):'')):'مفيش (شغال على كود التطبيق)';const nb=updNeedBase(lt);return `<p class="muted hint" style="font-size:.72rem;line-height:1.7">آخر فحص: ${esc(d)} — ${esc(st&&st.m?st.m:'لسه مفيش فحص')}<br>كود السحابة: ${esc(cl)}<br>حالة التحديث: ${nb?'في نسخة أساس جديدة محتاجة تثبيت':'مفيش تحديث محتاج تثبيت — الكود بيتحدّث لوحده'}</p>${nb?'<button class="btn sm" data-act="updgo" style="margin-top:.4rem">تثبيت النسخة الجديدة</button>':''}`})()}<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"><button class="btn sm" data-act="updnow">فحص التحديث الآن</button><button class="btn ghost sm" data-act="updinfo">فتح صفحة التحديث</button></div></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تصدير نسخة احتياطية كاملة</b><p class="muted hint">حفظ ملف البيانات للاسترجاع لاحقاً</p><button class="btn sm" style="margin-top:.4rem" data-act="backup">تحميل</button> <button class="btn sm" style="margin-top:.4rem" data-act="sbackup">☁️ إرسال لجيميل / درايف</button></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>استيراد نسخة احتياطية</b><p class="muted hint">استرجاع البيانات من ملف JSON محفوظ</p><label class="btn sm" style="margin-top:.4rem;display:inline-block">اختيار ملف<input type="file" accept="application/json,.json" data-act="restore" hidden></label></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تصدير تقرير إكسل (CSV)</b><p class="muted hint">جدول ملخص بجميع العملاء والموردين وأرصدتهم</p><button class="btn sm" style="margin-top:.4rem" data-act="csv">تصدير</button></div>
@@ -1266,7 +1266,13 @@ function patchRun(){const code=patchGet();if(!code)return;
   patchSetTries(0)},1500)}
 function updCacheGet(){try{const j=JSON.parse(localStorage.getItem('daftar.upd')||'null');return j&&+j.versionCode>0?j:null}catch(e){return null}}
 function updCacheSet(j){try{localStorage.setItem('daftar.upd',JSON.stringify(j))}catch(e){}}
-function updApply(j){if(!j||!(+j.versionCode>APP_VC)||S.updDismiss)return false;S.upd={vn:String(j.versionName||''),vc:+j.versionCode||0,url:updPage(),apk:String(j.apk||''),win:String(j.win||''),html:String(j.html||'')};return true}
+function updNeedBase(j){const b=+(j&&j.base||0);return b>0&&b>APP_VC}
+function updLatest(){return updCacheGet()}
+function updBv(){try{if(window.AndroidBridge&&AndroidBridge.bundleVer){var x=AndroidBridge.bundleVer();if(x)return +x}}catch(e){}return +(localStorage.getItem('daftar_bundle_ver_v1')||0)}
+function updApply(j){if(!j||S.updDismiss)return false;
+ if(!updNeedBase(j)){if(S.upd){S.upd=null;return true}return false}
+ const c=updCacheGet()||{};
+ S.upd={vn:String(j.versionName||c.versionName||''),vc:+j.versionCode||0,url:updPage(),apk:String(j.apk||c.apk||''),win:String(j.win||c.win||''),html:String(j.html||c.html||'')};return true}
 async function updCheck(force){if(!force&&S.upd&&Date.now()-updLast<6*3600*1000)return;updLast=Date.now();let got=false;
  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);const r=await fetch(UPD_BASE+'version.json?t='+Date.now(),{cache:'no-store',signal:c.signal});clearTimeout(tm);
   if(r.ok){const j=await r.json();if(j&&+j.versionCode>0){got=true;updCacheSet(j);try{if(j.bundle&&j.bundle.id&&window.AndroidBridge&&(+j.bundle.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة كود أحدث — بينزّلها');bundleFetch(j.bundle.id,+j.bundle.ver||0)}}catch(e){}if(updApply(j))render()}}}catch(e){}
@@ -1281,7 +1287,7 @@ async function updRun(manual){
 }
 const updTgt=()=>window.AndroidBridge?'_self':'_blank';
 function updLink(){const u=S.upd||{};const k=window.AndroidBridge?'apk':(/Windows/i.test(navigator.userAgent)?'win':'html');return u[k]||u.url||updPage()}
-const updBanner=()=>`<div class="updbar noprint" role="alert"><span>🔔 في إصدار جديد ${esc(S.upd.vn||'')}</span><span><a class="btn sm" style="text-decoration:none;display:inline-block" href="${esc(updLink())}" target="${updTgt()}" rel="noopener">تحديث</a> <button class="btn ghost sm" data-act="updinfo">تفاصيل</button> <button class="btn ghost sm" data-act="upddis">لاحقاً</button></span></div>`;
+const updBanner=()=>`<div class="updbar noprint" role="alert"><span>🔔 نسخة أساس جديدة محتاجة تثبيت</span><span><button class="btn sm" data-act="updgo">تحديث</button> <button class="btn ghost sm" data-act="updinfo">تفاصيل</button> <button class="btn ghost sm" data-act="upddis">لاحقاً</button></span></div>`;
 setTimeout(()=>updCheck(true),5000);
 setTimeout(()=>{try{cfgLoad()}catch(e){updNote('فشل: '+(e&&e.message||e))}},2500);
 window.addEventListener('online',()=>{updCheck(true);try{cfgLoad()}catch(e){}});
@@ -1440,8 +1446,8 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
   try{localStorage.setItem(PK,v);localStorage.setItem(PKL,new Date().toLocaleString('ar-EG'))}catch(e){toast('تعذر حفظ الكود');break}
   patchSetTries(0);S.modal=null;render();toast('تم تطبيق الكود ✓');setTimeout(()=>{try{location.reload()}catch(e){patchRun()}},500);break}
  case'patchclear':{patchDrop();S.modal=null;render();toast('تم حذف الكود — رجعنا للنسخة الأصلية');setTimeout(()=>{try{location.reload()}catch(e){}},600);break}
- case'updinfo':S.modal='upd';render();break; case'updnow':{toast('بيفحص التحديث...');updRun(true);break}
- case'updcheck':{toast('جاري التحقق من الإصدار...');updCheck(true).then(()=>{S.modal='upd';render();setTimeout(()=>toast(S.upd?'في إصدار جديد '+S.upd.vn:'أنت على أحدث إصدار ('+APP_VN+')'),120)});break}
+ case'updgo':{const u1=S.upd||updLatest()||{};const l1=u1.apk||UPD_BASE+'apk.html';if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(l1);break}catch(e){}}window.open(l1,'_blank','noopener');break} case'updopen':{const u2=String(v||'');if(!u2)break;if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(u2);break}catch(e){}}window.open(u2,'_blank','noopener');break} case'updinfo':S.modal='upd';render();break; case'updnow':{toast('بيفحص التحديث...');updRun(true);break}
+ case'updcheck':{toast('جاري التحقق من الإصدار...');updCheck(true).then(()=>{S.modal='upd';render();setTimeout(()=>toast(S.upd?'في نسخة أساس جديدة محتاجة تثبيت':'مفيش تحديث محتاج تثبيت — الكود محدّث ('+APP_VN+')'),120)});break}
  case'updcopy':{const u=updLink();try{navigator.clipboard.writeText(u).then(()=>toast('تم نسخ رابط التحميل'),()=>toast(u))}catch(e){toast(u)}break}
  case'upddis':S.upd=null;S.updDismiss=true;render();break;
  case'privacy':S.modal='privacy';render();break;
