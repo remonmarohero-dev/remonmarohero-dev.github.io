@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261219g">
+<meta name="daftar-build" content="20261219h">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -205,6 +205,19 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:.45rem;
 .psec[open]>summary:after{content:'▴'}
 .psecb{padding:0 .4rem .4rem}
 .psecb>.card{border:0;border-top:1px solid var(--border);border-radius:0;margin:0;padding:.6rem .3rem}
+
+.chooserpin{padding:.9rem .7rem .7rem;gap:.35rem}
+.chooserpin .logo{width:2.6rem!important;height:2.6rem!important}
+.chooserpin .logo svg{width:26px;height:26px}
+.chooserpin h2{font-size:1.1rem!important;margin-top:.3rem!important}
+.chooserpin>div>p{font-size:.7rem!important;margin-top:.1rem!important}
+.chooserpin .chooser{gap:.5rem}
+.chooserpin .chooser button{min-height:4.15rem;padding:.45rem .3rem;font-size:.82rem;border-radius:.9rem}
+.chooserpin .chooser button svg{width:26px;height:26px}
+.chooserpin .hb{font-size:.7rem!important;padding:.35rem .45rem!important}
+.chooserpin>div:last-child>div{padding:.45rem .7rem!important}
+.chooserpin>div:last-child p{font-size:.78rem!important;margin:0 0 .3rem!important}
+.chooserpin>div:last-child a,.chooserpin>div:last-child .btn{font-size:.78rem!important;padding:.3rem .7rem!important}
 </style>
 </head>
 <body>
@@ -507,7 +520,7 @@ function dsecWrap(html){
  return out;
 }
 function act5OpenSec(sec){S.modal=null;go('act5');setTimeout(function(){try{if(ACT5F&&ACT5F.contentWindow)ACT5F.contentWindow.postMessage({t:'act5_nav',v:'settings',sec:sec||''},'*')}catch(e){}},1400)}
-function vChooser(){const _tb=canSeeTrash()?('<button data-act="trashgo">'+ic("trash",34)+" "+esc((names&&names.trash)||"سلة المحذوفات")+'</button>'):"";return `<div class="pin"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">${esc(names.chooser||'اختر البرنامج')}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">تقدر ترجع وتختار التاني في أي وقت</p></div>
+function vChooser(){const _tb=canSeeTrash()?('<button data-act="trashgo">'+ic("trash",34)+" "+esc((names&&names.trash)||"سلة المحذوفات")+'</button>'):"";return `<div class="pin chooserpin"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">${esc(names.chooser||'اختر البرنامج')}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">تقدر ترجع وتختار التاني في أي وقت</p></div>
  <div class="chooser">${[["cash1","cash",snm("cash1")],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book",snm("act5")],["dist","cash",snm("dist")]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}${_tb}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.1rem"><button class="hb" style="justify-content:center" data-act="modal" data-v="theme">${ic('palette',16)} المظهر والخلفية</button><button class="hb" style="justify-content:center" data-act="modal" data-v="settings">${ic('gear',16)} الإعدادات</button><button class="hb" style="justify-content:center" data-act="modal" data-v="sync">☁️ المزامنة</button><button class="hb" style="justify-content:center" data-act="lock">${ic('lock')} قفل التطبيق</button></div>
  <div style="text-align:center;margin-top:1.1rem">
@@ -1488,7 +1501,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}try{window.scrollTo(0,_wy);_lastView=S.view}catch(e){}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261219g',APP_VC=97,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261219h',APP_VC=97,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
