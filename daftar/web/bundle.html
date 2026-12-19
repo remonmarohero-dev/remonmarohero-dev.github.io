@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=83, _drop=false;
+  var _vc=84, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -1235,7 +1235,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=83,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=84,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -1269,7 +1269,7 @@ function updCacheSet(j){try{localStorage.setItem('daftar.upd',JSON.stringify(j))
 function updApply(j){if(!j||!(+j.versionCode>APP_VC)||S.updDismiss)return false;S.upd={vn:String(j.versionName||''),vc:+j.versionCode||0,url:updPage(),apk:String(j.apk||''),win:String(j.win||''),html:String(j.html||'')};return true}
 async function updCheck(force){if(!force&&S.upd&&Date.now()-updLast<6*3600*1000)return;updLast=Date.now();let got=false;
  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);const r=await fetch(UPD_BASE+'version.json?t='+Date.now(),{cache:'no-store',signal:c.signal});clearTimeout(tm);
-  if(r.ok){const j=await r.json();if(j&&+j.versionCode>0){got=true;updCacheSet(j);if(updApply(j))render()}}}catch(e){}
+  if(r.ok){const j=await r.json();if(j&&+j.versionCode>0){got=true;updCacheSet(j);try{if(j.bundle&&j.bundle.id&&window.AndroidBridge&&(+j.bundle.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة كود أحدث — بينزّلها');bundleFetch(j.bundle.id,+j.bundle.ver||0)}}catch(e){}if(updApply(j))render()}}}catch(e){}
  if(!got){if(updApply(updCacheGet()))render()}}
 function updNote(msg){try{localStorage.setItem('daftar_upd_stat_v1',JSON.stringify({t:Date.now(),m:String(msg),vc:(typeof APP_VC!=='undefined'?+APP_VC:0),bv:+(localStorage.getItem('daftar_bundle_ver_v1')||0)}))}catch(e){}}
 function updStat(){try{return JSON.parse(localStorage.getItem('daftar_upd_stat_v1')||'null')}catch(e){return null}}
