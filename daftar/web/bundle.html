@@ -19,7 +19,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=80, _drop=false;
+  var _vc=81, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -451,6 +451,10 @@ function vLock(){const t=S.pinMode==='offcheck'?'أدخل الرقم السري 
 function vChooser(){return `<div class="pin"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">${esc(names.chooser||'اختر البرنامج')}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">تقدر ترجع وتختار التاني في أي وقت</p></div>
  <div class="chooser">${[["cash1","cash",cash[1].s.title||CASH_DEF.title],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book",snm("act5")],["dist","cash",snm("dist")]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.1rem"><button class="hb" style="justify-content:center" data-act="modal" data-v="theme">${ic('palette',16)} المظهر والخلفية</button><button class="hb" style="justify-content:center" data-act="modal" data-v="settings">${ic('gear',16)} الإعدادات</button><button class="hb" style="justify-content:center" data-act="modal" data-v="sync">☁️ المزامنة</button><button class="hb" style="justify-content:center" data-act="lock">${ic('lock')} قفل التطبيق</button></div>
+ <div style="text-align:center;margin-top:1rem">
+  <p class="muted" style="font-size:.78rem;font-weight:700;margin-bottom:.4rem">تواصل مع المطور في حالة أي استفسار</p>
+  <a class="btn sm" href="https://wa.me/201226361692" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#25D366;color:#fff;font-weight:800;padding:.5rem 1.1rem;border-radius:9999px">واتساب</a>
+ </div>
  ${S.upd?`<div style="opacity:.55;font-size:.7rem;margin-top:.2rem"><button data-act="updinfo" style="font-size:.7rem;font-weight:800;text-decoration:underline;background:none;border:0;color:inherit;cursor:pointer;padding:0">في إصدار جديد ${esc(S.upd.vn)}</button></div>`:''}</div>`}
 
 /* ---------- الأنشطة الخمسة: تحميل كسول معزول ---------- */
@@ -1228,7 +1232,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=80,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=81,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
