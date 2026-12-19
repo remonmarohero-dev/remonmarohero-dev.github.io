@@ -300,6 +300,20 @@ try{window.addEventListener('beforeprint',pfDateSet)}catch(e){}
 try{pfDateSet()}catch(e){}
 var DEDUPED=0;
 let DATA=load(), VIEW={v:'journal',id:null,month:''}, FORM={type:'in',dtype:'in'};
+let EDITE=null;
+(function migSettle(){
+  try{
+    if(!DATA||!Array.isArray(DATA.acts)||DATA.migSettle)return;
+    let n=0;
+    DATA.acts.forEach(function(a){(a.entries||[]).forEach(function(e){
+      if(!e)return;
+      if(+e.exp>0 && /سداد/.test(String(e.item||'')) && !(+e.settle>0)){e.settle=+e.exp;e.exp=0;n++}
+    })});
+    DATA.migSettle=1;
+    try{localStorage.setItem(K,JSON.stringify(DATA))}catch(e){}
+    if(n)setTimeout(function(){try{toast('اتصلح '+n+' قيد سداد كان متسجل في المصاريف')}catch(e){}},1500);
+  }catch(e){}
+})();
 
 function seed(){
   const names=['كانتين','مكتبة','تسالى','مطعم','عصارة'];
@@ -329,7 +343,12 @@ function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function actById(id){return DATA.acts.find(a=>a.id===id)}
 function entriesOf(a){return (a.entries||[]).filter(e=>!VIEW.month||String(e.date||'').slice(0,7)===VIEW.month)}
 function entVals(e){
-  if(e&&e.inc!==undefined) return {inc:+e.inc||0,add:+e.add||0,settle:+e.settle||0,exp:+e.exp||0};
+  if(e&&e.inc!==undefined){
+    const _v={inc:+e.inc||0,add:+e.add||0,settle:+e.settle||0,exp:+e.exp||0};
+    /* شبكة أمان: أي قيد سداد متسجل غلط في المصاريف يتحسب سداد (كمان لو جاي من نسخة سحابية قديمة) */
+    if(_v.exp>0&&!(e.settle>0)&&/سداد/.test(String(e.item||''))){_v.settle=_v.exp;_v.exp=0}
+    return _v;
+  }
   const v={inc:0,add:0,settle:0,exp:0};
   if(e){ if(e.type==='in')v.inc=+e.amt||0; else v.exp=+e.amt||0; }
   return v;
@@ -531,6 +550,7 @@ function journalView(){
     const vv=entVals(r.e), inA=vv.inc+vv.add+vv.settle, outA=vv.exp;
     run+=inA-outA; ti+=inA; to+=outA;
     return `<tr>
+      <td style="white-space:nowrap"><button class="del" data-act="jedit" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}" title="تعديل القيد">✎</button> <button class="del" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}">✕</button></td>
       <td style="white-space:nowrap">${esc(r.e.date||'')}</td>
       <td style="white-space:nowrap">${r.e.rec?esc(r.e.rec):''}</td>
       <td>${r.e.note?esc(r.e.note):'<span style="color:var(--muted)">—</span>'}</td>
@@ -538,11 +558,30 @@ function journalView(){
       <td class="num in">${inA?fmt(inA):''}</td>
       <td class="num out">${outA?fmt(outA):''}</td>
       <td class="num" style="font-weight:900">${fmt(run)}</td>
-      <td><button class="del" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}">✕</button></td>
     </tr>`;
   }).join('');
   const mons=months(); if(mon && mons.indexOf(mon)<0) mons.unshift(mon);
-  return `<div class="card"><h2>قيد جديد</h2>
+  const edCard=(function(){
+    if(!EDITE)return '';
+    const ea=actById(EDITE.aid), ee=ea&&(ea.entries||[]).find(function(x){return x.id===EDITE.eid});
+    if(!ea||!ee){EDITE=null;return ''}
+    const v=entVals(ee);
+    return `<div class="card" style="border:2px solid var(--gold,#c9a227)"><h2>تعديل القيد</h2>
+      <div class="form entryForm">
+        <div><label>وارد</label><input type="number" id="eInc" inputmode="decimal" value="${v.inc||''}"></div>
+        <div><label>زيادات</label><input type="number" id="eAdd" inputmode="decimal" value="${v.add||''}"></div>
+        <div><label>سداد مديونية</label><input type="number" id="eSet" inputmode="decimal" value="${v.settle||''}"></div>
+        <div><label>مصاريف</label><input type="number" id="eExp" inputmode="decimal" value="${v.exp||''}"></div>
+        <div><label>التاريخ</label><input type="date" id="eDt" value="${esc(ee.date||'')}"></div>
+        <div><label>رقم الإيصال</label><input id="eRec" value="${esc(ee.rec||'')}"></div>
+        <div class="full"><label>البيان</label><input id="eNote" value="${esc(ee.note||'')}"></div>
+        <div><label>النشاط</label><select id="eAct">${DATA.acts.map(function(a){return `<option value="${a.id}" ${a.id===EDITE.aid?'selected':''}>${esc(a.name)}</option>`}).join('')}</select></div>
+        <div><label>بند المصروف</label><select id="eItem">${items().map(function(n){return `<option ${((ee.item||items()[0])===n)?'selected':''}>${esc(n)}</option>`}).join('')}</select></div>
+        <div class="full row2"><button class="btn ghost" data-act="jeditcancel">إلغاء</button><button class="btn" data-act="jeditsave">حفظ التعديل</button></div>
+      </div>
+      <p class="hint">التعديل بيحل محل القيد نفسه — الأرصدة والإجماليات بتتحدث على طول.</p></div>`;
+  })();
+  return edCard+`<div class="card"><h2>قيد جديد</h2>
     <div class="form entryForm">
       <div><label>المبلغ</label><input type="number" id="jAmt" inputmode="decimal" placeholder="0" value="${FORM.amt!==undefined?esc(String(FORM.amt)):''}"></div>
       <div><label>التاريخ</label><input type="date" id="jDt" value="${FORM.dt?esc(String(FORM.dt)):today()}"></div>
@@ -580,16 +619,16 @@ function journalView(){
     <table style="min-width:34rem">
       <thead>
         <tr style="background:#dbeafe">
-          <td colspan="6" style="font-weight:900">رصيد مرحّل ${mon?'من الشهر اللي قبله':'من البداية'}</td>
-          <td class="num" style="font-weight:900">${fmt(carried)}</td><td></td>
+          <td colspan="7" style="font-weight:900">رصيد مرحّل ${mon?'من الشهر اللي قبله':'من البداية'}</td>
+          <td class="num" style="font-weight:900">${fmt(carried)}</td>
         </tr>
-        <tr><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>النشاط</th><th>وارد</th><th>منصرف</th><th>الرصيد</th><th></th></tr>
+        <tr><th></th><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>النشاط</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr>
       </thead>
       <tbody>
         ${rows||`<tr><td colspan="8" class="empty">مفيش قيود في الفترة دي — سجّل أول قيد من الفورم فوق</td></tr>`}
       </tbody>
       <tfoot>
-        <tr class="totrow"><td colspan="4">الإجمالي</td><td class="num in">${fmt(ti)}</td><td class="num out">${fmt(to)}</td><td class="num">${fmt(run)}</td><td></td></tr>
+        <tr class="totrow"><td colspan="5">الإجمالي</td><td class="num in">${fmt(ti)}</td><td class="num out">${fmt(to)}</td><td class="num">${fmt(run)}</td></tr>
       </tfoot>
     </table></div>
   </div>`;
@@ -936,13 +975,13 @@ function budgetEntriesCard(){
     const body=es.map(function(e){
       const v=entVals(e),amt=(v.inc+v.add+v.settle)-v.exp,hid=!!EH[e.id];
       if(hid){hidN++;hidSum+=amt}
-      return `<div class="ebrow${hid?' off':''}"><span class="ed">${esc(e.date||'')}</span><span class="en">${esc(e.note||e.rec||'')||'—'}</span><b class="ea" style="color:${amt<0?'var(--bad)':'var(--ok)'}">${fmt(amt)}</b><button class="ebtn noprint" data-act="evis" data-eid="${esc(e.id)}">${hid?'إظهار':'إخفاء'}</button></div>`;
+      return `<div class="ebrow${hid?' off':''}"><span class="ed">${esc(e.date||'')}</span><span class="en">${esc(e.note||e.rec||'')||'—'}</span><b class="ea" style="color:${amt<0?'var(--bad)':'var(--ok)'}">${fmt(amt)}</b><button class="ebtn noprint" data-act="jedit" data-aid="${esc(a.id)}" data-eid="${esc(e.id)}">تعديل</button><button class="ebtn noprint" data-act="evis" data-eid="${esc(e.id)}">${hid?'إظهار':'إخفاء'}</button></div>`;
     }).join('');
     blocks.push(`<div class="ablk"><div class="ahd"><b>${bdg(a)} ${esc(a.name)}</b>${AH[a.id]?'<span class="ebadge">مخفي من الميزانية</span>':''}<span class="hint">${es.length} قيد${hidN?' — مخفي: '+hidN+' ('+fmt(hidSum)+')':''}</span><button class="ebtn noprint" data-act="vact2" data-id="${esc(a.id)}">${AH[a.id]?'إظهار النشاط':'إخفاء النشاط'}</button></div>${body}</div>`);
   });
   if(!blocks.length)return '';
   return `<div class="card"><h2>قيود الشهر — لكل نشاط</h2>
-    <p class="hint">جنب كل قيد «إخفاء / إظهار»، وجنب كل نشاط «إخفاء النشاط» من الميزانية. الإخفاء بيشيل القيد من العرض هنا بس — أرقام الميزانية فوق بتفضل زي ما هي.</p>
+    <p class="hint">جنب كل قيد «تعديل» يفتح القيد تعدّل المبلغ أو البيان أو نوعه، و«إخفاء / إظهار»، وجنب كل نشاط «إخفاء النشاط». الإخفاء بيشيل القيد من العرض هنا بس — أرقام الميزانية فوق بتفضل زي ما هي.</p>
     ${blocks.join('')}</div>`;
 }
 function budgetView(){
@@ -2031,7 +2070,7 @@ function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())ret
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['items','بنود المصاريف'],['elbill','فاتورة الكهرباء'],['elec','الكهرباء'],['profit','نسبة الأرباح'],['dist','توزيع مال'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','elbill','elec','profit','dist','report'];
-const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','dadd2','ddel2','dgo','distpost','distlogdel','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff'];
+const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','jedit','jeditcancel','jeditsave','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','dadd2','ddel2','dgo','distpost','distlogdel','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':(v==='items'?'budget':v)))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
 async function accProveOwner(){
@@ -2277,6 +2316,9 @@ document.addEventListener('click',ev=>{
   else if(a==='jtype'){jCapture();FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
   else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
+  else if(a==='jedit'){EDITE={aid:t.dataset.aid,eid:t.dataset.eid};if(VIEW.v!=='journal'){VIEW={v:'journal',id:null,month:VIEW.month}};render();window.scrollTo(0,0)}
+  else if(a==='jeditcancel'){EDITE=null;render()}
+  else if(a==='jeditsave'){jeditSave()}
   else if(a==='kctab'){kcSync();kcDraft().tab=t.dataset.id;render();window.scrollTo(0,0)}
   else if(a==='kctype'){kcSync();kcDraft().type=t.dataset.id;render()}
   else if(a==='kcadd'){kcAdd()}
@@ -2487,9 +2529,31 @@ function addJournal(){
   const itemEl=$('#jItem');
   const item=(FORM.type==='out'&&itemEl)?String(itemEl.value||''):'';
   a.entries=a.entries||[];
-  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:0,exp:FORM.type==='out'?amt:0,item:item,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
+  const isSet=/سداد/.test(String(item||''));
+  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:(FORM.type==='out'&&isSet)?amt:0,exp:(FORM.type==='out'&&!isSet)?amt:0,item:item,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
   a.u=Date.now();save();FORM.amt='';FORM.rec='';FORM.note='';FORM.item=undefined;FORM.dt=undefined;render();
   toast('اترحّل على '+a.name+' ✓');
+}
+function jeditSave(){
+  if(!EDITE)return;
+  const a=actById(EDITE.aid);if(!a){EDITE=null;render();return}
+  const i=(a.entries||[]).findIndex(function(x){return x.id===EDITE.eid});
+  if(i<0){EDITE=null;render();toast('القيد مش موجود');return}
+  const e=a.entries[i];
+  const num=function(id){const el=$('#'+id);const v=Math.abs(parseFloat(String((el&&el.value)||'').replace(',','.')));return isFinite(v)?v:0};
+  let inc=num('eInc'),add=num('eAdd'),set=num('eSet'),exp=num('eExp');
+  const itemEl=$('#eItem'); const item=itemEl?String(itemEl.value||''):(e.item||'');
+  if(/سداد/.test(item)&&exp>0&&!set){set=exp;exp=0}
+  if(!inc&&!add&&!set&&!exp){toast('لازم مبلغ في خانة واحدة على الأقل');return}
+  const dtEl=$('#eDt'),recEl=$('#eRec'),noteEl=$('#eNote'),actEl=$('#eAct');
+  const upd=Object.assign({},e,{date:(dtEl&&dtEl.value)||e.date,rec:((recEl&&recEl.value)||'').trim(),inc:inc,add:add,settle:set,exp:exp,note:((noteEl&&noteEl.value)||'').trim(),item:item,up:Date.now()});
+  const newAid=actEl?actEl.value:EDITE.aid;
+  if(newAid&&newAid!==EDITE.aid){
+    const na=actById(newAid);
+    if(na){a.entries.splice(i,1);na.entries=na.entries||[];na.entries.push(upd);na.u=Date.now()}
+    else{a.entries[i]=upd}
+  }else{a.entries[i]=upd}
+  a.u=Date.now();EDITE=null;save();render();toast('اتعدل القيد ✓');
 }
 function delJournal(aid,eid){
   const a=actById(aid);if(!a)return;
