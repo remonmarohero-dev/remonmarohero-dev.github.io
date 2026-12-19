@@ -910,7 +910,60 @@ function privacyModal(){
  <p>النسخ الاحتياطي بيتحفظ في Google Drive بتاعك انت، مش عند المطوّر. ولو عايز سطرك يتمسح من السجل اطلب ده من صاحب البرنامج.</p>
  <button class="btn" style="width:100%;margin-top:.3rem" data-act="polopen">افتح سياسة الخصوصية كاملة</button>
  <button class="btn ghost" style="width:100%;margin-top:.4rem" data-act="mclose">إغلاق</button></div>`)}
-function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')return privacyModal();if(m==='rptsetup')return rptSetupModal();if(m==='cfg')return cfgModal();if(m==='names')return namesModal();if(m==='cfgusers')return cfgUsersModal();if(m==='cfguser')return cfgUserModal();if(m==='reg')return regModal();
+
+/* ===== سلة المحذوفات — أي حذف بيانات بينتقل هنا ويقدر يرجع ===== */
+const TRK='daftar_trash_v1',TRDK='daftar_trash_del_v1',TRMAX=200;
+let trashArr=(function(){try{const a=JSON.parse(localStorage.getItem(TRK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})();
+let trashDel=(function(){try{const o=JSON.parse(localStorage.getItem(TRDK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}})();
+function trashSave(){sv(TRK,trashArr);sv(TRDK,trashDel)}
+function trashMe(){try{const r=rgRec()||{};return String(r.email||sy.email||'').toLowerCase()}catch(e){return ''}}
+function trashMeH(){try{const e=trashMe();return e?sha256(e):''}catch(e){return ''}}
+function canSeeTrash(){try{if(isOwner())return true;const r=CR()||{};return !!r.tr}catch(e){return false}}
+function trashAdd(kind,where,label,d){
+  const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:kind,where:String(where||''),label:String(label||''),at:Date.now(),by:trashMe(),byh:trashMeH(),d:d||{}};
+  trashArr.unshift(t);if(trashArr.length>TRMAX)trashArr=trashArr.slice(0,TRMAX);trashSave();return t;
+}
+function trashVisible(){const own=isOwner(),mh=trashMeH();return trashArr.filter(function(t){return own?true:(mh&&t.byh===mh)}).sort(function(a,b){return (+b.at||0)-(+a.at||0)})}
+function trashCanTouch(t){return isOwner()||(t&&t.byh&&t.byh===trashMeH())}
+function trashPurge(id){const i=trashArr.findIndex(function(t){return t.id===id});if(i<0)return false;trashDel[trashArr[i].id]=Date.now();trashArr.splice(i,1);trashSave();return true}
+function trashEmpty(){trashVisible().forEach(function(t){trashDel[t.id]=Date.now()});const mh=trashMeH(),own=isOwner();trashArr=trashArr.filter(function(t){return own?false:!(mh&&t.byh===mh)});trashSave()}
+function trashRestore(id){
+  const i=trashArr.findIndex(function(t){return t.id===id});if(i<0)return false;
+  const t=trashArr[i],d=t.d||{};
+  if(!trashCanTouch(t)){toast('السطر ده مش بتاعك');return false}
+  try{
+    if(t.kind==='ledgertx'){ledger.transactions=ledger.transactions||[];if(d.tx&&!ledger.transactions.some(function(x){return x.id===d.tx.id}))ledger.transactions.push(d.tx);saveLedger()}
+    else if(t.kind==='ledgerent'){ledger.entities=ledger.entities||[];ledger.transactions=ledger.transactions||[];if(d.ent&&!ledger.entities.some(function(x){return x.id===d.ent.id}))ledger.entities.push(d.ent);(d.txs||[]).forEach(function(x){if(x&&!ledger.transactions.some(function(y){return y.id===x.id}))ledger.transactions.push(x)});saveLedger()}
+    else if(t.kind==='cashh'){const n=d.n===2?2:1;cash[n].h=cash[n].h||[];if(d.rec&&!cash[n].h.some(function(x){return String(x.id)===String(d.rec.id)}))cash[n].h.push(d.rec);saveCash(n)}
+    else if(t.kind==='cashact'){const n=d.n===2?2:1;cash[n].s.activities=cash[n].s.activities||[];if(d.name&&cash[n].s.activities.indexOf(d.name)<0)cash[n].s.activities.push(d.name);saveCash(n)}
+    else if(t.kind==='bankh'){bank.h=bank.h||[];if(d.rec&&!bank.h.some(function(x){return String(x.id)===String(d.rec.id)}))bank.h.push(d.rec);saveBank()}
+    else if(t.kind==='carlog'){carData.logs=carData.logs||[];if(d.rec&&!carData.logs.some(function(x){return x.id===d.rec.id}))carData.logs.push(d.rec);saveCar()}
+    else if(t.kind==='carrev'){carData.rev=carData.rev||[];if(d.rec&&!carData.rev.some(function(x){return x.id===d.rec.id}))carData.rev.push(d.rec);saveCar()}
+    else if(t.kind==='sheetline'){const L=sheet.lines||[];const at=Math.max(0,Math.min(+d.idx||0,L.length));if(d.line)L.splice(at,0,d.line);shRecalc();shSave()}
+    else{toast('النوع ده مش معروف');return false}
+  }catch(e){toast('مش قادر أرجّعه');return false}
+  trashArr.splice(i,1);trashSave();S.modal=null;render();toast('رجع مكانه ✓');return true;
+}
+function trashModal(){
+  const T=trashVisible(),own=isOwner();
+  const p2=function(n){return (n<10?'0':'')+n};
+  const rows=T.length?T.map(function(t){
+    const dt=new Date(+t.at||Date.now());
+    const dts=dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate())+' '+p2(dt.getHours())+':'+p2(dt.getMinutes());
+    const can=trashCanTouch(t);
+    return `<div style="display:flex;align-items:flex-start;gap:.5rem;padding:.5rem 0;border-bottom:1px solid rgba(128,128,128,.18)">
+      <div style="flex:1;min-width:0"><b style="font-size:.9rem">${esc(t.label||'—')}</b>
+        <div class="muted hint">${esc(t.where||'')} · <span dir="ltr">${dts}</span>${own&&t.by?' · '+esc(t.by):''}</div></div>
+      ${can?`<button class="btn sm" data-act="trashrestore" data-v="${esc(t.id)}">رجوع</button>`:''}
+      ${own?`<button class="btn red sm" data-act="trashpurge" data-v="${esc(t.id)}">مسح نهائي</button>`:''}
+    </div>`}).join(''):'<p class="muted hint" style="text-align:center;padding:1rem 0">السلة فاضية — مفيش حاجة متشالة</p>';
+  return modalShell('سلة المحذوفات',`<p class="muted hint" style="margin-bottom:.4rem">${own?'كل اللي اتشال من أي شاشة، من أي مستخدم. «رجوع» بيرجّعه بأرقامه.':'اللي انت شلته بس. «رجوع» بيرجّعه بأرقامه.'}</p>
+    ${rows}
+    ${T.length?`<div style="margin-top:.7rem"><button class="btn red sm" data-act="trashempty">تفضي السلة كلها</button></div>`:''}
+    <div class="row2" style="margin-top:.8rem"><button class="btn ghost" data-act="trashclose">رجوع</button></div>`);
+}
+
+function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')return privacyModal();if(m==='rptsetup')return rptSetupModal();if(m==='cfg')return cfgModal();if(m==='trash')return trashModal();if(m==='names')return namesModal();if(m==='cfgusers')return cfgUsersModal();if(m==='cfguser')return cfgUserModal();if(m==='reg')return regModal();
  if(m==='upd')return updModal();
  if(m==='patch')return patchModal();
  if(m==='carlog'||m==='carinfo'||m==='carrev')return carModal();
@@ -934,7 +987,8 @@ function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')retur
  <p class="muted" style="font-size:.74rem;text-align:center;margin:.2rem 0 .5rem">نسخة الكود: <b dir="ltr">${(function(){try{if(window.AndroidBridge&&AndroidBridge.bundleVer){var v=AndroidBridge.bundleVer();if(v)return v}return localStorage.getItem('daftar_bundle_ver_v1')||'المدمجة'}catch(e){return 'المدمجة'}})()}</b></p>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>الرقم السري (PIN)</b><p class="muted hint">${localStorage.getItem(PINOFF)==='1'?'القفل متوقف: التطبيق بيفتح من غير رقم سري':'القفل شغّال: التطبيق بيطلب الرقم السري'}</p><div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem">${localStorage.getItem(PINOFF)==='1'?'<button class="btn sm" data-act="pinon">تشغيل الرقم السري</button>':'<button class="btn sm" data-act="chpin">تغيير الرقم</button><button class="btn ghost sm" data-act="pinoffask">إيقاف الرقم السري</button>'}</div></div>
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>🛡 شاشة التحكم</b><p class="muted hint">لوحة صاحب البرنامج: المستخدمين والصلاحيات، تغيير باسورد المستخدمين، ونسخ البرنامج</p><a class="btn sm" style="margin-top:.4rem;display:inline-block;text-decoration:none" href="https://remonmarohero-dev.github.io/daftar/admin.html" target="_blank" rel="noopener">فتح شاشة التحكم</a></div>`:''}
- <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>${esc(snm('cash1'))}</b><p class="muted hint">عدّ النقدية وتسجيل الإيرادات والمصروفات</p><button class="btn sm" style="margin-top:.4rem" data-act="go" data-v="cash1">فتح</button></div>
+ ${canSeeTrash()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>سلة المحذوفات</b><p class="muted hint">أي حاجة اتشالت من أي شاشة بتتحط هنا، وجنبها زرار «رجوع» يرجّعها بأرقامها. ${trashVisible().length?'فيها '+trashVisible().length+' سطر.':'فاضية دلوقتي.'}</p><button class="btn sm" style="margin-top:.4rem" data-act="trashopen">فتح السلة</button></div>`:''}
+<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>${esc(snm('cash1'))}</b><p class="muted hint">عدّ النقدية وتسجيل الإيرادات والمصروفات</p><button class="btn sm" style="margin-top:.4rem" data-act="go" data-v="cash1">فتح</button></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>${esc(snm('bank'))}</b><p class="muted hint">عدّ فئات البواكي والفركشن وطباعة تقرير إيداع</p><button class="btn sm" style="margin-top:.4rem" data-act="go" data-v="bank">فتح</button></div>
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>👁 تغيير العناوين والشاشات</b><p class="muted hint">غيّر أسماء الشاشات، واختار اللي يظهر للمستخدمين التانيين. (للمالك فقط)</p><button class="btn sm" style="margin-top:.4rem" data-act="namesopen">تغيير العناوين</button></div>`:''}
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>🛠 أدوات المطور</b><p class="muted hint">تظهر لحساب صاحب البرنامج فقط — تحديث سريع بكود من غير تثبيت نسخة جديدة</p><button class="btn sm" style="margin-top:.4rem" data-act="patchopen">شاشة الكود</button></div>`:''}
@@ -1505,7 +1559,17 @@ function rptOpen(r){S.rpt=r;S.modal=null;render();window.scrollTo(0,0)}
 
 /* ---------- actions ---------- */
 function confirmDlg(title,msg,fn){S.confirm={title,msg,fn};S.modal='confirm';render()}
+function trashOpen(){if(!canSeeTrash()){toast('السلة مش متاحة لحسابك');return}S.modal='trash';render()}
+function trashAct(a,v){
+  if(a==='trashopen'){trashOpen();return true}
+  if(a==='trashclose'){S.modal=null;render();return true}
+  if(a==='trashrestore'){trashRestore(v);return true}
+  if(a==='trashpurge'){if(!isOwner()){toast('المسح النهائي لصاحب البرنامج بس');return true}if(!trashCanTouch({byh:null})){/*owner*/}trashPurge(v);S.modal='trash';render();toast('اتمسح نهائي');return true}
+  if(a==='trashempty'){if(!isOwner()){toast('تفضي السلة لصاحب البرنامج بس');return true}trashEmpty();S.modal='trash';render();toast('اتفضت السلة');return true}
+  return false;
+}
 document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('.cop'))ev.preventDefault()});document.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v,n=el.dataset.n&&+el.dataset.n;
+ if(String(a).indexOf('trash')===0&&trashAct(a,v))return;
  if(a==='mbg'){if(ev.target!==el)return;S.modal=null;render();return}
  if(el.tagName==='INPUT')return;
  switch(a){
@@ -1515,10 +1579,10 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'open':S.openEnt=v;render();break;case'closeent':S.openEnt=null;render();break;
  case'newent':S.form={id:'',name:'',phone:'',notes:''};S.modal='entity';render();$('#f-name')?.focus();break;
  case'editent':{const e=ledger.entities.find(x=>x.id===S.openEnt);S.form={id:e.id,name:e.name,phone:e.phone||'',notes:e.notes||''};S.modal='entity';render();break}
- case'delent':{const e=ledger.entities.find(x=>x.id===S.openEnt);confirmDlg('حذف الحساب نهائياً',`هل أنت متأكد من حذف "${e.name}" وجميع حركاته المالية؟ لا يمكن التراجع عن هذا الإجراء.`,()=>{const id=e.id;ledger.entities=ledger.entities.filter(x=>x.id!==id);ledger.transactions=ledger.transactions.filter(t=>t.entityId!==id);saveLedger();S.openEnt=null;toast('تم حذف الحساب بنجاح')});break}
+ case'delent':{const e=ledger.entities.find(x=>x.id===S.openEnt);confirmDlg('نقل الحساب لسلة المحذوفات','الحساب "'+String((e&&e.name)||'')+'" وكل حركاته هيتنقلوا لسلة المحذوفات، وتقدر ترجّعهم من الإعدادات.',()=>{const id=e.id;const _txs=(ledger.transactions||[]).filter(t=>t.entityId===id);ledger.entities=ledger.entities.filter(x=>x.id!==id);ledger.transactions=ledger.transactions.filter(t=>t.entityId!==id);trashAdd('ledgerent','دفتر الحسابات',(e.name||'حساب')+' + '+_txs.length+' حركة',{ent:e,txs:_txs});saveLedger();S.openEnt=null;toast('في سلة المحذوفات')});break}
  case'newtx':S.form={id:'',type:v,amount:'',date:today(),note:''};S.modal='tx';render();$('#f-amt')?.focus();break;
  case'edittx':{const t=ledger.transactions.find(x=>x.id===v);S.form={id:t.id,type:t.type,amount:String(t.amount),date:t.date,note:t.note||''};S.modal='tx';render();break}
- case'deltx':confirmDlg('حذف الحركة المالية','هل تريد حذف هذه الحركة من كشف الحساب؟ سيتم إعادة احتساب الرصيد تلقائياً.',()=>{ledger.transactions=ledger.transactions.filter(t=>t.id!==v);saveLedger();toast('تم حذف الحركة')});break;
+ case'deltx':{const _tx=ledger.transactions.find(t=>t.id===v);confirmDlg('نقل الحركة لسلة المحذوفات','الحركة هتتشال من كشف الحساب وتتحفظ في سلة المحذوفات، وتقدر ترجّعها من الإعدادات.',()=>{ledger.transactions=ledger.transactions.filter(t=>t.id!==v);if(_tx)trashAdd('ledgertx','كشف الحساب',(_tx.note||'حركة مالية'),{tx:_tx});saveLedger();toast('في سلة المحذوفات')});break}
  case'confirmok':{const f=S.confirm.fn;S.modal=null;S.confirm=null;f();render();break}
  case'mclose':S.modal=null;render();break;
  case'wa':{if(!navigator.onLine){toast('أنت غير متصل بالإنترنت حالياً! اتصل بالشبكة لإرسال واتساب');break}const e=ledger.entities.find(x=>x.id===S.openEnt);(window.AndroidBridge?AndroidBridge.openUrl(waUrl(e)):window.open(waUrl(e),'_blank','noopener,noreferrer'));break}
@@ -1568,12 +1632,12 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'bprint':{const sm=bankSum(S.bankDraft);if(!sm.total){toast('أدخل فئة واحدة على الأقل');break}S.rpt={kind:'bank',rec:bankRec()};render();window.scrollTo(0,0);break}
  case'bprintone':{const h=bank.h.find(x=>String(x.id)===String(v));if(!h)break;S.rpt={kind:'bank',rec:h};render();window.scrollTo(0,0);break}
  case'bprintall':if(!bank.h.length){toast('لا توجد إيداعات محفوظة');break}S.rpt={kind:'bankall'};render();window.scrollTo(0,0);break;
- case'bdel':confirmDlg('حذف الإيداع','هل تريد حذف هذا الإيداع من السجل نهائياً؟',()=>{bank.h=bank.h.filter(x=>String(x.id)!==String(v));saveBank()});break;
+ case'bdel':{const _b=bank.h.find(x=>String(x.id)===String(v));confirmDlg('نقل الإيداع لسلة المحذوفات','الإيداع هيتشال من السجل وتقدر ترجّعه من الإعدادات.',()=>{bank.h=bank.h.filter(x=>String(x.id)!==String(v));if(_b)trashAdd('bankh','عداد الإيداع',(_b.bank||_b.beneficiary||'إيداع'),{rec:_b});saveBank();toast('في سلة المحذوفات')});break}
  case'bbackup':download(JSON.stringify({history:bank.h,settings:bank.s},null,2),'application/json','نسخة_احتياطية_إيداع_'+today()+'.json');break;
  case'chedit':{const h=cash[n].h.find(x=>String(x.id)===el.dataset.id);S.cashDraft[n]={type:h.type,activity:h.activity,items:h.items.map(i=>({...i})),edit:h.id,input:''};S.cashTab[n]='entry';render();break}
- case'chdel':confirmDlg('حذف العملية','هل أنت متأكد من حذف هذه العملية نهائياً؟',()=>{cash[n].h=cash[n].h.filter(x=>String(x.id)!==el.dataset.id);saveCash(n)});break;
- case'sbackup':shareBackup(JSON.stringify(ledger,null,2),'daftar_backup_'+today()+'.json');break;
- case'csbackup':shareBackup(JSON.stringify({history:cash[n].h,settings:cash[n].s},null,2),'نسخة_احتياطية_خزينة_'+today()+'.json');break;
+ case'chdel':{const _c=cash[n].h.find(x=>String(x.id)===String(el.dataset.id));confirmDlg('نقل العملية لسلة المحذوفات','العملية هتتشال من سجل الخزينة وتقدر ترجّعها من الإعدادات.',()=>{cash[n].h=cash[n].h.filter(x=>String(x.id)!==el.dataset.id);if(_c)trashAdd('cashh','سجل الخزينة',(_c.activity||_c.desc||_c.note||'عملية'),{n:n,rec:_c});saveCash(n);toast('في سلة المحذوفات')});break}
+ case'sbackup':shareBackup(JSON.stringify(Object.assign({},ledger,{trash:trashArr}),null,2),'daftar_backup_'+today()+'.json');break;
+ case'csbackup':shareBackup(JSON.stringify({history:cash[n].h,settings:cash[n].s,trash:trashArr},null,2),'نسخة_احتياطية_خزينة_'+today()+'.json');break;
  case'cbackup':download(JSON.stringify({history:cash[n].h,settings:cash[n].s},null,2),'application/json','نسخة_احتياطية_خزينة_'+today()+'.json');break;
  case'cprint':if(!cash[n].h.length){toast('لا توجد بيانات في السجل لطباعتها!');break}S.rptForm={kind:'cash',n,from:'',to:''};S.modal='rptsetup';render();break;
  case'rptent':{const tx=statement(v);S.rptForm={kind:'ent',id:v,from:tx.length?tx[0].date:'',to:today()};S.modal='rptsetup';render();break}
@@ -1607,7 +1671,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'rptclose':S.rpt=null;render();break;
  case'rptprint':(window.AndroidBridge?AndroidBridge.printPage():window.print());break;
  case'cxls':cashXls(n);break;
- case'delact':cash[n].s.activities=cash[n].s.activities.filter(x=>x!==v);saveCash(n);render();break;
+ case'delact':trashAdd('cashact','أنشطة الخزينة',v,{n:n,name:v});cash[n].s.activities=cash[n].s.activities.filter(x=>x!==v);saveCash(n);render();toast('في سلة المحذوفات');break
  case'cdefault':cash[n].s={...CASH_DEF,activities:cash[n].s.activities};saveCash(n);toast('تمت استعادة الشكل الافتراضي');render();break;
  case'clook':bgs={};saveBg();Object.assign(cash[n].s,{fontSize:'15px',fontFamily:'system',incColor:CASH_DEF.incColor,expColor:CASH_DEF.expColor});saveCash(n);toast('تمت استعادة المظهر الافتراضي');render();break;
  case'ck':calcKey(v);break;
@@ -1625,7 +1689,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'sycopy':{const c=(S.sy&&S.sy.code)||'';try{navigator.clipboard.writeText(c).then(()=>toast('تم نسخ الكود'),()=>toast('الكود: '+c))}catch(e){toast('الكود: '+c)}break}
  case'syopen':{const u=S.sy&&S.sy.url||'https://www.google.com/device';if(window.AndroidBridge)AndroidBridge.openUrl(u);else window.open(u,'_blank','noopener');break}
  case'shop':{const l=sheet.lines[+el.dataset.i];l.op={'+':'-','-':'*','*':'/','/':'+'}[l.op];shRecalc();shSave();render();break}
- case'shdel':{const i=+el.dataset.i;const L=sheet.lines;L.splice(i,1);while(L.length&&L[0].k==='s')L.shift();for(let j=L.length-1;j>0;j--){if(L[j].k==='s'&&L[j-1].k==='s')L.splice(j,1)}shRecalc();shSave();render();break}
+ case'shdel':{const i=+el.dataset.i;const L=sheet.lines;const _ln=L[i]?JSON.parse(JSON.stringify(L[i])):null;if(_ln)trashAdd('sheetline','جدول الحساب',String(_ln.t||_ln.n||'سطر'),{idx:i,line:_ln});L.splice(i,1);while(L.length&&L[0].k==='s')L.shift();for(let j=L.length-1;j>0;j--){if(L[j].k==='s'&&L[j-1].k==='s')L.splice(j,1)}shRecalc();shSave();render();break}
  case'shclear':confirmDlg('مسح الجدول','هل تريد مسح كل الأسطر؟',()=>{sheet.lines=[];sheet.cur='';sheet.op='+';shSave()});break;
  case'shxls':shXls();break;
  case'carmon':{const [y,m]=carMonth.split('-').map(Number),d=new Date(y,m-1+Number(v),1);carMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();break}
@@ -1633,11 +1697,11 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'carinfo':S.form={...carData.info};S.modal='carinfo';render();break;
  case'carnew':{const last=carData.logs.slice().sort((a,b)=>carKey(b).localeCompare(carKey(a)))[0],d=new Date();S.form={id:'',d:today(),t:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),km:last?last.km:'',cat:'petrol',cost:'',desc:'',who:'',lit:'',pr:((carData.info.prices||{}).petrol||'')};S.modal='carlog';render();break}
  case'caredit':{const l=carData.logs.find(x=>x.id===v);if(!l)break;S.form={id:l.id,d:l.d,t:String(l.h).padStart(2,'0')+':'+String(l.m).padStart(2,'0'),km:l.km,cat:l.cat,cost:l.cost,desc:l.desc||'',who:l.who||'',lit:l.lit||'',pr:l.pr||''};S.modal='carlog';render();break}
- case'cardel':confirmDlg('حذف السجل','هل تريد حذف هذا السجل نهائياً؟',()=>{carData.logs=carData.logs.filter(x=>x.id!==v);saveCar()});break;
+ case'cardel':{const _l=carData.logs.find(x=>x.id===v);confirmDlg('نقل السجل لسلة المحذوفات','السجل هيتشال من مصاريف السيارة وتقدر ترجّعه من الإعدادات.',()=>{carData.logs=carData.logs.filter(x=>x.id!==v);if(_l)trashAdd('carlog','مصاريف السيارة',(_l.desc||'سجل سيارة'),{rec:_l});saveCar();toast('في سلة المحذوفات')});break}
  case'carxls':carXls();break;
  case'carrnew':S.form={id:'',d:today(),amt:'',desc:''};S.modal='carrev';render();break;
  case'carredit':{const l=carData.rev.find(x=>x.id===v);if(!l)break;S.form={...l};S.modal='carrev';render();break}
- case'carrdel':confirmDlg('حذف الإيراد','هل تريد حذف هذا الإيراد نهائياً؟',()=>{carData.rev=carData.rev.filter(x=>x.id!==v);saveCar()});break;
+ case'carrdel':{const _r=carData.rev.find(x=>x.id===v);confirmDlg('نقل الإيراد لسلة المحذوفات','الإيراد هيتشال من السيارة وتقدر ترجّعه من الإعدادات.',()=>{carData.rev=carData.rev.filter(x=>x.id!==v);if(_r)trashAdd('carrev','إيرادات السيارة',(_r.desc||'إيراد'),{rec:_r});saveCar();toast('في سلة المحذوفات')});break}
  case'carrpt':{const d=new Date(),f=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-01';S.rptForm={kind:'car',from:f,to:today()};S.modal='rptsetup';render();break}
  case'carpdf':if(!carView().sel.length&&!carView().rsel.length){toast('لا توجد سجلات لحفظها!');break}rptOpen({kind:'car'});break;
  }});
