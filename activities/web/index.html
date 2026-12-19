@@ -613,6 +613,19 @@ function trashRowTitle(t){
   }catch(e){}
   return t.label||'—';
 }
+/* سلة المحذوفات: صاحب البرنامج يشوف الكل، والمستخدم يشوف اللي هو شاله بس،
+   واللي الصلاحية مقفولة عنده السلة بتتشال من الذاكرة خالص مش بتتخفي بصريًا بس */
+function filterTrashForUser(){
+  try{
+    if(isOwnerNow())return;
+    if(!ACC)return; /* صلاحيات اللوحة لسه ما وصلتش — منلمسش حاجة */
+    if(!PERM||!PERM.who)return;
+    const mh=meHash();
+    const ok=canSeeTrash();
+    DATA.trash=(ok&&mh)?(DATA.trash||[]).filter(function(t){return t&&t.byh===mh}):[];
+    if(!ok){DATA.delT={}}
+  }catch(e){}
+}
 function canSeeTrash(){try{if(!PERM)return true;if(PERM.owner)return true;return !!PERM.tr}catch(e){return false}}
 function trashMine(t){const mh=meHash();return !!(mh&&t&&t.byh===mh)}
 function trashCanTouch(t){return isOwnerNow()||trashMine(t)}
@@ -1542,7 +1555,7 @@ function mergeDoc(local,remote){
   /* الإعدادات اللي مش قوايم: العناوين والهيدر وبنود المصاريف والتوزيع والعداد — الأحدث هو اللي يكسب، مش تتحذف في الدمج */
   try{pruneDeleted(_out)}catch(e){}
   const _newer=((+local.t||0)>=(+remote.t||0))?local:remote;
-  const _pass=['titles','items','view','dist','distLog','kzn','bg','cards','theme','migSettle'];
+  const _pass=['titles','items','view','dist','distLog','kzn','bg','cards','theme','migSettle','elTotal'];
   _pass.forEach(function(k){if(_newer&&_newer[k]!==undefined)_out[k]=_newer[k]});
   return _out;
 }
@@ -1579,11 +1592,11 @@ async function sySyncScript(silent){
     const remote=await scrGet();
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
-      if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
+      if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;filterTrashForUser();save()}
       const _lost=lostEntries(merged,remote);
       if(_lost>0)throw new Error('النسخة السحابية فيها '+_lost+' حركة مش موجودة عندك ومش متشالة — مش هكتب فوقها');
     }
-    await scrPut({acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{},delE:DATA.delE||{}});
+    await scrPut({acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{},delE:DATA.delE||{},trash:DATA.trash||[],delT:DATA.delT||{},elTotal:+DATA.elTotal||0});
     SY.last=Date.now();SY.msg='تمت المزامنة ✓';SY.err='';sySave();render();
     if(!silent)toast('تمت المزامنة ✓');
   }catch(e){
@@ -1607,7 +1620,7 @@ async function sySync(silent){
     const _cnt=d=>((d&&d.acts)||[]).reduce((n,a)=>n+((a.entries||[]).length),0);
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
-      if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
+      if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;filterTrashForUser();save()}
       const _lost2=lostEntries(merged,remote);
       if(_lost2>0){throw new Error('النسخة السحابية فيها '+_lost2+' حركة مش موجودة عندك ومش متشالة — مش هكتب فوقها')}
     }
@@ -1615,7 +1628,7 @@ async function sySync(silent){
       const me=String(SY.email||'').toLowerCase();
       if(me&&String(f.owners[0].emailAddress).toLowerCase()!==me)throw new Error('ملف المزامنة على حساب جوجل تانى — مش هيكتب فيه');
     }
-    const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{},delE:DATA.delE||{}});
+    const id=await syPut(at,f&&f.id,{acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{},delE:DATA.delE||{},trash:DATA.trash||[],delT:DATA.delT||{},elTotal:+DATA.elTotal||0});
     SY.last=Date.now();SY.fileId=id;SY.msg='تمت المزامنة ✓';SY.err='';sySave();try{await syBgPull(false)}catch(e){}render();
     if(!silent)toast('تمت المزامنة ✓');
   }catch(e){
@@ -1681,7 +1694,7 @@ function syApplyPull(){
   if(!PULLDOC){toast('مفيش نسخة سحابية محمّلة');return}
   try{localStorage.setItem('act5_bk_'+Date.now(),JSON.stringify(DATA))}catch(e){}
   const merged=mergeDoc(DATA,PULLDOC);
-  DATA=merged;save();PULLDOC=null;PULLINFO='اتطبقت النسخة السحابية (مدموجة، من غير مسح حاجة).';render();toast('اترجعت من السحابة ✓');
+  DATA=merged;filterTrashForUser();save();PULLDOC=null;PULLINFO='اتطبقت النسخة السحابية (مدموجة، من غير مسح حاجة).';render();toast('اترجعت من السحابة ✓');
 }
 let PWMSG='';
 async function pwChange(){
@@ -2514,7 +2527,7 @@ function render(){
     setApp(signGateView());
     return;
   }
-  PERM=permCalc();try{const _tb=$('#tabs');if(_tb)_tb.style.display=''}catch(e){}
+  PERM=permCalc();try{filterTrashForUser()}catch(e){};try{const _tb=$('#tabs');if(_tb)_tb.style.display=''}catch(e){}
   if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
   try{document.body.classList.remove('gate-only')}catch(e){}
   try{document.body.classList.add('home-bg')}catch(e){}
@@ -2928,7 +2941,7 @@ function importFile(f){
     if(!confirm('الملف فيه '+j.acts.length+' نشاط و '+theirs+' حركة.\nاللي عندك: '+DATA.acts.length+' نشاط و '+mine+' حركة.\n\nهنضم الجديد للقديم (مش هنمسح حاجة). نكمّل؟'))return;
     localBackup();
     const merged=mergeDoc(DATA,j);
-    DATA=merged;save();render();
+    DATA=merged;filterTrashForUser();save();render();
     toast('تم الاستيراد والدمج ✓ ('+cntEntries(DATA)+' حركة)');
   }catch(e){toast('الملف غير صالح')}};
   r.readAsText(f);
