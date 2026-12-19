@@ -1463,7 +1463,7 @@ function mergeDoc(local,remote){
   const put=(a,src)=>{const ex=map[a.id];
     if(!ex){map[a.id]={id:a.id,name:a.name,c:a.c||nextColor(),u:+a.u||0,entries:(a.entries||[]).slice()};return}
     const newer=(+a.u||0)>(+ex.u||0)?a:ex;
-    const em={};(ex.entries||[]).forEach(e=>{em[e.id]=e});(a.entries||[]).forEach(e=>{if(!em[e.id]||(+e.at||0)>(+em[e.id].at||0))em[e.id]=e});
+    const em={};(ex.entries||[]).forEach(e=>{em[e.id]=e});(a.entries||[]).forEach(e=>{const t1=(+e.up||+e.at||0),t2=em[e.id]?((+em[e.id].up||+em[e.id].at||0)):-1;if(!em[e.id]||t1>t2)em[e.id]=e});
     map[a.id]={id:a.id,name:newer.name,c:newer.c||ex.c||nextColor(),u:Math.max(+ex.u||0,+a.u||0),entries:Object.keys(em).map(k=>em[k]).filter(e=>(delE[e.id]||0)<=(+e.at||0))};};
   (remote.acts||[]).forEach(a=>put(a));
   (local.acts||[]).forEach(a=>put(a));
@@ -1527,7 +1527,8 @@ async function sySyncScript(silent){
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
       if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
-      if(cntEntries(merged)<cntEntries(remote))throw new Error('النسخة السحابية فيها حركات أكتر ('+cntEntries(remote)+') — مش هكتب فوقها');
+      const _lost=lostEntries(merged,remote);
+      if(_lost>0)throw new Error('النسخة السحابية فيها '+_lost+' حركة مش موجودة عندك ومش متشالة — مش هكتب فوقها');
     }
     await scrPut({acts:DATA.acts,debts:DATA.debts||[],ents:DATA.ents||[],dtx:DATA.dtx||[],mig:DATA.mig||0,opening:DATA.opening||0,seq:DATA.seq,t:DATA.t,del:DATA.del||{},delE:DATA.delE||{}});
     SY.last=Date.now();SY.msg='تمت المزامنة ✓';SY.err='';sySave();render();
@@ -1554,7 +1555,8 @@ async function sySync(silent){
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
       if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;save()}
-      if(_cnt(merged)<_cnt(remote)){throw new Error('النسخة السحابية فيها حركات أكتر ('+_cnt(remote)+') — مش هكتب فوقها')}
+      const _lost2=lostEntries(merged,remote);
+      if(_lost2>0){throw new Error('النسخة السحابية فيها '+_lost2+' حركة مش موجودة عندك ومش متشالة — مش هكتب فوقها')}
     }
     if(f&&f.owners&&f.owners[0]&&f.owners[0].emailAddress){
       const me=String(SY.email||'').toLowerCase();
@@ -1589,6 +1591,20 @@ function isOwnerDevice(){
 }
 let PULLDOC=null,PULLINFO='';
 function localBks(){try{return Object.keys(localStorage).filter(k=>k.indexOf('act5_bk_')===0).map(k=>({k:k,at:+k.slice(8)||0})).sort((a,b)=>b.at-a.at)}catch(e){return []}}
+/* الحركات اللي في السحابة وضاعت من غير ما تتشال بعلامة حذف — دي بس اللي تمنع الكتابة فوق السحابة */
+function lostEntries(merged,remote){
+  try{
+    const have={};(merged.acts||[]).forEach(a=>(a.entries||[]).forEach(e=>{have[e.id]=1}));
+    const delE=(merged&&merged.delE)||{};
+    let n=0;
+    (remote.acts||[]).forEach(a=>(a.entries||[]).forEach(e=>{
+      if(have[e.id])return;
+      if((+delE[e.id]||0)>=(+e.at||0))return; /* متشالة بعلامة حذف — طبيعي */
+      n++;
+    }));
+    return n;
+  }catch(e){return 0}
+}
 function cntEntries(d){return ((d&&d.acts)||[]).reduce((n,a)=>n+((a.entries||[]).length),0)}
 async function syPull(){
   PULLDOC=null;PULLINFO='بنجيب من السحابة…';render();
@@ -2761,7 +2777,7 @@ function jeditSave(){
   if(/سداد/.test(item)&&exp>0&&!set){set=exp;exp=0}
   if(!inc&&!add&&!set&&!exp){toast('لازم مبلغ في خانة واحدة على الأقل');return}
   const dtEl=$('#eDt'),recEl=$('#eRec'),noteEl=$('#eNote'),actEl=$('#eAct');
-  const upd=Object.assign({},e,{date:(dtEl&&dtEl.value)||e.date,rec:((recEl&&recEl.value)||'').trim(),inc:inc,add:add,settle:set,exp:exp,note:((noteEl&&noteEl.value)||'').trim(),item:item,up:Date.now()});
+  const upd=Object.assign({},e,{date:(dtEl&&dtEl.value)||e.date,rec:((recEl&&recEl.value)||'').trim(),inc:inc,add:add,settle:set,exp:exp,note:((noteEl&&noteEl.value)||'').trim(),item:item,up:Date.now(),at:Date.now()});
   const newAid=actEl?actEl.value:EDITE.aid;
   if(newAid&&newAid!==EDITE.aid){
     const na=actById(newAid);
