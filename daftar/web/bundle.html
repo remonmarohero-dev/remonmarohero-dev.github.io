@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=94, _drop=false;
+  var _vc=95, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -1133,10 +1133,37 @@ const cards=res.map(r=>{
  return `<div class="card" data-box="car.fuelcmp" style="padding:.7rem .9rem;margin-bottom:.6rem">
   <div style="font-weight:800;margin-bottom:.35rem">⛽ مقارنة البنزين والغاز</div>
   ${cards}${note}
+  <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
+   <button class="btn ghost sm" onclick="carCmpXls()" style="flex:1">💾 تصدير إكسل</button>
+   <button class="btn ghost sm" onclick="carCmpPdf()" style="flex:1">🖨 طباعة/PDF</button>
+  </div>
   <div class="muted" style="font-size:.75rem;margin-top:.3rem">الحساب: المسافة بين كل تعبئة واللي قبلها من نفس النوع، والكمية اللي اتفتحت في التعبئة الجديدة.</div>
  </div>`;
 }
 
+function carCmpRows(){const _D=carFuelData(),res=_D.res,best=_D.best;
+ return {res:res,best:best,win:function(r){return !!(best&&r.k===best.k&&res.length>1)}};
+}
+function carCmpXls(){
+ const C=carCmpRows(),res=C.res,best=C.best;
+ if(!res.length){toast('محتاج تعبئتين على الأقل من كل نوع عشان المقارنة');return}
+ const i=carData.info||{};
+ const rows=res.map(r=>`<tr><td>${esc(r.label)}</td><td>${Math.round(r.dist)}</td><td>${+r.lit.toFixed(2)}</td><td>${esc(r.unit)}</td><td>${+r.per.toFixed(2)}</td><td>${+r.cpk.toFixed(3)}</td><td>${+(+r.cost).toFixed(2)}</td><td>${C.win(r)?'الأوفر':''}</td></tr>`).join('');
+ const bestRow=(res.length>1&&best)?`<tfoot><tr><td colspan="7">الأوفر: ${esc(best.label)} — ${+best.cpk.toFixed(3)} لكل كم</td><td></td></tr></tfoot>`:'';
+ const html='\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><h2>⛽ مقارنة البنزين والغاز'+(i.plate?' - '+esc(i.plate):'')+'</h2><p>'+esc(new Date().toLocaleString('ar-EG'))+'</p><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#15803d;color:#fff"><tr><th>النوع</th><th>المسافة (كم)</th><th>الكمية</th><th>الوحدة</th><th>الاستهلاك (كم/وحدة)</th><th>التكلفة لكل كم</th><th>التكلفة الكلية</th><th>ملاحظة</th></tr></thead><tbody>'+rows+'</tbody>'+bestRow+'</table><p style="font-size:11px;color:#666">الحساب: المسافة بين كل تعبئة واللي قبلها من نفس النوع، والكمية اللي اتفتحت في التعبئة الجديدة.</p><p style="font-size:11px;color:#666">تصميم ريمون إبراهيم</p></body></html>';
+ download(html,'application/vnd.ms-excel;charset=utf-8','مقارنة_البنزين_والغاز_'+today()+'.xls');
+}
+function carCmpPdf(){
+ const C=carCmpRows(),res=C.res,best=C.best;
+ if(!res.length){toast('محتاج تعبئتين على الأقل من كل نوع عشان المقارنة');return}
+ const i=carData.info||{};
+ const tr=res.map(r=>'<tr><td class="nm">'+esc(r.label)+'</td><td>'+fmtN(Math.round(r.dist))+'</td><td>'+fmtN(+r.lit.toFixed(2))+'</td><td>'+esc(r.unit)+'</td><td>'+fmtN(+r.per.toFixed(2))+'</td><td>'+fmtN(+r.cpk.toFixed(3))+'</td><td>'+fmtN(+(+r.cost).toFixed(2))+'</td><td class="'+(C.win(r)?'ok':'')+'">'+(C.win(r)?'الأوفر':'')+'</td></tr>').join('');
+ const foot=(res.length>1&&best)?('<tfoot><tr><td colspan="7">الأوفر: '+esc(best.label)+' — '+fmtN(+best.cpk.toFixed(3))+' لكل كم</td><td></td></tr></tfoot>'):'';
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مقارنة البنزين والغاز</title><style>body{font-family:system-ui,Tahoma,sans-serif;padding:1.2rem;color:#111} h2{margin:0 0 .2rem;color:#1e3a8a} .sub{color:#555;font-size:.85rem;margin-bottom:.8rem} table{width:100%;border-collapse:collapse;font-size:.9rem;margin-bottom:1rem} th,td{border:1px solid #cbd5e1;padding:.35rem .4rem;text-align:center} th{background:#e8eeff} td.nm{text-align:right;font-weight:800} .ok{color:#16a34a;font-weight:800} .ft{margin-top:1rem;font-size:.8rem;color:#666;text-align:center}</style></head><body><h2>⛽ مقارنة البنزين والغاز'+(i.plate?' - '+esc(i.plate):'')+'</h2><div class="sub">'+esc(new Date().toLocaleString('ar-EG'))+'</div><table><thead><tr><th>النوع</th><th>المسافة (كم)</th><th>الكمية</th><th>الوحدة</th><th>الاستهلاك</th><th>التكلفة/كم</th><th>التكلفة الكلية</th><th>ملاحظة</th></tr></thead><tbody>'+tr+'</tbody>'+foot+'</table><div class="ft">الحساب: المسافة بين كل تعبئة واللي قبلها من نفس النوع، والكمية اللي اتفتحت في التعبئة الجديدة.</div><div class="ft">تصميم ريمون إبراهيم</div></body></html>';
+ const w=window.open('','_blank');
+ if(w){w.document.write(html);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},350)}
+ else{download(html,'text/html','مقارنة_البنزين_والغاز_'+today()+'.html')}
+}
 function carTypeUI(cat){const fuel=(cat==='petrol'||cat==='solar'||cat==='gas'),maint=(cat==='maint');
  const fb=$('#c-fuel'),mb=$('#c-maint');if(fb)fb.style.display=fuel?'':'none';if(mb)mb.style.display=maint?'':'none';
  const cf=$('#c-cost-fg'),df=$('#c-desc-fg'),wf=$('#c-who-fg');
@@ -1313,7 +1340,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=94,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=95,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
