@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=92, _drop=false;
+  var _vc=93, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -168,6 +168,11 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:.45rem;
 .ops{display:flex;justify-content:center;gap:.8rem}.ops button{width:3.4rem;height:3.4rem;border-radius:.9rem;border:1px solid var(--border);background:var(--card);font-size:1.6rem;font-weight:800}.ops button.on{background:var(--accent);color:#fff}
 .hint{font-size:.75rem}
 .calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem}.ck{height:3.6rem;border-radius:var(--rb);font-size:1.4rem;font-weight:700;background:var(--card);border:1px solid var(--border);color:var(--text)}.ck.alt{background:rgba(148,163,184,.2)}.ck.op{background:var(--accent);color:#fff}.ck.eq{background:var(--primary);color:#fff}.ck:active{filter:brightness(.9)}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+@media(min-width:520px){.dgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dgrid .dunit{display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;border:1px solid var(--border);border-radius:10px;background:#f8fafc}
+.dgrid .dunit .dval{font-weight:900;font-size:.88rem;min-width:2.6rem;color:#1e3a8a;white-space:nowrap}
+.dgrid .dunit input{flex:1;min-width:0;text-align:center;padding:.32rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;font-weight:800;background:#fff}
 .updbar{position:relative;z-index:80;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.5rem .8rem;background:#f59e0b;color:#111;font-weight:800;font-size:.9rem;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .rpt{position:absolute;inset:0;min-height:100vh;background:#e5e7eb;color:#111827;font-family:var(--font);padding-bottom:2rem}
 .rptbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:.5rem;padding:.6rem .8rem;background:var(--primary)}
@@ -674,9 +679,9 @@ function distPrint(){
 }
 function distCards(d){
  const tot=distTotal();
- const denRows=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2rem,1fr));gap:.45rem">`+DIST_DENS.map(k=>`<label style="display:flex;align-items:center;gap:.45rem;padding:.28rem .45rem;border:1px solid var(--border);border-radius:10px;background:#f8fafc">
-   <span style="font-weight:900;font-size:.9rem;min-width:2.1rem;color:#1e3a8a">${k}</span>
-   <input type="number" inputmode="numeric" min="0" step="1" value="${+d.packs[k]||0}" oninput="distSetPack('${k}',this.value)" style="flex:1;min-width:0;text-align:center;padding:.3rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;font-weight:800;background:#fff">
+ const denRows=`<div class="dgrid">`+DIST_DENS.map(k=>`<label class="dunit" title="فئة ${k}">
+   <span class="dval">${k}</span>
+   <input type="number" inputmode="numeric" min="0" step="1" value="${+d.packs[k]||0}" placeholder="العدد" oninput="distSetPack('${k}',this.value)">
  </label>`).join('')+`</div>`;
  const pplRows=(d.ppl||[]).map(p=>`<div style="display:flex;align-items:center;gap:.35rem;padding:.22rem 0">
    <input type="text" value="${esc(p.name||'')}" placeholder="الاسم أو الرقم" oninput="distSetName('${esc(p.id)}',this.value)" style="flex:1 1 40%;min-width:0;padding:.35rem;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;background:#fff">
@@ -1259,7 +1264,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=92,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=93,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
