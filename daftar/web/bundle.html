@@ -14,13 +14,17 @@
 (function(){try{
  if(window.__DAFTAR_BUNDLE)return;
  if(window.__DAFTAR_BOOTED)return; /* لو التطبيق اشتغل خلاص في نفس الصفحة، مينفعش نكتبها تاني (بيعمل خطأ) */
- if(!window.AndroidBridge){try{localStorage.removeItem('daftar_bundle_v1');localStorage.removeItem('daftar_bundle_ver_v1');localStorage.removeItem('daftar_bundle_prev_v1');localStorage.removeItem('daftar_bundle_ok_v1')}catch(e){}return}
+ if(!window.AndroidBridge){
+  /* نسخة المتصفح: بتشتغل من النسخة المنشورة من اللوحة لو فيه نسخة محفوظة (وبتشتغل أوفلاين منها) */
+  var _wv=0;try{_wv=+(localStorage.getItem('daftar_web_ver_v1')||0)}catch(e){_wv=0}
+  if(!_wv){return}
+ }
  var raw=localStorage.getItem('daftar_bundle_v1');if(!raw)return;
  var b=null;try{b=JSON.parse(raw)}catch(e){b=null}
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=96, _drop=false;
+  var _vc=97, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -278,16 +282,41 @@ async function bundleFetch(id,ver){try{
   if(r0.ok)txt=await r0.text();
  }catch(e){txt=''}
  if(!txt||txt.length<5000){
-  try{var r=await ft(fetch(driveUrl(id),{cache:'no-store'}),12000);if(r.ok)txt=await r.text()}catch(e){}
+  try{var r=await ft(fetch(driveUrl(id)+'&r='+Date.now(),{cache:'no-store'}),12000);if(r.ok)txt=await r.text()}catch(e){}
  }
  if(!txt||txt.length<5000||txt.indexOf('</html>')<0||txt.indexOf('data-act')<0)return;
+ try{
+  /* التليفون بياخد كود منشور من اللوحة وبيحط عليه معرّف العميل والسر بتوعه هو */
+  var k1='const SYNC_'+'CID=\'';var ix=txt.indexOf(k1);
+  if(ix>=0){var s1=ix+k1.length,e1=txt.indexOf("'",s1);if(e1>s1)txt=txt.slice(0,s1)+SYNC_CID+txt.slice(e1)}
+  var k2='SYNC_'+'SEC=\'';var iy=txt.indexOf(k2,s1+1);
+  if(iy>=0){var s2=iy+k2.length,e2=txt.indexOf("'",s2);if(e2>=0)txt=txt.slice(0,s2)+SYNC_SEC+txt.slice(e2)}
+ }catch(e){}
  var cur=localStorage.getItem('daftar_bundle_v1');if(cur)localStorage.setItem('daftar_bundle_prev_v1',cur);
  localStorage.setItem('daftar_bundle_v1',JSON.stringify({ver:ver,html:txt}));
  localStorage.setItem('daftar_bundle_ver_v1',String(ver));
  localStorage.setItem('daftar_bundle_ok_v1','pending');
  setTimeout(function(){try{location.reload()}catch(e){}},400)}catch(e){}}
+async function webBundleFetch(id,ver){
+ try{
+  var txt='';
+  try{var r0=await ft(fetch('https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&r='+Date.now(),{cache:'no-store'}),12000);if(r0.ok)txt=await r0.text()}catch(e){txt=''}
+  if(!txt||txt.length<50000){try{var r=await ft(fetch(driveUrl(id),{cache:'no-store'}),12000);if(r.ok)txt=await r.text()}catch(e){}}
+  if(!txt||txt.length<50000||txt.indexOf('</html>')<0||txt.indexOf('data-act')<0||txt.indexOf('function render')<0)return false;
+  if(txt.indexOf('GOC'+'SPX-')>=0)return false; /* نسخة فيها سر — ممنوع تنزل للمتصفح */
+  var prev=null;try{prev=localStorage.getItem('daftar_bundle_v1')}catch(e){}
+  if(prev)localStorage.setItem('daftar_bundle_prev_v1',prev);
+  localStorage.setItem('daftar_bundle_v1',JSON.stringify({ver:ver,html:txt}));
+  localStorage.setItem('daftar_bundle_ver_v1',String(ver));
+  localStorage.setItem('daftar_web_ver_v1',String(ver));
+  localStorage.setItem('daftar_bundle_ok_v1','pending');
+  localStorage.setItem('daftar_bundle_try_v1','0');
+  setTimeout(function(){try{location.reload()}catch(e){}},400);
+  return true;
+ }catch(e){return false}
+}
 async function cfgLoad(){updNote('بدأ الفحص');try{const r=await ft(fetch(UPD_BASE+'config.json?h='+Math.floor(Date.now()/3600000),{cache:'no-store'}),6000);if(!r.ok){updNote('ملف الإعدادات: خطأ '+r.status);return}let j=await r.json();if(!j||typeof j!=='object')return;if(typeof j.rg==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(j.rg)){try{localStorage.setItem(RGUK,j.rg)}catch(e){}setTimeout(function(){try{render();rgSync()}catch(e){}},50)}const regp=j.reg;if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}if(j.src&&/^[A-Za-z0-9_-]{20,}$/.test(j.src)){try{const ck=j.key,cs=j.src,cr=j.rg;const r2=await ft(fetch(driveUrl(cs,ck||''),{cache:'no-store'}),8000);if(!r2.ok)return;const k=await r2.json();if(!k||typeof k!=='object')return;j=k;if(ck)j.key=ck;if(cs)j.src=cs;if(cr&&!j.rg)j.rg=cr}catch(e){return}}if(isOwner()&&CFG.at&&(!j.at||CFG.at>j.at)){if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}return}if(regp)j.reg=regp;else delete j.reg;CFG=j;try{localStorage.setItem(CFGK,JSON.stringify(j))}catch(e){}try{if(CFG.names&&typeof CFG.names==='object'){names=CFG.names;sv(NMK,names)}}catch(e){}try{var pt=CFG&&CFG.patch;if(pt&&typeof pt.code==='string'&&String(pt.code)!==patchGet())patchRemote(String(pt.code),true)}catch(e){}
-  try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&window.AndroidBridge&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة أحدث — بينزّلها');bundleFetch(bu.id,+bu.ver||0)}else{updNote('مفيش نسخة أحدث')}}catch(e){}try{render()}catch(e){}}catch(e){updNote('فشل: '+(e&&e.message||e))}}
+  try{var wb=CFG&&CFG.web;if(wb&&wb.id&&!window.AndroidBridge&&(+wb.ver||0)>(+localStorage.getItem('daftar_web_ver_v1')||0)){updNote('في نسخة ويب أحدث — بينزّلها');webBundleFetch(wb.id,+wb.ver||0)}else{}try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&window.AndroidBridge&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة أحدث — بينزّلها');bundleFetch(bu.id,+bu.ver||0)}else{updNote('مفيش نسخة أحدث')}}catch(e){}}catch(e){}try{render()}catch(e){}}catch(e){updNote('فشل: '+(e&&e.message||e))}}
 const CFGPN='daftar-config.json',CFGPID='daftar_cfgpub_id';
 async function cfgPub(){if(!canTheme()){S.cfgPubMsg='مش قادر أتأكد إنك المالك — سجّل دخول جوجل تاني وبعدها انشر';render();toast('لازم تسجيل دخول بحساب المالك');return}
  S.cfgPubMsg='جاري النشر...';render();
@@ -1340,7 +1369,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=96,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=97,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
