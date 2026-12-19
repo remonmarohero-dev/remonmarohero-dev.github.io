@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=93, _drop=false;
+  var _vc=94, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -504,6 +504,30 @@ let DISTPSTG=0,DISTPSTGT=0;
 const DISTLOGK='daftar_dist_log_v1';
 function distLogAll(){try{const a=JSON.parse(localStorage.getItem(DISTLOGK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function distLogSave(a){try{localStorage.setItem(DISTLOGK,JSON.stringify(a||[]))}catch(e){}}
+function distCashPost(amt,items){
+ if(!(amt>0)||!items||!items.length)return null;
+ try{
+  const g=groupItems(items),now=new Date();
+  const rec={id:Date.now(),type:'expense',activity:'مرتبات',items:items.map(i=>({denom:i.denom,count:i.count})),grouped:g,total:-Math.abs(amt),
+   date:now.toLocaleDateString('ar-EG',{year:'numeric',month:'2-digit',day:'2-digit'})+' '+now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}),src:'dist'};
+  cash[1].h=[rec,...cash[1].h];saveCash(1);return rec;
+ }catch(e){return null}
+}
+let DISTZRO=0,DISTZROT=0;
+function distZeroOpen(){
+ const amt=distTotal();
+ if(!(amt>0)){toast('مفيش رصيد مرحّل');return}
+ const now=Date.now();
+ if(!(DISTZRO&&now-DISTZROT<9000)){DISTZRO=1;DISTZROT=now;distPaint();toast('هيتصفّر '+fmtN(amt)+' من الرصيد المرحّل. اضغط «تصفير» تاني خلال ٩ ثواني للتأكيد');return}
+ DISTZRO=0;
+ const d=distData();
+ const L=distLogAll();
+ L.unshift({id:'dz'+Date.now().toString(36),at:Date.now(),kind:'zero',total:0,zeroAmt:amt,packs:Object.assign({},d.packs),ppl:[],rows:[],left:0,src:(d.openFrom&&d.openFrom.src)||null});
+ while(L.length>60)L.pop();
+ distLogSave(L);
+ const nd={packs:{},ppl:[]};DIST_DENS.forEach(k=>{nd.packs[k]=0});
+ distSave(nd);DISTRES=null;distPaint();toast('اتصفّر الرصيد المرحّل ✓');
+}
 function distPost(){
  const d=distData(),tot=distTotal();
  const ppl=(d.ppl||[]).filter(p=>String(p.name||'').trim()||(+p.amt||0)).map(p=>({name:String(p.name||'').trim(),amt:+p.amt||0}));
@@ -515,12 +539,20 @@ function distPost(){
  }
  const packs={};DIST_DENS.forEach(k=>{packs[k]=+d.packs[k]||0});
  const calc=distCalc(d);
+ const usedItems=DIST_DENS.filter(k=>(+calc.usedCnt[k]||0)>0).map(k=>({denom:+k,count:+calc.usedCnt[k]}));
+ const distAmt=usedItems.reduce((a,x)=>a+x.denom*x.count,0);
+ const cashRec=distCashPost(distAmt,usedItems);
+ const rec={id:'dl'+Date.now().toString(36),at:Date.now(),total:tot,packs:packs,ppl:ppl,rows:calc.rows,left:calc.left,
+  cashAmt:distAmt,cashId:cashRec?cashRec.id:null,cashAct:cashRec?cashRec.activity:'',month:new Date().toISOString().slice(0,7),carry:calc.left};
  const L=distLogAll();
- L.unshift({id:'dl'+Date.now().toString(36),at:Date.now(),total:tot,packs:packs,ppl:ppl,rows:calc.rows,left:calc.left});
+ L.unshift(rec);
  while(L.length>60)L.pop();
  distLogSave(L);
- const nd={packs:{},ppl:[]};DIST_DENS.forEach(k=>{nd.packs[k]=0});
- distSave(nd);DISTRES=null;distPaint();toast('اتحفظ واترحّل ✓ — ابدأ توزيع جديد');
+ const nd={packs:{},ppl:[]};DIST_DENS.forEach(k=>{nd.packs[k]=+calc.avail[k]||0});
+ const carry=calc.left;
+ if(carry>0)nd.openFrom={amt:carry,at:Date.now(),src:rec.id};
+ distSave(nd);DISTRES=null;distPaint();
+ toast('اتحفظ واترحّل ✓'+(distAmt>0?(' — خصم '+fmtN(distAmt)+' من الخزينة (مرتبات)'):'')+(carry>0?(' · '+fmtN(carry)+' رصيد مرحّل'):''));
 }
 function distLogCard(){
  const L=distLogAll();
@@ -533,7 +565,7 @@ function distLogCard(){
  return `<div class="card" style="padding:.6rem .8rem"><h2>سجل التوزيعات <span class="badge">${L.length}</span></h2>
   <p class="hint">اضغط على أي توزيع تشوف تفاصيله كاملة.</p>
   ${L.map(r=>`<div style="display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border)">
-    <button onclick="distLogOpen('${esc(r.id)}')" style="flex:1;min-width:0;text-align:right;background:none;border:0;font:inherit;padding:.2rem 0;cursor:pointer"><b>${fmtN(r.total)}</b> — ${(r.ppl||[]).length} شخص<br><span class="muted" style="font-size:.75rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</span></button>
+    <button onclick="distLogOpen('${esc(r.id)}')" style="flex:1;min-width:0;text-align:right;background:none;border:0;font:inherit;padding:.2rem 0;cursor:pointer">${r.kind==='zero'?`<b style="color:#b45309">تصفير الرصيد المرحّل يدويًا</b> — ${fmtN(r.zeroAmt||0)}<br><span class="muted" style="font-size:.75rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</span>`:`<b>${fmtN(r.total)}</b> — ${(r.ppl||[]).length} شخص<br><span class="muted" style="font-size:.75rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</span>`}</button>
     <button class="btn ghost sm" onclick="distLogDel('${esc(r.id)}')" style="padding:.2rem .45rem">حذف</button>
   </div>`).join('')}</div>`;
 }
@@ -541,6 +573,16 @@ function distLogOpen(id){S.dlog=id;distPaint();window.scrollTo(0,0)}
 function distLogBack(){S.dlog=null;distPaint()}
 function distLogUsed(r){return DIST_DENS.filter(k=>(r.rows||[]).some(x=>(x.take[k]||0)>0))}
 function distLogDetail(r){
+ if(r.kind==='zero'){
+  const zp=DIST_DENS.filter(k=>(+((r.packs||{})[k])||0)>0);
+  return `<div class="card" style="padding:.6rem .8rem">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem"><h2 style="margin:0">تصفير الرصيد المرحّل</h2><button class="btn ghost sm" onclick="distLogBack()">رجوع</button></div>
+   <p class="muted" style="font-size:.78rem;margin:.2rem 0 .5rem">${esc(new Date(r.at).toLocaleString('ar-EG'))}</p>
+   <p style="font-size:.85rem">اتصفّر يدويًا مبلغ <b>${fmtN(r.zeroAmt||0)}</b> كان مرحّل من التوزيع اللي قبله — مش ضايع، ده تصفير متعمد.</p>
+   ${zp.map(k=>`<div style="display:flex;justify-content:space-between;padding:.2rem 0;border-bottom:1px dashed var(--border);font-size:.85rem"><span>فئة ${k} × ${+((r.packs||{})[k])||0}</span><b>${fmtN((+((r.packs||{})[k])||0)*k)}</b></div>`).join('')}
+   <div style="display:flex;gap:.4rem;margin-top:.6rem"><button class="btn ghost sm" onclick="distLogDel('${esc(r.id)}')">حذف</button></div>
+  </div>`;
+ }
  const used=distLogUsed(r);
  const packs=DIST_DENS.filter(k=>(+((r.packs||{})[k])||0)>0);
  const rowsTbl=(r.rows||[]).map(x=>`<tr style="border-top:1px solid var(--border)">
@@ -560,6 +602,9 @@ function distLogDetail(r){
   <div style="font-weight:900;font-size:.85rem;margin:.7rem 0 .2rem">الأشخاص</div>
   ${(r.rows||[]).length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem"><thead><tr><th style="text-align:right;padding:.3rem">الاسم</th><th style="padding:.3rem">المبلغ</th>${used.map(k=>`<th style="padding:.3rem">${k}</th>`).join('')}<th style="padding:.3rem">الحالة</th></tr></thead><tbody>${rowsTbl}</tbody></table></div>`:'<p class="hint">التوزيع ده متسجل من غير أسماء — اتسجل قبل ما نضيف حفظ الأشخاص، أو اتحفظ قبل ما تضيفهم. الفئات والمجموع متسجلين.</p>'}
   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.5rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المتبقي في الدرج</b><b>${fmtN(r.left||0)}</b></div>
+  ${(r.cashAmt>0)?`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:.3rem;font-size:.82rem;color:#065f46"><span>اتخصم من عداد الخزينة (${esc(r.cashAct||'مرتبات')})</span><b>${fmtN(r.cashAmt)}</b></div>`:''}
+  ${(r.carry>0)?`<div style="display:flex;align-items:center;justify-content:space-between;margin-top:.3rem;font-size:.82rem;color:#92400e"><span>رصيد مرحّل للتوزيع الجاي</span><b>${fmtN(r.carry)}</b></div>`:''}
+  <p class="muted" style="font-size:.72rem;margin:.4rem 0 0">${r.cashId?('مرجع الخزينة: '+esc(String(r.cashId))):'مفيش خصم من الخزينة'} · الشهر: ${esc(r.month||new Date(r.at).toISOString().slice(0,7))}</p>
   <div style="display:flex;gap:.4rem;margin-top:.6rem;flex-wrap:wrap">
     <button class="btn sm" onclick="distLogPrint('${esc(r.id)}')" style="flex:1">طباعة</button>
     <button class="btn ghost sm" onclick="distLogExport('${esc(r.id)}')" style="flex:1">تصدير إكسل</button>
@@ -639,8 +684,8 @@ function distCalc(d){
   }
  });
  rows.forEach(r=>r.short=Math.max(0,Math.round(r.amt-r.got)));
- let left=0;DIST_DENS.forEach(k=>{left+=(avail[k]||0)*k});
- return {rows:rows,left:left};
+ let left=0;const usedCnt={};DIST_DENS.forEach(k=>{left+=(avail[k]||0)*k;usedCnt[k]=(+d.packs[k]||0)-(avail[k]||0)});
+ return {rows:rows,left:left,avail:avail,usedCnt:usedCnt};
 }
 function distRun(){
  const c=distCalc(distData());
@@ -707,6 +752,10 @@ function distCards(d){
    <p class="hint">اكتب عدد الأوراق اللي معاك من كل فئة.</p>
    ${denRows}
    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.55rem;padding-top:.45rem;border-top:1px solid var(--border)"><b>المجموع</b><b id="distTot" style="font-size:1.05rem">${fmtN(tot)}</b></div>
+   ${(d.openFrom&&(+d.openFrom.amt||0)>0)?`<div style="display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-top:.45rem;padding:.4rem .5rem;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb;flex-wrap:wrap">
+    <span style="font-size:.78rem;font-weight:800;color:#92400e">رصيد مرحّل من توزيع ${esc(new Date(d.openFrom.at).toLocaleDateString('ar-EG'))}: ${fmtN(d.openFrom.amt)}</span>
+    <button class="btn ghost sm" onclick="distZeroOpen()" style="padding:.2rem .55rem;border-color:#f59e0b;color:#92400e">تصفير</button>
+   </div>`:''}
   </div>
   <div class="card" style="padding:.6rem .8rem"><h2>الأشخاص</h2>
    <p class="hint">اكتب الاسم (أو الرقم) والمبلغ اللي بياخده كل واحد.</p>
@@ -1264,7 +1313,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=93,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=94,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
