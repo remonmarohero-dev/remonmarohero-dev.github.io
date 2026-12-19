@@ -416,7 +416,8 @@ $("#codeBox").addEventListener("input",codeGate);
 codeGate();
 $("#codeCheck").onclick=()=>{const err=codeValid($("#codeBox").value);msg($("#codeMsg"),err||"الفحص تمام ✓",err?false:true)};
 $("#codeSave").onclick=async()=>{
-  const txt=$("#codeBox").value;
+  const raw=$("#codeBox").value;
+  const txt=raw.replace(/SYNC_SEC='GOCSPX-[^']*'/g,"SYNC_SEC=''");
   const err=codeValid(txt);
   if(err){msg($("#codeMsg"),"مش هينفع تحفظ: "+err,false);return}
   if(!SETTINGS_ID){msg($("#codeMsg"),"اعمل ملف الإعدادات الأول",false);return}
@@ -430,9 +431,12 @@ $("#codeSave").onclick=async()=>{
     await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
     const cur2=await loadSettings()||{};
     if(cur2.bundle&&cur2.bundle.id)cur2.backup=cur2.bundle;
-    cur2.bundle={id:j.id,ver:Date.now()}; cur2.at=cur2.bundle.ver;
+    const nver=Date.now();
+    cur2.bundle={id:j.id,ver:nver};   /* التليفون */
+    cur2.web={id:j.id,ver:nver};      /* المتصفح */
+    cur2.at=nver;
     await putSettings(cur2); SETTINGS=cur2;
-    msg($("#codeMsg"),"اتحفظ واتنشر ✓ — الأجهزة هتنزّله مع أول فتح.","ok");
+    msg($("#codeMsg"),"اتحفظ واتنشر للكل ✓ — التليفون والمتصفح هينزّلوه مع أول فتح.","ok");
     $("#codeInfo").textContent=j.id; $("#codeHist").click();
   }catch(e){msg($("#codeMsg"),"فشل الحفظ: "+e.message,false)}
 };
@@ -459,9 +463,10 @@ document.addEventListener("click",async ev=>{
   try{
     const cur=await loadSettings()||{};
     if(cur.bundle&&cur.bundle.id)cur.backup=cur.bundle;
-    cur.bundle={id:b.dataset.back,ver:Date.now()}; cur.at=cur.bundle.ver;
+    const rver=Date.now();
+    cur.bundle={id:b.dataset.back,ver:rver}; cur.web={id:b.dataset.back,ver:rver}; cur.at=rver;
     await putSettings(cur); SETTINGS=cur;
-    msg($("#codeMsg"),"اتعمل رجوع للنسخة دي ✓ — الأجهزة هترجع مع أول فتح.","ok");
+    msg($("#codeMsg"),"اتعمل رجوع للنسخة دي ✓ — التليفون والمتصفح هيرجعوا مع أول فتح.","ok");
   }catch(e){msg($("#codeMsg"),"فشل الرجوع: "+e.message,false)}
 });
 
