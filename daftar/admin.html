@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة تحكم دفتر</title>
+<style>
+:root{--p:#1e3a8a;--a:#2563eb;--bg:#f1f5f9;--card:#fff;--t:#1e293b;--muted:#64748b;--bd:#cbd5e1}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--p);color:#fff;padding:.9rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+header h1{font-size:1.05rem;margin:0}
+main{max-width:44rem;margin:0 auto;padding:.9rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:.9rem;padding:.9rem;margin-bottom:.8rem}
+.card h2{font-size:.95rem;margin:0 0 .5rem}
+.muted{color:var(--muted);font-size:.82rem;line-height:1.7}
+.btn{background:var(--a);color:#fff;border:0;border-radius:.6rem;padding:.6rem .9rem;font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--p);border:1px solid var(--bd)}
+.btn.red{background:#dc2626}
+textarea,input[type=text]{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.5;padding:.6rem;border:1px solid var(--bd);border-radius:.6rem;background:#0f172a;color:#e2e8f0;resize:vertical}
+textarea{height:14rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.6rem}
+.pill{font-size:.75rem;padding:.15rem .5rem;border-radius:1rem;background:#e2e8f0;color:#334155}
+.pill.ok{background:#dcfce7;color:#166534}.pill.no{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th,td{padding:.45rem .3rem;border-bottom:1px solid #e2e8f0;text-align:right;vertical-align:middle}
+th{font-weight:800;color:#334155;font-size:.78rem}
+.chk{display:inline-flex;align-items:center;gap:.25rem;margin:.15rem .35rem .15rem 0;font-size:.78rem}
+.msg{margin-top:.5rem;font-size:.85rem;min-height:1.2rem}
+.msg.ok{color:#166534}.msg.err{color:#b91c1c}
+.code{font-family:ui-monospace,monospace;font-size:.85rem;background:#e2e8f0;padding:.15rem .4rem;border-radius:.35rem;direction:ltr;display:inline-block}
+.hide{display:none}
+.lk{display:flex;gap:.5rem;align-items:center;margin-top:.55rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:.6rem;padding:.5rem .6rem}
+.lk .nm{font-weight:700;min-width:4.2rem}
+.lk .u{flex:1;direction:ltr;text-align:left;font-size:.8rem;color:#1e3a8a;text-decoration:none;word-break:break-all;line-height:1.5}
+.lk .u:hover{text-decoration:underline}
+.lk button{flex:none}
+</style>
+</head>
+<body>
+<header><h1>لوحة تحكم دفتر</h1><span id="who" class="muted" style="color:#c7d2fe"></span></header>
+<main>
+  <div class="card" id="linksCard">
+    <h2>اللينكات — جاهزة للبعت بعد أى تحديث</h2>
+    <p class="muted">الثلاثة دول ثابتين: كل واحد فيهم بيوصّل لآخر نسخة لوحده، ومش بيتغيروا مع أي تحديث — ومن غير أي اسم مستخدم في اللينك.</p>
+    <div id="lkRows"><div class="lk"><span class="nm">أندرويد</span><a class="u" href="https://spoo.me/daftar-apk" target="_blank" rel="noopener">spoo.me/daftar-apk</a><button data-cp="https://spoo.me/daftar-apk">نسخ</button></div><div class="lk"><span class="nm">ويندوز</span><a class="u" href="https://spoo.me/daftar-win" target="_blank" rel="noopener">spoo.me/daftar-win</a><button data-cp="https://spoo.me/daftar-win">نسخ</button></div><div class="lk"><span class="nm">متصفح</span><a class="u" href="https://spoo.me/daftar-web" target="_blank" rel="noopener">spoo.me/daftar-web</a><button data-cp="https://spoo.me/daftar-web">نسخ</button></div></div>
+    <div class="row"><button class="btn" id="lkAll">نسخ كل اللينكات</button><span class="muted" id="lkDone"></span></div>
+  </div>
+
+
+  <div class="card" id="qyoodCard">
+    <h2>قيود محاسبية</h2>
+    <p class="muted">برنامج منفصل عن دفتر — إيراد ومصروف لكل نشاط.</p>
+    <div class="row"><span class="nm">متصفح</span><a class="u" href="https://spoo.me/daftar-act5" target="_blank" rel="noopener">spoo.me/daftar-act5</a><button data-cp="https://spoo.me/daftar-act5">نسخ</button></div>
+  </div>
+  <div class="card" id="pinResetCard">
+    <h2>لو نسيت الرقم السري</h2>
+    <p class="muted">بتمسح رقم القفل من <b>الجهاز ده بس</b>، و<b>مفيش بيانات بتتمسح</b>. بعدها حدّد رقم جديد من الإعدادات.</p>
+    <p class="muted" id="prState">…</p>
+    <div class="row">
+      <button class="btn" id="prShell">مسح رقم الشل</button>
+      <button class="btn ghost" id="prDaftar">مسح رقم دفتر</button>
+      <button class="btn ghost" id="prReload">تحديث الحالة</button>
+    </div>
+    <div class="msg" id="prMsg"></div>
+  </div>
+  <div class="card" id="authCard">
+    <h2>الدخول</h2>
+    <p class="muted" id="authMsg">بتدخل بحساب صاحب البرنامج.</p>
+    <div class="row">
+      <button class="btn" id="signin">تسجيل الدخول بجوجل</button>
+      <button class="btn ghost hide" id="signout">خروج</button>
+      <span id="authState" class="pill">مش داخل</span>
+    </div>
+    <div id="devBox" class="hide" style="margin-top:.7rem">
+      <p class="muted">افتح <span class="code" id="devUrl">google.com/device</span> واكتب الكود:</p>
+      <p style="font-size:1.4rem;font-weight:800;letter-spacing:.12em;direction:ltr" id="devCode">—</p>
+      <p class="muted" id="devWait">مستني الموافقة…</p>
+    </div>
+  </div>
+
+  <div class="card hide" id="codeCard">
+    <h2>كود البرنامج كامل (زي Apps Script)</h2>
+    <p class="muted">ده كود التطبيق كله. عدّل واحفظ — الأجهزة بتنزّل الجديد أول ما تفتح على النت. قبل كل حفظ بياخد نسخة احتياطية، ولو حصل خطأ بيرجع للنسخة اللي قبلها لوحده.</p>
+    <p class="muted"><b>مش بيتغير بالكود:</b> أيقونة التطبيق واسمه وصلاحياته، غلاف الأندرويد (APK)، وملف ويندوز — دول محتاجين نسخة موقعة جديدة.</p>
+    <div class="row"><button class="btn ghost" id="codeLoad">تحميل النسخة الحالية</button><button class="btn ghost" id="codeCheck">فحص</button><button class="btn" id="codeSave">حفظ ونشر للكل 🌍</button></div>
+    <p class="muted" id="codeInfo" style="direction:ltr;text-align:left;word-break:break-all;margin:.35rem 0 0"></p>
+    <textarea id="codeBox" dir="ltr" spellcheck="false" placeholder="اضغط «تحميل النسخة الحالية» الأول" style="height:20rem;margin-top:.6rem"></textarea>
+    <div class="msg" id="codeMsg"></div>
+    <h2 style="margin-top:.9rem">النسخ السابقة</h2>
+    <div class="row"><button class="btn ghost" id="codeHist">تحديث القائمة</button><span class="muted" id="histMsg"></span></div>
+    <div style="overflow:auto"><table id="histTable"><thead><tr><th>النسخة</th><th>الحجم</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="row hide" id="createRow" style="margin-top:.6rem">
+      <button class="btn ghost" id="createFile">إنشاء ملف الإعدادات</button>
+      <span class="muted">محتاج مرة واحدة بس، وبعدها هبعتلك رقم الملف.</span>
+    </div>
+    <p class="muted hide" id="fileInfo"></p>
+  </div>
+
+
+
+  <div class="card" id="act5ScreensCard">
+    <h2>شاشات الأنشطة لكل إيميل</h2>
+    <p class="muted" style="font-size:.8rem;margin:.2rem 0 .5rem">شاشات الأنشطة لكل إيميل — منفصلة عن عمود «الأنشطة» فوق.</p>
+    <div class="row"><button class="btn ghost" id="a5load">تحميل القائمة</button><button class="btn ghost" id="a5diag">تشخيص الاتصال</button><span class="muted" id="a5msg"></span></div>
+    <div style="overflow:auto;margin-top:.6rem"><table id="a5table"><thead><tr><th>الإيميل</th><th>الشاشات</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card hide" id="usersCard">
+    <h2>المستخدمون والشاشات</h2>
+    <div class="row"><button class="btn ghost" id="loadUsers">تحديث القائمة</button><span class="muted" id="usersMsg"></span></div>
+    <div style="overflow:auto;margin-top:.6rem"><table id="usersTable"><thead><tr><th>الإيميل</th><th>الحالة</th><th>الإصدار</th><th>أحدث إصدار</th><th>الشاشات المسموحة</th><th>الأنشطة</th><th>سلة محذوفاته</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+</main>
+<script>
+"use strict";
+const CID="845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com", SCOPE="https://www.googleapis.com/auth/drive";
+const OWNER_H="5bd8b7fc91f33fd67a85dae62cba6fcedfe6220fd083411a2931fa17971340e1";
+function sha256hex(str){
+  function rr(v,n){return (v>>>n)|(v<<(32-n))}
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var b=[],i,c;
+  for(i=0;i<str.length;i++){c=str.charCodeAt(i);
+    if(c<128)b.push(c);
+    else if(c<2048){b.push(192|(c>>6),128|(c&63))}
+    else if(c<55296||c>=57344){b.push(224|(c>>12),128|((c>>6)&63),128|(c&63))}
+    else{i++;c=65536+(((c&1023)<<10)|(str.charCodeAt(i)&1023));b.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63))}
+  }
+  var L=b.length*8;b.push(128);
+  while(b.length%64!==56)b.push(0);
+  for(i=7;i>=0;i--)b.push(Math.floor(L/Math.pow(2,8*i))&255);
+  var w=new Array(64),off,j,a,bb,cc,d,e,f,g,h,S0,S1,ch,mj,t1,t2;
+  for(off=0;off<b.length;off+=64){
+    for(i=0;i<16;i++)w[i]=((b[off+i*4]<<24)|(b[off+i*4+1]<<16)|(b[off+i*4+2]<<8)|b[off+i*4+3])|0;
+    for(i=16;i<64;i++){S0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3);S1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+S0+w[i-7]+S1)|0}
+    a=H[0];bb=H[1];cc=H[2];d=H[3];e=H[4];f=H[5];g=H[6];h=H[7];
+    for(i=0;i<64;i++){
+      S1=rr(e,6)^rr(e,11)^rr(e,25);ch=(e&f)^((~e)&g);t1=(h+S1+ch+K[i]+w[i])|0;
+      S0=rr(a,2)^rr(a,13)^rr(a,22);mj=(a&bb)^(a&cc)^(bb&cc);t2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=bb;bb=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
+}
+function isOwn(e){return sha256hex(String(e||"").trim().toLowerCase())===OWNER_H}
+const SYT="daftar_sync_tok_v1", CFGK="daftar_cfg_v1";
+const SCREENS=[["ledger","دفتر الحسابات"],["cash1","عداد الخزينة"],["bank","عداد الإيداع البنكي"],["calc","الآلة الحاسبة"],["sheet","جدول الحساب"],["car","مصاريف السيارة"]];
+const $=s=>document.querySelector(s);
+let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
+const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
+
+function loadTok(){try{const t=JSON.parse(localStorage.getItem(SYT)||"null");if(t&&t.at&&t.exp>Date.now())return t}catch(e){}return null}
+function saveTok(t){try{if(t)localStorage.setItem(SYT,JSON.stringify(t));else localStorage.removeItem(SYT)}catch(e){}}
+let REFRESHING=null;
+async function access(){
+  if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
+  if(!REFRESHING){
+    REFRESHING=(async function(){
+      try{await Promise.race([gisSignIn(true),new Promise(function(r){setTimeout(r,8000)})])}catch(e){}
+      if(TOK&&TOK.exp>Date.now()+60000)return TOK.at;
+      throw new Error("nologin");
+    })();
+    REFRESHING.then(function(){REFRESHING=null},function(){REFRESHING=null});
+  }
+  return await REFRESHING;
+}
+async function who(force){
+  if(EMAIL&&!force)return EMAIL;
+  const at=await access();
+  const r=await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",{headers:{Authorization:"Bearer "+at}});
+  const j=await r.json().catch(()=>({})); EMAIL=((j.user&&j.user.emailAddress)||"").toLowerCase(); return EMAIL;
+}
+function loadGis(){return new Promise((res,rej)=>{ if(window.google&&google.accounts&&google.accounts.oauth2)return res(); const sc=document.createElement("script"); sc.src="https://accounts.google.com/gsi/client"; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
+async function gisSignIn(){
+  await loadGis();
+  await new Promise((res,rej)=>{
+    try{
+      const tc=google.accounts.oauth2.initTokenClient({
+        client_id:CID, scope:SCOPE,
+        callback:(r)=>{ if(r&&r.access_token){TOK={at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-60)*1000};saveTok(TOK);res()} else rej(new Error((r&&r.error)||"token")) }
+      });
+      tc.requestAccessToken();
+    }catch(e){rej(e)}
+  });
+}
+async function loadCfg(){
+  /* بيجرّب config.json جنبه، وبعدين نسخة الجذر — عشان اللوحة تشتغل من أى دومين */
+  const paths=["config.json","../config.json","/config.json"];
+  let cfg={};
+  for(const p of paths){
+    try{
+      const r=await fetch(p+"?h="+Math.floor(Date.now()/3600000),{cache:"no-store"});
+      if(!r.ok) continue;
+      const j=await r.json().catch(()=>null);
+      if(j&&(j.src||j.key)){cfg=j;break}
+    }catch(e){}
+  }
+  CFG=cfg; SETTINGS_ID=(CFG&&CFG.src)||"";
+  return CFG;
+}
+async function loadSettings(){
+  if(!SETTINGS_ID){SETTINGS=null;return null}
+  const txt=await driveRead(SETTINGS_ID);
+  try{SETTINGS=JSON.parse(txt)}catch(e){SETTINGS={}}
+  return SETTINGS;
+}
+async function putSettings(obj){
+  const at=await access();
+  const body=JSON.stringify(obj);
+  const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(SETTINGS_ID)+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body});
+  if(!r.ok) throw new Error("drive "+r.status);
+  return true;
+}
+/* ===== باسورد المستخدمين (ملف حسابات الأنشطة) ===== */
+const ACT5_SCREENS=["acts","journal","kzn","budget","report","debts","settings"];
+function accId(){return (CFG&&CFG.acc)||"1v6ILSUE0teT69JNKT2WIuT9IUS_kx82t"}
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},ms)})])}
+let A5OFF=false;
+async function accGet(){
+  try{
+    const t=await withTimeout(driveRead(accId()),7000);
+    let o={};try{o=JSON.parse(t)||{}}catch(e){throw new Error("ملف حسابات الأنشطة مش مقروء")}
+    A5OFF=false;return o;
+  }catch(e){
+    /* درايف مش رادّ — نقرا نسخة محفوظة على نفس الموقع، والقراءة بس */
+    try{
+      const r=await fetch("./a5acc.json?t="+Date.now(),{cache:"no-store"});
+      if(!r.ok) throw e;
+      const o=await r.json();
+      A5OFF=true;return o;
+    }catch(e2){throw e}
+  }
+}
+async function accPut(o){const at=await access();const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(accId())+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify(o)});if(!r.ok)throw new Error("drive "+r.status);return true}
+function pinHash(pw,salt){var h=sha256hex(String(salt||"")+":"+String(pw||""));for(var i=0;i<2000;i++)h=sha256hex(h+String(salt||""));return h}
+function maskEm(em){const s=String(em||"");const i=s.indexOf("@");if(i<1)return s;const l=s.slice(0,i),d=s.slice(i+1);return (l.length>2?l.slice(0,2):l.slice(0,1))+"***@"+d}
+async function pwFilePut(em,rec,id,pwo){
+  const at=await access();
+  const body=JSON.stringify({v:1,h:rec.h,pw:pwo});
+  if(id){
+    const r=await fetch("https://www.googleapis.com/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=media",{method:"PATCH",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body});
+    if(!r.ok)throw new Error("drive "+r.status);
+    return id;
+  }
+  const b="pwf"+Date.now();
+  const meta={name:"daftar-pw-"+String(rec.h).slice(0,8)+".json",mimeType:"application/json"};
+  const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
+    body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--"});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.id)throw new Error("create "+r.status);
+  await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+  try{await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions?sendNotificationEmail=false",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"writer",type:"user",emailAddress:em})})}catch(e){}
+  return j.id;
+}
+async function setUserPw(em,pw){
+  const o=await accGet();
+  o.users=Array.isArray(o.users)?o.users:[];
+  const h=sha256hex(String(em||"").trim().toLowerCase());
+  let u=null;for(var i=0;i<o.users.length;i++){if(o.users[i]&&o.users[i].h===h){u=o.users[i];break}}
+  let added=false;
+  if(!u){u={h:h,d:maskEm(em),s:ACT5_SCREENS.slice(),m:"edit",st:"on"};o.users.push(u);added=true}
+  const salt=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+  const pwo={s:salt,h:pinHash(pw,salt),t:Date.now()};
+  u.pw=pwo;
+  u.pwf=await pwFilePut(em,u,u.pwf||"",pwo);
+  o.at=Date.now();
+  await accPut(o);
+  return added;
+}
+async function createSettings(){
+  const at=await access(); const b="daftarb"+Date.now();
+  const meta={name:"daftar-settings.json",mimeType:"application/json"};
+  const init={at:Date.now()};
+  const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
+    body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+JSON.stringify(init)+"\r\n--"+b+"--"});
+  const j=await r.json().catch(()=>({})); if(!r.ok||!j.id) throw new Error("create "+r.status);
+  SETTINGS_ID=j.id;
+  await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+  SETTINGS=init; return j.id;
+}
+async function regPost(a,extra){
+  const at=await access();
+  const r=await fetch(CFG.rg,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({a:a,tok:at,v:""},extra||{}))});
+  return await r.json();
+}
+function renderAuth(){
+  const t=loadTok();
+  $("#authState").textContent=t?("داخل: "+(EMAIL||"…")):"مش داخل";
+  $("#authState").className="pill "+(t&&isOwn(EMAIL)?"ok":t?"no":"");
+  $("#signin").classList.toggle("hide",!!t);
+  $("#signout").classList.toggle("hide",!t);
+  const owner=t&&isOwn(EMAIL);
+  $("#codeCard").classList.toggle("hide",!owner);
+  $("#usersCard").classList.toggle("hide",!owner);
+  $("#who").textContent=EMAIL||"";
+  if(t&&EMAIL&&!isOwn(EMAIL)) msg($("#authMsg"),"الحساب ده مش صاحب البرنامج — الصفحة دي لصاحب البرنامج بس.","err");
+  else if(owner) msg($("#authMsg"),"","");
+}
+function renderPatch(){
+  const cr=$("#createRow"), fi=$("#fileInfo");
+  if(cr)cr.classList.toggle("hide",!!SETTINGS_ID);
+  if(fi){fi.classList.toggle("hide",!SETTINGS_ID);if(SETTINGS_ID){fi.textContent="ملف الإعدادات متصل ✓";fi.title="ملف الإعدادات: "+SETTINGS_ID;fi.style.direction="rtl";fi.style.textAlign="right"}}
+}
+async function boot(){
+  try{await loadCfg();}catch(e){}
+  try{await who();}catch(e){}
+  renderAuth();
+  try{await loadSettings()}catch(e){msg($("#codeMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
+  if(isOwn(EMAIL)){
+    try{await loadSettings();renderPatch();}catch(e){msg($("#codeMsg"),"مش قادر أقرا الإعدادات — "+whyErr(e),false)}
+  }
+}
+$("#signin").onclick=async()=>{
+  msg($("#authMsg"),"","");
+  try{await gisSignIn();await who(true);renderAuth();await boot();}catch(e){msg($("#authMsg"),"فشل الدخول: "+e.message,false)}
+};;
+$("#signout").onclick=()=>{TOK=null;EMAIL="";saveTok(null);$("#devBox").classList.add("hide");renderAuth()};
+$("#createFile").onclick=async()=>{
+  try{const id=await createSettings();msg($("#codeMsg"),"اتعمل ملف الإعدادات. ابعت الرقم ده للمبرمج عشان يتحط في config.json: "+id,true);renderPatch()}
+  catch(e){msg($("#codeMsg"),"فشل إنشاء الملف: "+e.message,false)}
+};
+function codeValid(txt){
+  if(!txt||txt.length<5000) return "الكود قصير أوي أو فاضي";
+  if(txt.indexOf("</html>")<0) return "مفيش </html> — الملف مش كامل";
+  if(txt.length<200000) return "الكود ناقص — حجمه أقل من الطبيعي ("+txt.length+" حرف)";
+  if(!/<\/html>\s*$/i.test(txt.trim())) return "الكود مقطوع — لازم ينتهي بـ </html> في آخر سطر";
+  if(txt.indexOf("data-act")<0) return "مفيش أزرار التطبيق (data-act)";
+  if(txt.indexOf("function render")<0) return "مفيش دالة render";
+  if(txt.indexOf("<script")<0) return "مفيش جافاسكريبت";
+  return "";
+}
+function whyErr(e){
+  const m=String((e&&e.message)||"");
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "الاتصال بدرايف فشل — راجع النت وحدّث الصفحة.";
+  if(/nologin/.test(m)) return "لازم تسجل دخول بحساب جوجل الأول";
+  if(/expired|invalid_grant/.test(m)) return "تسجيل الدخول انتهى — سجّل دخول تاني";
+  if(/drive 40[13]/.test(m)) return "درايف رفض الصلاحية ("+m+")";
+  if(/drive 404/.test(m)) return "الملف مش متاح للحساب اللي داخل بيه ("+m+")";
+  return m||"خطأ غير معروف";
+}
+function ucUrl(id){return "https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download"}
+async function driveRead(id){
+  const CK="dc_"+id;
+  /* ١) لينك التحميل المباشر (نفس هوست drive.google.com اللي شغال عنده) */
+  try{
+    const r=await withTimeout(fetch(ucUrl(id)+"&x="+Date.now(),{cache:"no-store"}),10000);
+    if(r.ok){
+      const t=await r.text();
+      if(t&&t.length>1&&t.charAt(0)!=="<"){try{localStorage.setItem(CK,t)}catch(e){};return t}
+    }
+  }catch(e){}
+  try{
+    const k=(CFG&&CFG.key)||"";
+    let txt;
+    if(k){
+      const r=await withTimeout(fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media&key="+encodeURIComponent(k),{cache:"no-store"}),8000);
+      if(!r.ok) throw new Error("drive "+r.status);
+      txt=await r.text();
+    }else{
+      const at=await access();
+      const r=await withTimeout(fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id)+"?alt=media",{headers:{Authorization:"Bearer "+at},cache:"no-store"}),8000);
+      if(!r.ok) throw new Error("drive "+r.status);
+      txt=await r.text();
+    }
+    try{localStorage.setItem(CK,txt)}catch(e){}
+    return txt;
+  }catch(e){
+    /* درايف مش رادّ: نستخدم آخر نسخة اتقرت على الجهاز ده */
+    try{const c=localStorage.getItem(CK);if(c)return c}catch(_){}
+    throw e;
+  }
+}
+async function currentBundle(){
+  /* ١) النسخة المنشورة فعلاً على الموقع (نفس المسار اللي البرنامج بيحمّل منه) */
+  try{
+    const r=await fetch("web/bundle.html?h="+Date.now(),{cache:"no-store"});
+    if(r.ok){const t=await r.text();
+      if(t&&t.length>50000&&t.indexOf("data-act")>0&&t.indexOf("</html>")>0)
+        return {id:"daftar/web/bundle.html",kind:"site",text:t};}
+  }catch(e){}
+  /* ٢) نسخة درايف لو ملف الإعدادات فيه بندل */
+  let s={};try{s=await loadSettings()||{}}catch(e){}
+  if(s.bundle&&s.bundle.id){
+    try{const t=await driveRead(s.bundle.id);
+      if(t&&t.length>50000&&t.indexOf("data-act")>0) return {id:s.bundle.id,kind:"bundle",text:t};
+    }catch(e){}
+  }
+  /* ٣) أي لينك درايف قديم في version.json */
+  const v=await (await fetch("version.json?h="+Date.now(),{cache:"no-store"})).json().catch(()=>({}));
+  const m=String(v&&v.html||"").match(/[?&]id=([A-Za-z0-9_-]{20,})/);
+  if(m){try{const t=await driveRead(m[1]); if(t) return {id:m[1],kind:"builtin",text:t}}catch(e){}}
+  return null;
+}
+function codeGate(){
+  const box=$("#codeBox"), btn=$("#codeSave"), info=$("#codeInfo");
+  if(!box||!btn)return;
+  const err=codeValid(box.value);
+  btn.disabled=!!err;
+  btn.style.opacity=err?".5":"1";
+  btn.title=err?("مش هينفع تحفظ: "+err):"حفظ ونشر";
+  if(info&&!box.value)info.textContent="";
+}
+$("#codeLoad").onclick=async()=>{
+  msg($("#codeMsg"),"بيحمّل…","");
+  try{
+    const cur=await currentBundle();
+    if(!cur){msg($("#codeMsg"),"مفيش نسخة منشورة من اللوحة، ومش لاقي نسخة الموقع كمان.",false);return}
+    const txt=cur.text||await driveRead(cur.id);
+    $("#codeBox").value=txt; $("#codeInfo").textContent="المصدر: daftar/web/bundle.html"; codeGate();
+    msg($("#codeMsg"),(cur.kind==="bundle"
+      ? "دي النسخة المعدّلة المنشورة من اللوحة ("+txt.length+" حرف)."
+      : "دي النسخة المنشورة على الموقع دلوقتي ("+txt.length+" حرف)."),"ok");
+  }catch(e){msg($("#codeMsg"),"مش قادر أقرا الكود من درايف — "+whyErr(e),false)}
+};
+$("#codeBox").addEventListener("input",codeGate);
+codeGate();
+$("#codeCheck").onclick=()=>{const err=codeValid($("#codeBox").value);msg($("#codeMsg"),err||"الفحص تمام ✓",err?false:true)};
+$("#codeSave").onclick=async()=>{
+  const raw=$("#codeBox").value;
+  const txt=raw.replace(/SYNC_SEC='GOCSPX-[^']*'/g,"SYNC_SEC=''");
+  const err=codeValid(txt);
+  if(err){msg($("#codeMsg"),"مش هينفع تحفظ: "+err,false);return}
+  if(!SETTINGS_ID){msg($("#codeMsg"),"اعمل ملف الإعدادات الأول",false);return}
+  try{
+    const at=await access();
+    const name="daftar-bundle-"+Date.now()+".html", b="daftarb"+Date.now();
+    const meta={name:name,mimeType:"text/html"};
+    const r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"multipart/related; boundary="+b},
+      body:"--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(meta)+"\r\n--"+b+"\r\nContent-Type: text/html\r\n\r\n"+txt+"\r\n--"+b+"--"});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.id) throw new Error("upload "+r.status);
+    await fetch("https://www.googleapis.com/drive/v3/files/"+j.id+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+at,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+    const cur2=await loadSettings()||{};
+    if(cur2.bundle&&cur2.bundle.id)cur2.backup=cur2.bundle;
+    const nver=Date.now();
+    cur2.bundle={id:j.id,ver:nver};   /* التليفون */
+    cur2.web={id:j.id,ver:nver};      /* المتصفح */
+    cur2.at=nver;
+    await putSettings(cur2); SETTINGS=cur2;
+    msg($("#codeMsg"),"اتحفظ واتنشر للكل ✓ — التليفون والمتصفح هينزّلوه مع أول فتح.","ok");
+    $("#codeInfo").textContent="النسخة المنشورة دلوقتي: "+name; $("#codeHist").click();
+  }catch(e){msg($("#codeMsg"),"فشل الحفظ: "+e.message,false)}
+};
+$("#codeHist").onclick=async()=>{
+  msg($("#histMsg"),"بيحمّل…","");
+  try{
+    const at=await access();
+    const r=await fetch("https://www.googleapis.com/drive/v3/files?pageSize=20&orderBy=createdTime desc&fields=files(id,name,size,createdTime)&q="+encodeURIComponent("name contains 'daftar-bundle-' and trashed=false"),{headers:{Authorization:"Bearer "+at}});
+    const j=await r.json().catch(()=>({}));
+    const list=(j.files||[]).filter(f=>f&&f.id);
+    const nm=f=>f.name||("نسخة "+(f.createdTime?new Date(f.createdTime).toLocaleString("ar-EG"):f.id.slice(0,6)));
+    const sz=f=>(f.size&&+f.size>0)?(Math.round((+f.size)/1024)+" ك.ب"):"—";
+    const rows=list.map(f=>`<tr><td style="direction:ltr;text-align:left">${nm(f)}</td><td>${sz(f)}</td><td><button class="btn ghost" data-back="${f.id}">رجوع للنسخة دي</button></td></tr>`).join("");
+    $("#histTable tbody").innerHTML=rows||"<tr><td colspan=3 class='muted'>مفيش نسخ محفوظة لسه — أول ما تحفظ كود، النسخة هتظهر هنا</td></tr>";
+    try{localStorage.setItem("dc_hist",rows||"")}catch(_){}
+    msg($("#histMsg"),list.length+" نسخة","");
+  }catch(e){
+    let cached="";
+    try{cached=localStorage.getItem("dc_hist")||""}catch(_){}
+    if(cached){$("#histTable tbody").innerHTML=cached;msg($("#histMsg"),"من آخر قائمة محفوظة على الجهاز — درايف مش رادّ ("+e.message+")",false)}
+    else{msg($("#histMsg"),"درايف مش رادّ ("+e.message+") — جرّب «تحديث القائمة» تاني",false)}
+  }
+};
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-back]"); if(!b)return;
+  if(!SETTINGS_ID){msg($("#codeMsg"),"اعمل ملف الإعدادات الأول",false);return}
+  try{
+    const cur=await loadSettings()||{};
+    if(cur.bundle&&cur.bundle.id)cur.backup=cur.bundle;
+    const rver=Date.now();
+    cur.bundle={id:b.dataset.back,ver:rver}; cur.web={id:b.dataset.back,ver:rver}; cur.at=rver;
+    await putSettings(cur); SETTINGS=cur;
+    msg($("#codeMsg"),"اتعمل رجوع للنسخة دي ✓ — التليفون والمتصفح هيرجعوا مع أول فتح.","ok");
+  }catch(e){msg($("#codeMsg"),"فشل الرجوع: "+e.message,false)}
+});
+
+(async function(){try{const r=await fetch("version.json?h="+Math.floor(Date.now()/600000),{cache:"no-store"});const j=await r.json();if(j)window.__LATEST_VER=String(j.ver||j.versionCode||"")}catch(e){}})();
+$("#loadUsers").onclick=async()=>{
+  const tb=$("#usersTable tbody"); tb.innerHTML=""; msg($("#usersMsg"),"بيحمّل…","");
+  try{
+    const j=await regPost("list");
+    if(!j||!j.ok){msg($("#usersMsg"),"السيرفر رفض: "+(j&&j.err||"خطأ"),false);return}
+    const us=(j.users||[]).slice().sort((a,b)=>String(a.email).localeCompare(String(b.email)));
+    tb.innerHTML=us.map(u=>{
+      const hide=(u.perms&&u.perms.hide)||[], a5=((u.perms&&u.perms.act5)==="view"?"view":"edit"), st=u.status||"approved";
+      return `<tr data-em="${encodeURIComponent(u.email)}">
+        <td style="direction:ltr;text-align:left">${u.email}</td>
+        <td><span class="pill ${st==="blocked"?"no":"ok"}">${st==="blocked"?"موقوف":"مفعّل"}</span></td>
+        <td style="text-align:center;font-weight:800" dir="ltr">${u.ver?u.ver:"—"}</td>
+        <td style="text-align:center;font-weight:800" dir="ltr">${window.__LATEST_VER||"—"}</td>
+        <td>${SCREENS.map(s=>`<label class="chk"><input type="checkbox" data-sc="${s[0]}" ${hide.includes(s[0])?"":"checked"}> ${s[1]}</label>`).join("")}</td>
+        <td><select data-a5 style="font-family:inherit;font-size:.82rem;padding:.25rem .35rem;border:1px solid #cbd5e1;border-radius:.45rem"><option value="edit"${a5==="edit"?" selected":""}>تعديل</option><option value="view"${a5==="view"?" selected":""}>مشاهدة فقط</option></select></td>
+        <td style="text-align:center"><label class="chk"><input type="checkbox" data-tr ${((u.perms&&u.perms.tr)?"checked":"")}> سلة</label></td>
+        <td><button class="btn ghost" data-act="save">حفظ</button> <button class="btn ${st==="blocked"?"ghost":"red"}" data-act="toggle">${st==="blocked"?"تفعيل":"إيقاف"}</button> <button class="btn ghost" data-act="pw">🔑 باسورد</button></td>
+      </tr>`}).join("");
+    msg($("#usersMsg"),us.length+" مستخدم","");
+  }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
+};
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-act]"); if(!b)return;
+  const tr=b.closest("tr"); if(!tr)return;
+  const em=decodeURIComponent(tr.dataset.em);
+  if(b.dataset.act==="pw"){
+    const p1=prompt("باسورد جديد لـ "+em+" (4 حروف على الأقل)");
+    if(p1===null)return;
+    if(String(p1).length<4){msg($("#usersMsg"),"الباسورد لازم 4 حروف على الأقل",false);return}
+    const p2=prompt("أعد كتابة الباسورد للتأكيد");
+    if(p2===null)return;
+    if(String(p1)!==String(p2)){msg($("#usersMsg"),"الباسوردين مش زي بعض",false);return}
+    b.disabled=true;
+    try{const added=await setUserPw(em,p1);msg($("#usersMsg"),added?"اتحفظ الباسورد ✓ واتضاف في حسابات الأنشطة":"اتحفظ الباسورد ✓","ok")}
+    catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
+    b.disabled=false;
+    return;
+  }
+  const hide=[...tr.querySelectorAll("input[data-sc]")].filter(c=>!c.checked).map(c=>c.dataset.sc);
+  const cur=(tr.querySelector(".pill").textContent==="موقوف")?"blocked":"approved";
+  b.disabled=true;
+  try{
+    const j=await regPost("set",{email:em,perms:{hide:hide,hideBox:[],act5:((tr.querySelector("select[data-a5]")||{}).value||"edit"),tr:!!((tr.querySelector("input[data-tr]")||{}).checked)},status:b.dataset.act==="toggle"?(cur==="blocked"?"approved":"blocked"):cur});
+    if(j&&j.ok){msg($("#usersMsg"),"اتحفظ ✓","ok");await $("#loadUsers").onclick()}
+    else msg($("#usersMsg"),"السيرفر رفض: "+(j&&j.err||"خطأ"),false);
+  }catch(e){msg($("#usersMsg"),"فشل: "+e.message,false)}
+  b.disabled=false;
+});
+/* ===== لو نسيت الرقم السري: مسح رقم القفل من الجهاز ده بس ===== */
+(function(){
+  const K1="shell_pin_v1",K2="shell_unlock_v1",K3="shell_rec_v1",K4="shell_pinoff_v1",D1="daftar_app_pin_v1",D2="daftar_pin_off";
+  const g=id=>document.getElementById(id);
+  const has=k=>{try{return !!localStorage.getItem(k)}catch(e){return false}};
+  function state(){const e=g("prState");if(!e)return;
+    e.textContent="على الجهاز ده — رقم الشل: "+(has(K1)?"متحدد":"مش متحدد")+" · رقم دفتر: "+(has(D1)?"متحدد":"مش متحدد")}
+  function say(t,ok){const m=g("prMsg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err")}
+  function on(id,fn){const b=g(id);if(b)b.onclick=fn}
+  on("prShell",function(){
+    try{[K1,K2,K3].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(K4,"1")}catch(e){say("فشل: "+e.message,false);return}
+    state();say("رقم الشل اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
+  });
+  on("prDaftar",function(){
+    try{[D1,D2].forEach(function(k){localStorage.removeItem(k)})}catch(e){say("فشل: "+e.message,false);return}
+    state();say("رقم دفتر اتشال من الجهاز ده ✓ — بياناتك زي ما هي. افتح البرنامج وحدّد رقم جديد.",true);
+  });
+  on("prReload",state);
+  state();
+})();
+
+/* ===== علم المالك: زرار لوحة التحكم في البرنامج يظهر لصاحب البرنامج بس ===== */
+(function(){
+  function own(){
+    try{
+      var e=String(EMAIL||"").toLowerCase();
+      if(!e)return;                      /* مش داخل: نسيب العلم زي ما هو */
+      if(isOwn(e))localStorage.setItem("shell_owner_v1","1");
+      else localStorage.removeItem("shell_owner_v1");
+    }catch(x){}
+  }
+  setInterval(own,1500);own();
+})();
+
+boot();
+</script>
+<script>
+(function(){
+ function copyText(t){return new Promise(function(res){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){res(true)},function(){res(fb(t))});return}}catch(e){}
+  res(fb(t));
+  function fb(x){try{var a=document.createElement('textarea');a.value=x;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');document.body.removeChild(a);return !!ok}catch(e){return false}}
+ });}
+ function done(t){var d=document.getElementById('lkDone');if(d){d.textContent=t;setTimeout(function(){d.textContent=''},2200)}}
+ document.addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-cp]');
+  if(b){copyText(b.getAttribute('data-cp')).then(function(ok){done(ok?'اتنسخ ✓':'مش قادر أنسخ')});return}
+  if(ev.target.closest('#lkAll')){
+   var all=[].map.call(document.querySelectorAll('#lkRows .lk'),function(r){return r.querySelector('.nm').textContent+': '+r.querySelector('.u').textContent});
+   copyText(all.join('\n')).then(function(ok){done(ok?'كل اللينكات اتنسخت ✓':'مش قادر أنسخ')});
+  }
+ });
+})();
+
+/* ===== شاشات الأنشطة لكل إيميل (ملف حسابات الأنشطة على درايف) ===== */
+const A5LBL={acts:"الأنشطة",journal:"القيود",kzn:"الخزينة",budget:"الميزانية",report:"الملخص",debts:"المدينية",settings:"الإعدادات"};
+function a5Row(u){
+  const on=(u.s&&u.s.length)?u.s:ACT5_SCREENS.slice();
+  return `<tr data-h="${u.h}"><td style="direction:ltr;text-align:left">${u.d||u.h.slice(0,8)}</td><td>${ACT5_SCREENS.map(k=>`<label class="chk"><input type="checkbox" data-a5s="${k}" ${on.indexOf(k)>=0?"checked":""}> ${A5LBL[k]||k}</label>`).join("")}</td><td><button class="btn ghost" data-a5save>حفظ</button></td></tr>`;
+}
+function a5Msg(t,ok){const m=document.getElementById("a5msg");if(m){m.textContent=t||"";m.className="msg "+(ok===true?"ok":ok===false?"err":"")}}
+document.addEventListener("click",async function(ev){
+  const t=ev.target;
+  if(t&&t.id==="a5diag"){
+    a5Msg("بيفحص…","");
+    const out=[];
+    const u="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(accId())+"?alt=media&key="+encodeURIComponent((CFG&&CFG.key)||"");
+    try{const r=await withTimeout(fetch(u,{cache:"no-store"}),8000);out.push("درايف: HTTP "+r.status+" — "+(await r.text()).slice(0,90))}
+    catch(e){out.push("درايف: فشل شبكة ("+(e&&e.name||"?")+": "+(e&&e.message||"")+")")}
+    try{const r2=await withTimeout(fetch("https://www.google.com/generate_204",{mode:"no-cors",cache:"no-store"}),6000);out.push("جوجل عام: تمام")}
+    catch(e){out.push("جوجل عام: فشل ("+(e&&e.name||"?")+")")}
+    out.push("onLine: "+(navigator.onLine?"نعم":"لأ")+" | referrer: "+(document.referrer||"فاضي"));
+    a5Msg(out.join(" — "),true);
+    return;
+  }
+  if(t&&t.id==="a5load"){
+    a5Msg("بيحمّل…","");
+    try{
+      const o=await accGet();
+      const us=Array.isArray(o.users)?o.users:[];
+      const tb=document.querySelector("#a5table tbody");
+      tb.innerHTML=us.length?us.map(a5Row).join(""):'<tr><td colspan="3" class="muted">مفيش إيميلات مسجلة في الأنشطة لسه.</td></tr>';
+      a5Msg(A5OFF?("عدد الإيميلات: "+us.length+" — من نسخة محفوظة (درايف مش رادّ، الحفظ مقفول)"):("عدد الإيميلات: "+us.length),true);
+    }catch(e){a5Msg("مش قادر أقرا ملف الأنشطة: "+e.message+" — جرّب «تحميل القائمة» تاني.",false)}
+    return;
+  }
+  if(t&&t.getAttribute&&t.hasAttribute("data-a5save")){
+    const tr=t.closest("tr"); if(!tr)return;
+    const h=tr.getAttribute("data-h");
+    const on=[].map.call(tr.querySelectorAll("input[data-a5s]"),function(i){return i.checked?i.getAttribute("data-a5s"):null}).filter(Boolean);
+    if(on.indexOf("acts")<0&&!confirm("هتشيل شاشة الأنشطة من الإيميل ده. نكمّل؟"))return;
+    if(A5OFF){a5Msg("مش هحفظ وانت على نسخة محفوظة — اضغط «تحميل القائمة» الأول لما درايف يرجع.",false);return}
+    try{
+      const o=await accGet();
+      const us=Array.isArray(o.users)?o.users:[];
+      let found=false;
+      for(var i=0;i<us.length;i++){if(us[i]&&us[i].h===h){us[i].s=on;us[i].u=Date.now();found=true;break}}
+      if(!found){a5Msg("الإيميل مش موجود في الملف",false);return}
+      o.at=Date.now();
+      await accPut(o);
+      a5Msg("اتحفظ ✓ ("+on.length+" شاشة)",true);
+    }catch(e){a5Msg("فشل الحفظ: "+e.message,false)}
+  }
+},false);
+</script>
+</body>
+</html>
+
+
+<style>
+/* ===== mobile ===== */
+html,body{max-width:100%;overflow-x:hidden}
+img,textarea,table{max-width:100%}
+@media (max-width:640px){
+  main,.wrap{padding:.55rem}
+  .card{padding:.8rem;border-radius:.8rem}
+  .card h2{font-size:.9rem}
+  .row{gap:.45rem}
+  .row .btn{flex:1 1 45%}
+  .btn{padding:.7rem .8rem;font-size:.88rem}
+  input,select,textarea{font-size:16px}
+  textarea{height:16rem;min-height:12rem}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  header,.topbar{padding:.65rem .8rem}
+  header h1,.topbar h1{font-size:.9rem}
+}
+
+</style>
