@@ -2529,6 +2529,7 @@ function render(){
   }
   PERM=permCalc();try{filterTrashForUser()}catch(e){};try{const _tb=$('#tabs');if(_tb)_tb.style.display=''}catch(e){}
   if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
+  try{sessionStorage.setItem('act5_view_v1',JSON.stringify({v:VIEW.v,id:VIEW.id||null,month:VIEW.month||''}))}catch(e){}
   try{document.body.classList.remove('gate-only')}catch(e){}
   try{document.body.classList.add('home-bg')}catch(e){}
   try{document.body.classList.toggle('on-budget',VIEW.v==='budget')}catch(e){}
@@ -2969,6 +2970,13 @@ try{applyBg()}catch(e){}
 try{applyCards()}catch(e){}
 try{migrateDebts()}catch(e){}
 try{GATE=loginSess()?'ok':'login'}catch(e){}
+try{var _sv=JSON.parse(sessionStorage.getItem('act5_view_v1')||'null');
+ if(_sv&&_sv.v){
+  var _flat=['home','journal','budget','kzn','debts','report','items','elbill','elec','profit','dist','trash','details','manage','look','pinv','sync','settings','acts'];
+  if(_flat.indexOf(_sv.v)>=0){VIEW={v:_sv.v,id:null,month:_sv.month||''}}
+  else if(_sv.v==='act'&&_sv.id&&actById(_sv.id)){VIEW={v:'act',id:_sv.id,month:''}}
+  else if(_sv.v==='stmt'&&_sv.id&&entById(_sv.id)){VIEW={v:'stmt',id:_sv.id,month:_sv.month||''}}
+ }}catch(e){}
 setTimeout(gateBoot,300);
 /* ?print=budget: نافذة الطباعة المستقلة — ترسم الميزانية وتطبع لوحدها */
 (function(){try{
