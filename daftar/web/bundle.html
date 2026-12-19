@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=88, _drop=false;
+  var _vc=89, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -246,7 +246,7 @@ async function shareBackup(content,name){
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
 const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
-const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',ledger:'دفتر الحسابات',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة الخمسة',dist:'توزيع المال'};
+const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',ledger:'دفتر الحسابات',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة الخمسة',dist:'توزيع المال'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme();
 const cfgGuest=()=>!isOwner()||!!S.cfgPrev;
@@ -789,6 +789,22 @@ function cfgUserModal(){const em=S.cfgUE||'';const L=CFGU();const r=L[em]||{hide
  return modalShell(em,`<p class="muted hint">علّم على اللي يظهر لهذا الإيميل. اللي مش معلّم بيتخفي.</p>
  <div style="max-height:22rem;overflow:auto">${CFGSCREENS.map(function(a){const k=a[0];const box=(BOXKEYS.filter(function(x){return x[0]===k})[0]||[,[]])[1];return `<div style="margin-top:.45rem"><label style="display:flex;gap:.35rem;align-items:center;font-weight:800;font-size:.9rem"><input type="checkbox" data-ucs="${k}" ${hs.indexOf(k)>=0?'':'checked'}> ${esc(snm(k))}</label>`+box.map(function(b){return `<label style="display:flex;gap:.35rem;align-items:center;padding:.1rem 1.2rem;font-size:.82rem"><input type="checkbox" data-ucb="${b[0]}" ${hb.indexOf(b[0])>=0?'':'checked'}> ${esc(b[1])}</label>`}).join('')+`</div>`}).join('')}</div>
  <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="cfguopen">رجوع</button><button class="btn" data-act="cfgusave">حفظ</button></div>`)}
+function nmxApply(){
+ const nm={};document.querySelectorAll('[data-nmx]').forEach(function(i){const k=i.getAttribute('data-nmx');const v=String(i.value||'').trim();if(v)nm[k]=v});
+ CFG.names=Object.assign({},(CFG.names||{}),nm);
+ CFGSCREENS.forEach(function(a){const k=a[0];if(!nm[k])delete CFG.names[k]});
+ try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}
+ try{names=CFG.names;sv(NMK,names)}catch(e){}
+ try{if(CFG.names.cash1){cash[1].s.title=CFG.names.cash1;saveCash(1)}}catch(e){}
+ try{if(CFG.names.bank){bank.s.title=CFG.names.bank;saveBank()}}catch(e){}
+}
+function namesModal(){
+ const rows=CFGSCREENS.map(function(a){const k=a[0];return `<div style="display:flex;gap:.5rem;align-items:center;padding:.4rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><div style="flex:1;font-size:.8rem;font-weight:800;opacity:.75">${esc(NMDEF[k]||k)}</div><input type="text" data-nmx="${k}" value="${esc(snm(k))}" maxlength="40" placeholder="${esc(NMDEF[k]||'')}" style="flex:1.4;padding:.5rem .6rem;border:1px solid #cbd5e1;border-radius:.5rem;font-size:.88rem;text-align:right"></div>`}).join('');
+ return modalShell('تغيير العناوين والشاشات',`<p class="muted hint" style="line-height:1.7;margin-bottom:.4rem">اكتب الاسم الجديد جنب كل شاشة، وبعدين اضغط «حفظ». الاسم بيتغير في كل الأماكن (الرئيسية، هيدر الشاشة، التحكم في العرض، التقارير) وعلى كل الأجهزة.</p>
+ <div style="max-height:20rem;overflow:auto">${rows}</div>
+ <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="mclose">إغلاق</button><button class="btn" data-act="nmxsave">حفظ</button></div>
+ <button class="btn" style="width:100%;margin-top:.5rem" data-act="nmxsavepub">حفظ ونشر للكل 🌍</button>`)
+}
 function cfgModal(){
  const rows=CFGSCREENS.map(([k,l])=>`<div style="display:flex;gap:.4rem;align-items:center;padding:.35rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><label style="display:flex;gap:.35rem;align-items:center;flex:1;font-size:.88rem"><input type="checkbox" data-cfgh="${k}" ${cfgHide(k)?'':'checked'}> ${esc(snm(k))}</label></div>`).join('');
  return modalShell('التحكم في العرض',`<p class="muted hint" style="margin-bottom:.5rem;line-height:1.6">الشاشات المعلّمة بتظهر للمستخدمين التانيين. الأسماء بتتغير من «تغيير العناوين والشاشات». إنت كصاحب البرنامج بتشوف كل حاجة دايماً.</p>${rows}
@@ -806,7 +822,7 @@ function privacyModal(){
  <p>النسخ الاحتياطي بيتحفظ في Google Drive بتاعك انت، مش عند المطوّر. ولو عايز سطرك يتمسح من السجل اطلب ده من صاحب البرنامج.</p>
  <button class="btn" style="width:100%;margin-top:.3rem" data-act="polopen">افتح سياسة الخصوصية كاملة</button>
  <button class="btn ghost" style="width:100%;margin-top:.4rem" data-act="mclose">إغلاق</button></div>`)}
-function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')return privacyModal();if(m==='rptsetup')return rptSetupModal();if(m==='cfg')return cfgModal();if(m==='cfgusers')return cfgUsersModal();if(m==='cfguser')return cfgUserModal();if(m==='reg')return regModal();
+function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')return privacyModal();if(m==='rptsetup')return rptSetupModal();if(m==='cfg')return cfgModal();if(m==='names')return namesModal();if(m==='cfgusers')return cfgUsersModal();if(m==='cfguser')return cfgUserModal();if(m==='reg')return regModal();
  if(m==='upd')return updModal();
  if(m==='patch')return patchModal();
  if(m==='carlog'||m==='carinfo'||m==='carrev')return carModal();
@@ -832,7 +848,7 @@ function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')retur
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>🛡 شاشة التحكم</b><p class="muted hint">لوحة صاحب البرنامج: المستخدمين والصلاحيات، تغيير باسورد المستخدمين، ونسخ البرنامج</p><a class="btn sm" style="margin-top:.4rem;display:inline-block;text-decoration:none" href="https://remonmarohero-dev.github.io/daftar/admin.html" target="_blank" rel="noopener">فتح شاشة التحكم</a></div>`:''}
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>عدّ النقدية وتسجيل الإيرادات والمصروفات</b><p class="muted hint">فتح عداد الخزينة الذكي</p><button class="btn sm" style="margin-top:.4rem" data-act="go" data-v="cash1">فتح</button></div>
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>عداد الإيداع البنكي</b><p class="muted hint">عدّ فئات البواكي والفركشن وطباعة تقرير إيداع</p><button class="btn sm" style="margin-top:.4rem" data-act="go" data-v="bank">فتح</button></div>
- ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>👁 تغيير العناوين والشاشات</b><p class="muted hint">غيّر أسماء الشاشات، واختار اللي يظهر للمستخدمين التانيين. (للمالك فقط)</p><button class="btn sm" style="margin-top:.4rem" data-act="cfgopen">تغيير العناوين</button></div>`:''}
+ ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>👁 تغيير العناوين والشاشات</b><p class="muted hint">غيّر أسماء الشاشات، واختار اللي يظهر للمستخدمين التانيين. (للمالك فقط)</p><button class="btn sm" style="margin-top:.4rem" data-act="namesopen">تغيير العناوين</button></div>`:''}
  ${canTheme()?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>🛠 أدوات المطور</b><p class="muted hint">تظهر لحساب صاحب البرنامج فقط — تحديث سريع بكود من غير تثبيت نسخة جديدة</p><button class="btn sm" style="margin-top:.4rem" data-act="patchopen">شاشة الكود</button></div>`:''}
  ${CFG&&CFG.reg&&CFG.reg.u?`<div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>قائمة المستخدمين</b><p class="muted hint">${regState()?'انت مسجّل: '+esc(regState().n||''):'سجّل اسمك اختيارياً'}</p><button class="btn sm" style="margin-top:.4rem" data-act="regopen">${regState()?'تعديل / حذف':'تسجيل'}</button></div>`:''}
  <div class="card" style="padding:.8rem;margin-bottom:.6rem"><b>تحديث البرنامج</b><p class="muted hint">نسخة التطبيق: <b dir="ltr">${APP_VN}</b> (كود <b dir="ltr">${APP_VC}</b>)</p>${(function(){const st=updStat(),lt=updLatest()||{},bv=updBv(),lv=+(lt.bundle&&lt.bundle.ver||0);const d=st&&st.t?new Date(st.t).toLocaleTimeString('ar-EG'):'—';const bd=bv?new Date(bv).toLocaleString('ar-EG'):'';const cl=bv?(bd+(lv?(bv>=lv?' — آخر نسخة':' — فيه أحدث'):'')):'مفيش (شغال على كود التطبيق)';const nb=updNeedBase(lt);return `<p class="muted hint" style="font-size:.72rem;line-height:1.7">آخر فحص: ${esc(d)} — ${esc(st&&st.m?st.m:'لسه مفيش فحص')}<br>كود السحابة: ${esc(cl)}<br>حالة التحديث: ${nb?'في نسخة أساس جديدة محتاجة تثبيت':'مفيش تحديث محتاج تثبيت — الكود بيتحدّث لوحده'}</p>${nb?'<button class="btn sm" data-act="updgo" style="margin-top:.4rem">تثبيت النسخة الجديدة</button>':''}`})()}<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem"><button class="btn sm" data-act="updnow">فحص التحديث الآن</button><button class="btn ghost sm" data-act="updinfo">فتح صفحة التحديث</button></div></div>
@@ -1235,7 +1251,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=88,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=89,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -1446,7 +1462,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
   try{localStorage.setItem(PK,v);localStorage.setItem(PKL,new Date().toLocaleString('ar-EG'))}catch(e){toast('تعذر حفظ الكود');break}
   patchSetTries(0);S.modal=null;render();toast('تم تطبيق الكود ✓');setTimeout(()=>{try{location.reload()}catch(e){patchRun()}},500);break}
  case'patchclear':{patchDrop();S.modal=null;render();toast('تم حذف الكود — رجعنا للنسخة الأصلية');setTimeout(()=>{try{location.reload()}catch(e){}},600);break}
- case'updgo':{const u1=S.upd||updLatest()||{};const l1=u1.apk||UPD_BASE+'apk.html';if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(l1);break}catch(e){}}window.open(l1,'_blank','noopener');break} case'updopen':{const u2=String(v||'');if(!u2)break;if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(u2);break}catch(e){}}window.open(u2,'_blank','noopener');break} case'updinfo':S.modal='upd';render();break; case'updnow':{toast('بيفحص التحديث...');updRun(true);break}
+ case'updgo':{const u1=S.upd||updLatest()||{};const l1=u1.apk||UPD_BASE+'apk.html';if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(l1);break}catch(e){}}window.open(l1,'_blank','noopener');break} case'updopen':{const u2=String(v||'');if(!u2)break;if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(u2);break}catch(e){}}window.open(u2,'_blank','noopener');break} case'namesopen':S.modal='names';render();break; case'nmxsave':{nmxApply();S.modal=null;toast('تم حفظ الأسماء');render();break} case'nmxsavepub':{nmxApply();S.modal=null;render();toast('بيتنشر للكل...');setTimeout(function(){try{cfgPub()}catch(e){}},400);break} case'updinfo':S.modal='upd';render();break; case'updnow':{toast('بيفحص التحديث...');updRun(true);break}
  case'updcheck':{toast('جاري التحقق من الإصدار...');updCheck(true).then(()=>{S.modal='upd';render();setTimeout(()=>toast(S.upd?'في نسخة أساس جديدة محتاجة تثبيت':'مفيش تحديث محتاج تثبيت — الكود محدّث ('+APP_VN+')'),120)});break}
  case'updcopy':{const u=updLink();try{navigator.clipboard.writeText(u).then(()=>toast('تم نسخ رابط التحميل'),()=>toast(u))}catch(e){toast(u)}break}
  case'upddis':S.upd=null;S.updDismiss=true;render();break;
