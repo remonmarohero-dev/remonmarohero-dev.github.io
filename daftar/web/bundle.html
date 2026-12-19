@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=95, _drop=false;
+  var _vc=96, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -859,10 +859,10 @@ function nmxApply(){
 function namesModal(){
  const rows=nmxRows(CFGSCREENS.map(function(a){return [a[0],NMDEF[a[0]]||a[1]]}));
  const rows2=nmxRows(ACT5TITLES);
- return modalShell('تغيير العناوين والشاشات',`<p class="muted hint" style="line-height:1.7;margin-bottom:.4rem">اكتب الاسم الجديد جنب كل شاشة، وبعدين اضغط «حفظ». الاسم بيتغير في كل الأماكن (الرئيسية، هيدر الشاشة، التحكم في العرض، التقارير) وعلى كل الأجهزة.</p>
+ return modalShell('تغيير العناوين والشاشات',`<p class="muted hint" style="line-height:1.7;margin-bottom:.4rem">اكتب الاسم الجديد جنب كل شاشة، وبعدين اضغط «حفظ للكل». الاسم بيتغير في كل الأماكن (الرئيسية، هيدر الشاشة، التحكم في العرض، التقارير) وبيوصل لكل الأجهزة على طول.</p>
  <div style="max-height:20rem;overflow:auto"><div class="muted" style="font-size:.78rem;font-weight:800;margin:.1rem 0 .1rem">شاشات دفتر</div>${rows}<div class="muted" style="font-size:.78rem;font-weight:800;margin:1rem 0 .1rem">شاشات جوه الأنشطة</div>${rows2}</div>
- <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="mclose">إغلاق</button><button class="btn" data-act="nmxsave">حفظ</button></div>
- <button class="btn" style="width:100%;margin-top:.5rem" data-act="nmxsavepub">حفظ ونشر للكل 🌍</button>`)
+ <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="mclose">إغلاق</button><button class="btn" data-act="nmxsavepub">حفظ للكل 🌍</button></div>
+ ${S.cfgPubMsg?`<p style="font-size:.82rem;margin:.35rem 0;font-weight:700">${esc(S.cfgPubMsg)}</p>`:''}`)
 }
 function cfgModal(){
  const rows=CFGSCREENS.map(([k,l])=>`<div style="display:flex;gap:.4rem;align-items:center;padding:.35rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><label style="display:flex;gap:.35rem;align-items:center;flex:1;font-size:.88rem"><input type="checkbox" data-cfgh="${k}" ${cfgHide(k)?'':'checked'}> ${esc(snm(k))}</label></div>`).join('');
@@ -871,9 +871,9 @@ function cfgModal(){
  <select data-cfpin style="width:100%;padding:.5rem;border-radius:.6rem;border:1px solid #cbd5e1;font-size:.9rem"><option value="all" ${(CFG.pin||'all')==='all'?'selected':''}>مفعّلة للجميع</option><option value="owner" ${CFG.pin==='owner'?'selected':''}>ليا أنا فقط (الباقي من غير رقم سري)</option><option value="none" ${CFG.pin==='none'?'selected':''}>مقفولة للجميع (بدون رقم سري)</option></select>
  <div class="muted" style="font-size:.8rem;font-weight:800;margin:.7rem 0 .2rem">الأقسام جوه كل شاشة</div>
  <div style="max-height:16rem;overflow:auto">${BOXKEYS.map(function(x){const sk=x[0],arr=x[1];const nm=snm(sk);return `<div style="margin-top:.4rem"><div class="muted" style="font-size:.76rem;font-weight:700">${esc(nm)}</div>`+arr.map(function(a){const k=a[0],l=a[1];return `<label style="display:flex;gap:.35rem;align-items:center;padding:.15rem 0;font-size:.84rem"><input type="checkbox" data-cfb="${k}" ${cfgBoxHide(k)?'':'checked'}> ${esc(l)}</label>`}).join('')+`</div>`}).join('')}</div>
- <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="mclose">إغلاق</button><button class="btn" data-act="cfgsave">حفظ</button></div>
- <button class="btn ghost" style="width:100%;margin-top:.5rem" data-act="cfguopen">👥 إعدادات حسب الإيميل</button><button class="btn" style="width:100%;margin-top:.5rem" data-act="cfgpub">🌍 نشر للكل</button>${S.cfgPubMsg?`<p style="font-size:.82rem;margin:.35rem 0;font-weight:700">${esc(S.cfgPubMsg)}</p>`:''}${S.cfgPubId?`<p class="muted hint" style="word-break:break-all;direction:ltr;text-align:left">${esc(S.cfgPubId)}</p>`:''}<button class="btn ghost" style="width:100%;margin-top:.5rem" data-act="cfgcopy">📋 نسخ الإعدادات (لإرسالها للنشر)</button>
- <p class="muted hint" style="margin-top:.4rem;line-height:1.5">«حفظ» بيطبق على جهازك بس. «نشر للكل» بيبعت الإعدادات لكل اللي عندهم البرنامج (من حسابك على جوجل درايف).</p>`)}
+ <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="mclose">إغلاق</button><button class="btn" data-act="cfgsavepub">حفظ للكل 🌍</button></div>
+ <button class="btn ghost" style="width:100%;margin-top:.5rem" data-act="cfguopen">👥 إعدادات حسب الإيميل</button>${S.cfgPubMsg?`<p style="font-size:.82rem;margin:.35rem 0;font-weight:700">${esc(S.cfgPubMsg)}</p>`:''}${S.cfgPubId?`<p class="muted hint" style="word-break:break-all;direction:ltr;text-align:left">${esc(S.cfgPubId)}</p>`:''}<button class="btn ghost" style="width:100%;margin-top:.5rem" data-act="cfgcopy">📋 نسخ الإعدادات (لإرسالها للنشر)</button>
+ <p class="muted hint" style="margin-top:.4rem;line-height:1.5">«حفظ للكل» بيحفظ عندك وبيبعت الإعدادات لكل اللي عندهم البرنامج على طول (من حسابك على جوجل درايف). مفيش حفظ محلي لوحده.</p>`)}
 function privacyModal(){
  return modalShell('الخصوصية',`<div style="font-size:.86rem;line-height:1.9">
  <p>بياناتك المحاسبية (الحسابات والقيود والخزينة) محفوظة على جهازك بس ومش بتتبعت للمطوّر.</p>
@@ -1340,7 +1340,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=95,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=96,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -1396,6 +1396,9 @@ const updBanner=()=>`<div class="updbar noprint" role="alert"><span>🔔 نسخ�
 setTimeout(()=>updCheck(true),5000);
 setTimeout(()=>{try{cfgLoad()}catch(e){updNote('فشل: '+(e&&e.message||e))}},2500);
 window.addEventListener('online',()=>{updCheck(true);try{cfgLoad()}catch(e){}});
+function cfgAuto(){try{if(document.hidden)return;if(S.modal)return;cfgLoad()}catch(e){}}
+setInterval(cfgAuto,300000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)cfgAuto()});
 /* ---------- PDF / print reports (v1.17) ---------- */
 const rptDt=d=>d?String(d):'—';
 function rptStamp(){const d=new Date(),D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],p=n=>String(n).padStart(2,'0');let h=d.getHours();const ap=h>=12?'م':'ص';h=h%12||12;return D[d.getDay()]+' '+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+'، '+h+':'+p(d.getMinutes())+' '+ap}
@@ -1553,7 +1556,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
   try{localStorage.setItem(PK,v);localStorage.setItem(PKL,new Date().toLocaleString('ar-EG'))}catch(e){toast('تعذر حفظ الكود');break}
   patchSetTries(0);S.modal=null;render();toast('تم تطبيق الكود ✓');setTimeout(()=>{try{location.reload()}catch(e){patchRun()}},500);break}
  case'patchclear':{patchDrop();S.modal=null;render();toast('تم حذف الكود — رجعنا للنسخة الأصلية');setTimeout(()=>{try{location.reload()}catch(e){}},600);break}
- case'updgo':{const u1=S.upd||updLatest()||{};const l1=u1.apk||UPD_BASE+'apk.html';if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(l1);break}catch(e){}}window.open(l1,'_blank','noopener');break} case'updopen':{const u2=String(v||'');if(!u2)break;if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(u2);break}catch(e){}}window.open(u2,'_blank','noopener');break} case'namesopen':S.modal='names';render();break; case'nmxsave':{nmxApply();S.modal=null;toast('تم حفظ الأسماء');render();break} case'nmxsavepub':{nmxApply();S.modal=null;render();toast('بيتنشر للكل...');setTimeout(function(){try{cfgPub()}catch(e){}},400);break} case'updinfo':S.modal='upd';render();break; case'updnow':{toast('بيفحص التحديث...');updRun(true);break}
+ case'updgo':{const u1=S.upd||updLatest()||{};const l1=u1.apk||UPD_BASE+'apk.html';if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(l1);break}catch(e){}}window.open(l1,'_blank','noopener');break} case'updopen':{const u2=String(v||'');if(!u2)break;if(window.AndroidBridge&&AndroidBridge.openUrl){try{AndroidBridge.openUrl(u2);break}catch(e){}}window.open(u2,'_blank','noopener');break} case'namesopen':S.modal='names';S.cfgPubMsg='';render();break; case'nmxsave':{nmxApply();S.modal=null;toast('تم حفظ الأسماء');render();break} case'nmxsavepub':{nmxApply();S.modal=null;render();toast('بيتنشر للكل...');setTimeout(function(){try{cfgPub()}catch(e){}},400);break} case'updinfo':S.modal='upd';render();break; case'updnow':{toast('بيفحص التحديث...');updRun(true);break}
  case'updcheck':{toast('جاري التحقق من الإصدار...');updCheck(true).then(()=>{S.modal='upd';render();setTimeout(()=>toast(S.upd?'في نسخة أساس جديدة محتاجة تثبيت':'مفيش تحديث محتاج تثبيت — الكود محدّث ('+APP_VN+')'),120)});break}
  case'updcopy':{const u=updLink();try{navigator.clipboard.writeText(u).then(()=>toast('تم نسخ رابط التحميل'),()=>toast(u))}catch(e){toast(u)}break}
  case'upddis':S.upd=null;S.updDismiss=true;render();break;
@@ -1561,12 +1564,13 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'polopen':{if(window.AndroidBridge)AndroidBridge.openUrl(POLU);else window.open(POLU,'_blank','noopener');break}
  case'cop':cashOp(v);break;
  case'cfgopen':{if(!canTheme()){toast('للمالك فقط');break}S.modal='cfg';render();break} case'themeopen':{if(!canTheme()){toast('للمالك فقط');break}S.modal='theme';render();break}
- case'cfgsave':{const hide=[],nm={},hb=[];CFGSCREENS.forEach(function(a){const k=a[0];const c=document.querySelector('[data-cfgh="'+k+'"]');if(c&&!c.checked)hide.push(k);const t=document.querySelector('[data-cfgn="'+k+'"]');if(t&&t.value.trim())nm[k]=t.value.trim()});document.querySelectorAll('[data-cfb]').forEach(function(c){if(!c.checked)hb.push(c.getAttribute('data-cfb'))});CFG={hide:hide,names:Object.assign({},(CFG.names||{}),nm),hideBox:hb,users:CFG.users||{},reg:CFG.reg,pin:(document.querySelector('[data-cfpin]')||{value:'all'}).value,at:Date.now()};try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}S.modal=null;toast('تم حفظ الإعدادات');render();break}
+ case'cfgsavepub':{const hide=[],nm=[],hb=[];CFGSCREENS.forEach(function(a){const k=a[0];const c=document.querySelector('[data-cfgh="'+k+'"]');if(c&&!c.checked)hide.push(k)});document.querySelectorAll('[data-cfb]').forEach(function(c){if(!c.checked)hb.push(c.getAttribute('data-cfb'))});CFG=Object.assign({},CFG,{hide:hide,names:Object.assign({},(CFG.names||{})),hideBox:hb,pin:(document.querySelector('[data-cfpin]')||{value:'all'}).value,at:Date.now()});try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}S.cfgPubMsg='بيتنشر للكل...';render();setTimeout(function(){try{cfgPub()}catch(e){S.cfgPubMsg='فشل النشر: '+(e&&e.message||e);render()}},350);break}
+ case'cfgsave':{const hide=[],nm={},hb=[];CFGSCREENS.forEach(function(a){const k=a[0];const c=document.querySelector('[data-cfgh="'+k+'"]');if(c&&!c.checked)hide.push(k);const t=document.querySelector('[data-cfgn="'+k+'"]');if(t&&t.value.trim())nm[k]=t.value.trim()});document.querySelectorAll('[data-cfb]').forEach(function(c){if(!c.checked)hb.push(c.getAttribute('data-cfb'))});CFG=Object.assign({},CFG,{hide:hide,names:Object.assign({},(CFG.names||{}),nm),hideBox:hb,pin:(document.querySelector('[data-cfpin]')||{value:'all'}).value,at:Date.now()});try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}S.modal=null;toast('تم حفظ الإعدادات');render();break}
  case'regopen':S.regMsg='';S.modal='reg';render();break;case'regsend':regSend(v);break;case'cfguopen':S.cfgUMsg='';S.modal='cfgusers';render();if(rgUrl())rgList().then(function(){render()});break;case'rgagree':try{localStorage.setItem(RGC,'1')}catch(x){}render();rgSync();break;case'rglogin':try{localStorage.setItem(RGC,'1')}catch(x){}S.modal='sync';syLogin();break;
  case'rgskip':try{localStorage.setItem(RGC,'1')}catch(x){}S.modal=null;S.view=localStorage.getItem(K.pin)?'lock':'chooser';render();toast('تقدر تسجل دخول جوجل بعدين من الإعدادات');break;case'rgstat':{const i=rgInfo(v);rgSet(v,null,i.st==='blocked'?'approved':'blocked');break}
  case'cfguadd':{const e=((document.querySelector('[data-cfue]')||{}).value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){S.cfgUMsg='اكتب إيميل صحيح';render();break}S.cfgUE=e;S.modal='cfguser';render();break}
  case'cfguedit':S.cfgUE=v;S.modal='cfguser';render();break;
- case'cfgudel':{const L=CFGU();delete L[v];try{localStorage.setItem(CFGUK,JSON.stringify(L))}catch(x){}if(CFG.users)delete CFG.users[sha256(v)];try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(x){}S.cfgUMsg='اتحذف. اضغط «نشر للكل» عشان يتطبق عند الناس';render();break}
+ case'cfgudel':{const L=CFGU();delete L[v];try{localStorage.setItem(CFGUK,JSON.stringify(L))}catch(x){}if(CFG.users)delete CFG.users[sha256(v)];try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(x){}S.cfgUMsg='اتحذف. اضغط «حفظ للكل» عشان يتطبق عند الناس';render();break}
  case'cfgusave':{const em=S.cfgUE;const hide=[],hb=[];document.querySelectorAll('[data-ucs]').forEach(function(c){if(!c.checked)hide.push(c.getAttribute('data-ucs'))});document.querySelectorAll('[data-ucb]').forEach(function(c){if(!c.checked)hb.push(c.getAttribute('data-ucb'))});const rule={hide:hide,hideBox:hb};const L=CFGU();L[em]=rule;try{localStorage.setItem(CFGUK,JSON.stringify(L))}catch(x){}CFG.at=Date.now();try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(x){}S.cfgUMsg='بيتحفظ...';S.modal='cfgusers';render();if(rgUrl())rgSet(em,rule,null);else{S.cfgUMsg='السجل مش متوصل — الإعدادات حسب الإيميل محتاجة السجل';render()}break}
  case'cfgprev':S.cfgPrev=true;S.cfgPrevEm=v||'';S.modal=null;S.view='chooser';render();break;
  case'cfgprevoff':S.cfgPrev=false;S.cfgPrevEm='';S.modal='cfgusers';S.view='chooser';render();break;
