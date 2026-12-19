@@ -892,7 +892,10 @@ function itemsCard(){
 }
 var HDREDIT=false;
 const TITLES=[['scr:home','الرئيسية'],['scr:acts','الأنشطة'],['scr:journal','القيود'],['scr:kzn','العداد'],['scr:budget','الميزانية'],['scr:items','بنود المصاريف'],['scr:elbill','فاتورة الكهرباء'],['scr:elec','الكهرباء'],['scr:profit','نسبة الأرباح'],['scr:dist','توزيع مال'],['scr:report','الملخص'],['scr:debts','المدينية'],['scr:settings','الإعدادات'],['hdr1','مطرانية البحر الأحمر للأقباط الأرثوذكس'],['hdr2','كنيسة الشهيد العظيم مارمينا العجايبي بالغردقة'],['hdr3','قطاع الأنبا صموئيل للخدمات']];
-function T(k,d){try{const m=(DATA&&DATA.titles)||{};const v=m[k];return (v&&String(v).trim())?String(v):d}catch(e){return d}}
+function dftNames(){try{const j=JSON.parse(localStorage.getItem('daftar_cfg_v1')||'null');return (j&&j.names)||null}catch(e){return null}}
+function T(k,d){try{
+  if(String(k).indexOf('scr:')===0){const n=dftNames();if(n&&n[k]&&String(n[k]).trim())return String(n[k])}
+  const m=(DATA&&DATA.titles)||{};const v=m[k];return (v&&String(v).trim())?String(v):d}catch(e){return d}}
 function titleOf(k){const row=TITLES.filter(function(x){return x[0]===k})[0];return T(k,row?row[1]:'')}
 function applyTitles(){
   try{
@@ -903,14 +906,15 @@ function applyTitles(){
 }
 function titlesCard(){
   const lab=function(k){return k==='hdr1'?'هيدر الميزانية':k==='hdr2'?'سطر الكنيسة':k==='hdr3'?'سطر القطاع':'عنوان شاشة'};
-  const rows=TITLES.map(function(r){return `<div class="brow"><span class="hint" style="min-width:6.2rem">${esc(lab(r[0]))}</span><input data-tk="${esc(r[0])}" value="${esc(titleOf(r[0]))}" style="flex:1;min-width:0;padding:.35rem .5rem;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:.8rem"></div>`}).join('');
+  const rows=TITLES.filter(function(r){return String(r[0]).indexOf('scr:')!==0}).map(function(r){return `<div class="brow"><span class="hint" style="min-width:6.2rem">${esc(lab(r[0]))}</span><input data-tk="${esc(r[0])}" value="${esc(titleOf(r[0]))}" style="flex:1;min-width:0;padding:.35rem .5rem;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:.8rem"></div>`}).join('');
   return `<div class="card"><b>تغيير العناوين</b>
-    <p class="hint">غيّر أي عنوان شاشة أو هيدر الميزانية. التغيير بيظهر في البرنامج وفي التقارير، وبيتزامن مع أجهزتك.</p>
+    <p class="hint">عناوين الشاشات بتتغير من إعدادات «دفتر» ← «تغيير العناوين والشاشات». هنا بس هيدر الميزانية وسطر الكنيسة وسطر القطاع.</p>
     ${rows}
-    <div style="display:flex;gap:.5rem;margin-top:.5rem"><button class="btn" style="flex:1" data-act="titlesave">حفظ العناوين</button><button class="btn ghost" style="flex:0 0 auto" data-act="titlereset">الأصل</button></div></div>`;
+    <div style="display:flex;gap:.5rem;margin-top:.5rem"><button class="btn" style="flex:1" data-act="titlesave">حفظ</button><button class="btn ghost" style="flex:0 0 auto" data-act="titlereset">الأصل</button></div></div>`;
 }
 const HDRD={l1:'مطرانية البحر الأحمر للأقباط الأرثوذكس',l2:'كنيسة الشهيد العظيم مارمينا العجايبي بالغردقة',l3:'قطاع الأنبا صموئيل للخدمات'};
 function hdrDef(){return {l1:T('hdr1',HDRD.l1),l2:T('hdr2',HDRD.l2),l3:T('hdr3',HDRD.l3)}}
+window.addEventListener('storage',function(e){try{if(e&&e.key==='daftar_cfg_v1'){render();applyChurch()}}catch(_){}});
 function applyChurch(){try{const h=hdrDef();const el=document.querySelector('.church');if(el)el.textContent=h.l1+' - '+h.l2+' - '+h.l3}catch(e){}}
 function hdrSave(){
   const g=function(id){const el=document.getElementById(id);return el?String(el.value||'').trim():''};
@@ -2232,7 +2236,7 @@ document.addEventListener('click',ev=>{
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
   else if(a==='home'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='journal'||a==='budget'||a==='kzn'||a==='debts'||a==='tab:acts'){const vv=a==='tab:acts'?'acts':a;VIEW={v:vv,id:null,month:''};render();window.scrollTo(0,0)}
-  else if(a==='titlesave'){const m={};document.querySelectorAll('[data-tk]').forEach(function(i){const v=String(i.value||'').trim();if(v)m[i.getAttribute('data-tk')]=v});DATA.titles=m;save();applyChurch();render();toast('اتحفظت العناوين ✓')}
+  else if(a==='titlesave'){const m={};document.querySelectorAll('[data-tk]').forEach(function(i){const v=String(i.value||'').trim();if(v)m[i.getAttribute('data-tk')]=v});DATA.titles=Object.assign({},(DATA.titles||{}),m);save();applyChurch();render();toast('اتحفظت العناوين ✓')}
   else if(a==='titlereset'){DATA.titles={};save();applyChurch();render();toast('رجعت الأسماء الأصلية')}
   else if(a==='hdredit'){HDREDIT=true;render();window.scrollTo(0,document.body.scrollHeight);return}
   else if(a==='hdrcancel'){HDREDIT=false;render()}
