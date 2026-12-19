@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=91, _drop=false;
+  var _vc=92, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -1040,9 +1040,9 @@ function vCar(){const V=carView(),i=carData.info;
  <div data-box="car.revs"><div style="font-weight:800;margin:.8rem 0 .4rem">💰 الإيرادات (${V.rsel.length})</div>${rrows||'<div class="card muted" style="padding:1rem;text-align:center">لا توجد إيرادات في هذه الفترة</div>'}</div></main>`}
 
 /* ---------- مقارنة استهلاك البنزين والغاز من عداد الكيلومتر ---------- */
-function carFuelCmp(){
+function carFuelData(){
  const logs=(carData.logs||[]).filter(l=>l&&(+l.km>0));
- if(logs.length<4)return '';
+ if(logs.length<4)return {res:[],best:null};
  const kinds=[['petrol','⛽ بنزين','لتر'],['gas','🔥 غاز','متر مكعب']];
  const res=[];
  kinds.forEach(k=>{
@@ -1053,12 +1053,15 @@ function carFuelCmp(){
    const L=+arr[i].lit||0;
    if(d>0&&L>0){dist+=d;lit+=L;cost+=(+arr[i].cost||0);pairs++}
   }
-  if(pairs>0&&dist>0&&lit>0)res.push({k:k[0],label:k[1],unit:k[2],dist:dist,lit:lit,cost:cost,pairs:pairs,
-    per:dist/lit,cpk:cost/dist,cpkRaw:(cost/dist)});
+  if(pairs>0&&dist>0&&lit>0)res.push({k:k[0],label:k[1],unit:k[2],dist:dist,lit:lit,cost:cost,pairs:pairs,per:dist/lit,cpk:cost/dist,cpkRaw:(cost/dist)});
  });
- if(res.length<1)return '';
  let best=null;res.forEach(r=>{if(!best||r.cpk<best.cpk)best=r});
- const cards=res.map(r=>{
+ return {res:res,best:best};
+}
+function carFuelCmp(){
+ const _D=carFuelData(),res=_D.res,best=_D.best;
+ if(!res.length)return '';
+const cards=res.map(r=>{
   const win=(best&&r.k===best.k&&res.length>1);
   return `<div class="card" style="padding:.6rem .8rem;margin-bottom:.5rem;border-right:5px solid ${r.k==='gas'?'#0891b2':'#dc2626'}${win?';box-shadow:0 0 0 2px #16a34a inset':''}">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem">
@@ -1103,7 +1106,7 @@ function carXls(){const V=carView();if(!V.sel.length&&!V.rsel.length){toast('ل�
  const rows=V.sel.map((l,k)=>`<tr><td>${k+1}</td><td>${esc(l.d)}</td><td>${p2(l.h)}:${p2(l.m)}</td><td>${l.km}</td><td>${carCat(l.cat)[2]}</td><td>${l.lit!==''&&l.lit!=null?l.lit:''}</td><td>${l.pr?l.pr:''}</td><td>${esc(l.desc||'')}</td><td>${esc(l.who||'')}</td><td>${l.cost}</td></tr>`).join('');
  const mk=Object.keys(V.months).sort().reverse().map(k=>{const M=V.months[k];return`<tr><td>${esc(k)}</td>${CARCATS.map(c=>`<td>${M.c[c[0]]||0}</td>`).join('')}<td><b>${M.t}</b></td><td>${M.r||0}</td><td><b>${(M.r||0)-M.t}</b></td></tr>`}).join('');
  const rr=V.rsel.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.d)}</td><td>${esc(r.desc)}</td><td>${r.amt}</td></tr>`).join('');
- download('\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><h2>'+esc(snm('car'))+''+(i.plate?' - '+esc(i.plate):'')+'</h2><p>تاريخ الترخيص: '+esc(i.lic||'-')+' | انتهاء الترخيص: '+esc(i.exp||'-')+'</p><h3>السجلات '+(carAll?'(كل الشهور)':'- '+esc(carMonthLabel(carMonth)))+`</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>م</th><th>التاريخ</th><th>الوقت</th><th>العداد (كم)</th><th>النوع</th><th>اللترات / المتر</th><th>سعر الوحدة</th><th>الوصف</th><th>الفني / المكان</th><th>التكلفة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#e0e7ff;font-weight:bold"><td colspan="9">الإجمالي</td><td>${V.all}</td></tr></tfoot></table><h3>الإيرادات</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#166534;color:#fff"><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rr}</tbody><tfoot><tr style="background:#dcfce7;font-weight:bold"><td colspan="3">إجمالي الإيرادات</td><td>${V.rall}</td></tr></tfoot></table><h3>الملخص الشهري (مصاريف حسب النوع، الإيرادات، الصافي)</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>الشهر</th>${CARCATS.map(c=>'<th>'+c[2]+'</th>').join('')}<th>إجمالي المصاريف</th><th>الإيرادات</th><th>الصافي</th></tr></thead><tbody>${mk}</tbody></table></body></html>`,'application/vnd.ms-excel;charset=utf-8','مصاريف_السيارة_'+today()+'.xls');toast('تم حفظ ملف Excel')}
+ download('\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><h2>'+esc(snm('car'))+''+(i.plate?' - '+esc(i.plate):'')+'</h2><p>تاريخ الترخيص: '+esc(i.lic||'-')+' | انتهاء الترخيص: '+esc(i.exp||'-')+'</p><h3>السجلات '+(carAll?'(كل الشهور)':'- '+esc(carMonthLabel(carMonth)))+`</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>م</th><th>التاريخ</th><th>الوقت</th><th>العداد (كم)</th><th>النوع</th><th>اللترات / المتر</th><th>سعر الوحدة</th><th>الوصف</th><th>الفني / المكان</th><th>التكلفة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#e0e7ff;font-weight:bold"><td colspan="9">الإجمالي</td><td>${V.all}</td></tr></tfoot></table><h3>الإيرادات</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#166534;color:#fff"><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rr}</tbody><tfoot><tr style="background:#dcfce7;font-weight:bold"><td colspan="3">إجمالي الإيرادات</td><td>${V.rall}</td></tr></tfoot></table>${(function(){const F=carFuelData();if(!F.res.length)return '<h3>مقارنة البنزين والغاز</h3><p>محتاج 4 سجلات على الأقل (تعبئتين من كل نوع) عشان المقارنة تطلع.</p>';const rr2=F.res.map(r=>'<tr><td>'+esc(r.label)+'</td><td>'+Math.round(r.dist)+'</td><td>'+(+r.lit.toFixed(2))+'</td><td>'+(+r.per.toFixed(2))+'</td><td>'+(+r.cpk.toFixed(3))+'</td><td>'+(Math.round(r.cost*100)/100)+'</td></tr>').join('');return '<h3>مقارنة البنزين والغاز</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead><tr><th>النوع</th><th>المسافة (كم)</th><th>الكمية</th><th>الاستهلاك (كم/وحدة)</th><th>التكلفة لكل كم</th><th>التكلفة الكلية</th></tr></thead><tbody>'+rr2+'</tbody></table>'})()}<h3>الملخص الشهري (مصاريف حسب النوع، الإيرادات، الصافي)</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>الشهر</th>${CARCATS.map(c=>'<th>'+c[2]+'</th>').join('')}<th>إجمالي المصاريف</th><th>الإيرادات</th><th>الصافي</th></tr></thead><tbody>${mk}</tbody></table></body></html>`,'application/vnd.ms-excel;charset=utf-8','مصاريف_السيارة_'+today()+'.xls');toast('تم حفظ ملف Excel')}
 const SYK='daftar_sync_v1';let sy=ld(SYK,{});sy={h:{},t:{},dead:{},tok:null,last:0,fid:'',init:false,...sy,busy:false};
 const SYNC_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com',SYNC_SEC='',SYSC='https://www.googleapis.com/auth/drive.file',SYNAME='daftar-sync.json';
 const SYT='daftar_sync_tok_v1';
@@ -1256,7 +1259,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=91,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=92,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -1378,7 +1381,9 @@ function vReport(){const r=S.rpt;if(!r)return'';
   const meta=`<div class="rptinfo"><div><span>رقم اللوحة</span><b>${esc(i.plate||'—')}</b></div><div><span>انتهاء الترخيص</span><b dir="ltr">${esc(i.exp||'—')}</b></div><div><span>الفترة</span><b>${(r.from||r.to)?esc(rptRange(r.from,r.to)):(carAll?'كل الشهور':esc(carMonthLabel(carMonth)))}</b></div></div><div class="rptboxes">${rptBox('إجمالي الإيرادات',fmt(V.rall),'#15803d')}${rptBox('إجمالي المصاريف',fmt(V.all),'#b91c1c')}${rptBox('الصافي',fmt(V.rall-V.all),'var(--primary)')}</div>`;
   const body=`<div class="rptsec">المصاريف</div><table class="rpttb"><thead><tr><th>م</th><th>التاريخ</th><th>النوع</th><th>البيان</th><th>العداد (كم)</th><th>التكلفة</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty">لا توجد مصاريف</td></tr>'}</tbody><tfoot><tr><td colspan="5">إجمالي المصاريف</td><td dir="ltr" class="n">${fmt(V.all)}</td></tr></tfoot></table>
   <div class="rptsec">الإيرادات</div><table class="rpttb"><thead><tr><th>م</th><th>التاريخ</th><th colspan="3">البيان</th><th>المبلغ</th></tr></thead><tbody>${rr||'<tr><td colspan="6" class="empty">لا توجد إيرادات</td></tr>'}</tbody><tfoot><tr><td colspan="5">إجمالي الإيرادات</td><td dir="ltr" class="n">${fmt(V.rall)}</td></tr></tfoot></table>`;
-  return rptShell(snm('car'),i.plate?('لوحة '+i.plate):'مصاريف وإيرادات السيارة',meta,body)}
+  const _F=carFuelData();
+  const fbody=_F.res.length?('<div class="rptsec">مقارنة البنزين والغاز</div><table class="rpttb"><thead><tr><th>النوع</th><th>المسافة (كم)</th><th>الكمية</th><th>الاستهلاك (كم/وحدة)</th><th>التكلفة لكل كم</th><th>التكلفة الكلية</th></tr></thead><tbody>'+_F.res.map(r=>`<tr><td>${esc(r.label)}</td><td dir="ltr" class="n">${fmtN(Math.round(r.dist))}</td><td dir="ltr" class="n">${fmtN(+r.lit.toFixed(2))} ${esc(r.unit)}</td><td dir="ltr" class="n">${fmtN(+r.per.toFixed(2))}</td><td dir="ltr" class="n">${fmtN(+r.cpk.toFixed(3))}</td><td dir="ltr" class="n"><b>${fmtN(Math.round(r.cost*100)/100)}</b></td></tr>`).join('')+'</tbody></table>'+(_F.best&&_F.res.length>1?`<div class="rptnote">الأوفر: ${esc(_F.best.label)} — ${fmtN(+_F.best.cpk.toFixed(3))} لكل كم</div>`:'')):'';
+  return rptShell(snm('car'),i.plate?('لوحة '+i.plate):'مصاريف وإيرادات السيارة',meta,body+fbody)}
  return''}
 function rptSetupModal(){const f=S.rptForm||{};const t=f.kind==='ent'?'كشف حساب: '+((ledger.entities.find(x=>x.id===f.id)||{}).name||''):(f.kind==='car'?'تقرير مصاريف السيارة بفترة':'تقرير جرد الخزنة');
  return modalShell(t,`<div class="fg"><label for="rf">من تاريخ (اتركه فاضي = من البداية)</label><input id="rf" type="date" data-rpt="from" value="${esc(f.from||'')}"></div><div class="fg"><label for="rt">إلى تاريخ (اتركه فاضي = لحد النهاردة)</label><input id="rt" type="date" data-rpt="to" value="${esc(f.to||'')}"></div>
