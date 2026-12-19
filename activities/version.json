@@ -1,9 +1,9 @@
 {
  "versionCode": 26,
  "versionName": "1",
- "code": 82,
+ "code": 83,
  "app": "https://remonmarohero-dev.github.io/activities/web/",
- "apk": "https://remonmarohero-dev.github.io/download/activities.apk",
- "win": "https://remonmarohero-dev.github.io/download/activities-windows.zip",
+ "apk": "https://remonmarohero-dev.github.io/d.apk",
+ "win": "https://remonmarohero-dev.github.io/d.zip",
  "page": "https://remonmarohero-dev.github.io/activities/"
 }
