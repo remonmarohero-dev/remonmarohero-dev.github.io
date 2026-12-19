@@ -43,8 +43,8 @@ th{font-weight:800;color:#334155;font-size:.78rem}
 <main>
   <div class="card" id="linksCard">
     <h2>اللينكات — جاهزة للبعت بعد أى تحديث</h2>
-    <p class="muted">الثلاثة دول ثابتين: كل واحد فيهم بينزّل آخر نسخة لوحده، ومش بيتغيروا مع أي تحديث.</p>
-    <div id="lkRows"><div class="lk"><span class="nm">أندرويد</span><a class="u" href="https://remonmarohero-dev.github.io/d.apk" target="_blank" rel="noopener">https://remonmarohero-dev.github.io/d.apk</a><button data-cp="https://remonmarohero-dev.github.io/d.apk">نسخ</button></div><div class="lk"><span class="nm">ويندوز</span><a class="u" href="https://remonmarohero-dev.github.io/d.zip" target="_blank" rel="noopener">https://remonmarohero-dev.github.io/d.zip</a><button data-cp="https://remonmarohero-dev.github.io/d.zip">نسخ</button></div><div class="lk"><span class="nm">متصفح</span><a class="u" href="https://remonmarohero-dev.github.io/w" target="_blank" rel="noopener">https://remonmarohero-dev.github.io/w</a><button data-cp="https://remonmarohero-dev.github.io/w">نسخ</button></div></div>
+    <p class="muted">الثلاثة دول ثابتين: كل واحد فيهم بيوصّل لآخر نسخة لوحده، ومش بيتغيروا مع أي تحديث — ومن غير أي اسم مستخدم في اللينك.</p>
+    <div id="lkRows"><div class="lk"><span class="nm">أندرويد</span><a class="u" href="https://spoo.me/daftar-apk" target="_blank" rel="noopener">spoo.me/daftar-apk</a><button data-cp="https://spoo.me/daftar-apk">نسخ</button></div><div class="lk"><span class="nm">ويندوز</span><a class="u" href="https://spoo.me/daftar-win" target="_blank" rel="noopener">spoo.me/daftar-win</a><button data-cp="https://spoo.me/daftar-win">نسخ</button></div><div class="lk"><span class="nm">متصفح</span><a class="u" href="https://spoo.me/daftar-web" target="_blank" rel="noopener">spoo.me/daftar-web</a><button data-cp="https://spoo.me/daftar-web">نسخ</button></div></div>
     <div class="row"><button class="btn" id="lkAll">نسخ كل اللينكات</button><span class="muted" id="lkDone"></span></div>
   </div>
 
@@ -52,8 +52,7 @@ th{font-weight:800;color:#334155;font-size:.78rem}
   <div class="card" id="qyoodCard">
     <h2>قيود محاسبية</h2>
     <p class="muted">برنامج منفصل عن دفتر — إيراد ومصروف لكل نشاط.</p>
-    <div class="row"><span class="nm">متصفح</span><span class="u">https://remonmarohero-dev.github.io/activities/web/</span><button data-cp="https://remonmarohero-dev.github.io/activities/web/">نسخ</button></div>
-    <div class="row"><span class="nm">إصدار الكود</span><span class="u">https://remonmarohero-dev.github.io/activities/version.json</span><button data-cp="https://remonmarohero-dev.github.io/activities/version.json">نسخ</button></div>
+    <div class="row"><span class="nm">متصفح</span><a class="u" href="https://spoo.me/daftar-act5" target="_blank" rel="noopener">spoo.me/daftar-act5</a><button data-cp="https://spoo.me/daftar-act5">نسخ</button></div>
   </div>
   <div class="card" id="pinResetCard">
     <h2>لو نسيت الرقم السري</h2>
@@ -569,7 +568,7 @@ boot();
   var b=ev.target.closest('button[data-cp]');
   if(b){copyText(b.getAttribute('data-cp')).then(function(ok){done(ok?'اتنسخ ✓':'مش قادر أنسخ')});return}
   if(ev.target.closest('#lkAll')){
-   var all=[].map.call(document.querySelectorAll('#lkRows .row'),function(r){return r.querySelector('.nm').textContent+': '+r.querySelector('.u').textContent});
+   var all=[].map.call(document.querySelectorAll('#lkRows .lk'),function(r){return r.querySelector('.nm').textContent+': '+r.querySelector('.u').textContent});
    copyText(all.join('\n')).then(function(ok){done(ok?'كل اللينكات اتنسخت ✓':'مش قادر أنسخ')});
   }
  });
