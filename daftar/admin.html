@@ -404,24 +404,49 @@ async function driveRead(id){
   }
 }
 async function currentBundle(){
+  /* ١) النسخة المنشورة فعلاً على الموقع (نفس المسار اللي البرنامج بيحمّل منه) */
+  try{
+    const r=await fetch("web/bundle.html?h="+Date.now(),{cache:"no-store"});
+    if(r.ok){const t=await r.text();
+      if(t&&t.length>50000&&t.indexOf("data-act")>0&&t.indexOf("</html>")>0)
+        return {id:"daftar/web/bundle.html",kind:"site",text:t};}
+  }catch(e){}
+  /* ٢) نسخة درايف لو ملف الإعدادات فيه بندل */
   let s={};try{s=await loadSettings()||{}}catch(e){}
-  if(s.bundle&&s.bundle.id) return {id:s.bundle.id,kind:"bundle"};
+  if(s.bundle&&s.bundle.id){
+    try{const t=await driveRead(s.bundle.id);
+      if(t&&t.length>50000&&t.indexOf("data-act")>0) return {id:s.bundle.id,kind:"bundle",text:t};
+    }catch(e){}
+  }
+  /* ٣) أي لينك درايف قديم في version.json */
   const v=await (await fetch("version.json?h="+Date.now(),{cache:"no-store"})).json().catch(()=>({}));
   const m=String(v&&v.html||"").match(/[?&]id=([A-Za-z0-9_-]{20,})/);
-  return m?{id:m[1],kind:"builtin"}:null;
+  if(m){try{const t=await driveRead(m[1]); if(t) return {id:m[1],kind:"builtin",text:t}}catch(e){}}
+  return null;
+}
+function codeGate(){
+  const box=$("#codeBox"), btn=$("#codeSave"), info=$("#codeInfo");
+  if(!box||!btn)return;
+  const err=codeValid(box.value);
+  btn.disabled=!!err;
+  btn.style.opacity=err?".5":"1";
+  btn.title=err?("مش هينفع تحفظ: "+err):"حفظ ونشر";
+  if(info&&!box.value)info.textContent="";
 }
 $("#codeLoad").onclick=async()=>{
   msg($("#codeMsg"),"بيحمّل…","");
   try{
     const cur=await currentBundle();
     if(!cur){msg($("#codeMsg"),"مفيش نسخة منشورة من اللوحة، ومش لاقي نسخة الموقع كمان.",false);return}
-    const txt=await driveRead(cur.id);
-    $("#codeBox").value=txt; $("#codeInfo").textContent=cur.id;
+    const txt=cur.text||await driveRead(cur.id);
+    $("#codeBox").value=txt; $("#codeInfo").textContent=cur.id; codeGate();
     msg($("#codeMsg"),(cur.kind==="bundle"
       ? "دي النسخة المعدّلة المنشورة من اللوحة ("+txt.length+" حرف)."
-      : "مفيش تعديلات منشورة لسه — دي نسخة الموقع الأصلية ("+txt.length+" حرف)."),"ok");
+      : "دي النسخة المنشورة على الموقع دلوقتي ("+txt.length+" حرف)."),"ok");
   }catch(e){msg($("#codeMsg"),"مش قادر أقرا الكود من درايف — "+whyErr(e),false)}
 };
+$("#codeBox").addEventListener("input",codeGate);
+codeGate();
 $("#codeCheck").onclick=()=>{const err=codeValid($("#codeBox").value);msg($("#codeMsg"),err||"الفحص تمام ✓",err?false:true)};
 $("#codeSave").onclick=async()=>{
   const txt=$("#codeBox").value;
