@@ -1126,6 +1126,36 @@ function hdrSave(){
   const l1=g('hdr1')||HDRD.l1,l2=g('hdr2')||HDRD.l2,l3=g('hdr3')||HDRD.l3;
   DATA.titles=DATA.titles||{};DATA.titles['hdr1']=l1;DATA.titles['hdr2']=l2;DATA.titles['hdr3']=l3;save();HDREDIT=false;applyChurch();render();toast('اتحفظ الهيدر ✓');
 }
+function detailsView(){
+  const bAll=!!VIEW.bAll;
+  const bm=bAll?'':(VIEW.month||curMonth());
+  let open=+DATA.opening||0;
+  if(bm){allEntries().forEach(r=>{const d=String(r.e.date||'');if(d&&d<monthStart(bm)){const v=entVals(r.e);open+=v.inc+v.add+v.settle-v.exp}});open=Math.round(open*100)/100}
+  let totInc=0,totExp=0;
+  const BV=DATA.view||{},AH=BV.aHide||{};
+  DATA.acts.filter(a=>!AH[a.id]).forEach(a=>{
+    const t=sumOf(a);
+    const pct=(a.pct===undefined?30:+a.pct)||0;
+    const pctAmt=Math.round(t.inc*pct)/100;
+    const elec=elShare(a);
+    totInc+=t.inc;totExp+=t.exp+t.settle+pctAmt+elec;
+  });
+  const net=open+totInc-totExp;
+  return `<div style="margin-bottom:.5rem"><button class="btn ghost sm" data-act="tab:budget">رجوع للميزانية</button></div>
+  ${itemsCard()}
+  ${budgetEntriesCard()}
+  <div class="card"><h2>رصيد أول المدة</h2>
+    <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
+    <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
+  </div>
+  <div class="card"><h2>الملخص الكلي</h2>
+    <div class="brow"><span>رصيد أول المدة</span><b>${fmt(open)}</b></div>
+    <div class="brow"><span>إجمالي الإيرادات</span><b>${fmt(totInc)}</b></div>
+    <div class="brow"><span>إجمالي المصروفات</span><b>${fmt(totExp)}</b></div>
+    <div class="btot"><span>الصافي</span><b style="color:${net<0?'var(--bad)':'var(--ok)'}">${fmt(net)}</b></div>
+    <div style="margin-top:.6rem"><button class="btn" data-act="print">طباعة / PDF</button></div>
+  </div>`;
+}
 function itemsView(){
   return `<div style="margin-bottom:.5rem"><button class="btn ghost sm" data-act="tab:budget">رجوع للميزانية</button></div>`+itemsCard();
 }
@@ -1214,20 +1244,7 @@ function budgetView(){
       ${pairs||''}
     </div>
     ${DATA.acts.length?'':'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
-    <div class="card noprint"><h2>بنود المصاريف</h2>
-      <p class="hint">بقت شاشة لوحدها — تعديل وإضافة وحذف بنود المصروف.</p>
-      <button class="btn sm" style="margin-top:.4rem" data-act="items">فتح بنود المصاريف</button></div>
-    <div class="card bsec"><h2>رصيد أول المدة</h2>
-      <div class="form entryForm"><div><label>المبلغ</label><input type="number" id="openBal" value="${open}" inputmode="decimal"></div>
-      <div style="align-self:end"><button class="btn ghost" data-act="saveopen">حفظ</button></div></div>
-    </div>
-    <div class="card"><h2>الملخص الكلي</h2>
-      <div class="brow"><span>رصيد أول المدة</span><b>${fmt(open)}</b></div>
-      <div class="brow"><span>إجمالي الإيرادات</span><b>${fmt(totInc)}</b></div>
-      <div class="brow"><span>إجمالي المصروفات</span><b>${fmt(totExp)}</b></div>
-      <div class="btot"><span>الصافي</span><b style="color:${net<0?'var(--bad)':'var(--ok)'}">${fmt(net)}</b></div>
-      <div style="margin-top:.6rem"><button class="btn" data-act="print">طباعة / PDF</button></div>
-    </div>
+    <div class="noprint" style="margin:.2rem 0 .6rem"><button class="btn ghost sm" data-act="details" style="font-weight:900">التفاصيل (بنود المصاريف · قيود الشهر · رصيد أول المدة · الملخص)</button></div>
     ${HDREDIT?`<div class="card noprint"><h2>هيدر الميزانية والتقارير</h2>
       <p class="hint">الكلام ده بيظهر فوق الميزانية وفي كل التقارير والطباعة. اكتبه مرة واحدة ويثبت.</p>
       <div class="form entryForm">
@@ -2253,7 +2270,7 @@ function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['items','بنود المصاريف'],['elbill','فاتورة الكهرباء'],['elec','الكهرباء'],['profit','نسبة الأرباح'],['dist','توزيع مال'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['acts','journal','kzn','budget','elbill','elec','profit','dist','report'];
 const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','jedit','jeditcancel','jeditsave','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','dadd2','ddel2','dgo','distpost','distlogdel','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff','trashopen','trashrestore','trashpurge','trashempty'];
-function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':(v==='items'?'budget':v)))}
+function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':((v==='items'||v==='details')?'budget':v)))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
 async function accProveOwner(){
   const id=(CFG&&CFG.access&&CFG.access.id)||'';if(!id)return false;
@@ -2436,13 +2453,13 @@ function render(){
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
-  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='trash'?'سلة المحذوفات':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='items'?'بنود المصاريف':VIEW.v==='elbill'?'فاتورة الكهرباء':VIEW.v==='elec'?'الكهرباء':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':'الأنشطة'));
+  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='settings'?'الإعدادات':VIEW.v==='trash'?'سلة المحذوفات':VIEW.v==='details'?'التفاصيل':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='items'?'بنود المصاريف':VIEW.v==='elbill'?'فاتورة الكهرباء':VIEW.v==='elec'?'الكهرباء':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':'الأنشطة'));
   try{if(!stt&&!a&&VIEW.v&&/^scr:/.test('scr:'+VIEW.v))$('#ttl').textContent=titleOf('scr:'+VIEW.v)}catch(e){}
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':VIEW.v==='dist'?'توزيع الأوراق على الأشخاص':'إيراد ومصروف لكل نشاط';
   $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
-  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='elbill'?elBillView():VIEW.v==='elec'?elecView():VIEW.v==='profit'?profitView():VIEW.v==='dist'?distView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='rpt'?rptView():reportView())
+  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='elbill'?elBillView():VIEW.v==='elec'?elecView():VIEW.v==='profit'?profitView():VIEW.v==='dist'?distView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='details'?detailsView():VIEW.v==='rpt'?rptView():reportView())
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   applyPerm();applyTitles();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -2475,6 +2492,7 @@ document.addEventListener('click',ev=>{
   else if(a==='saveact'){saveActSettings()}
   else if(a==='del'){delEntry(t.dataset.eid)}
   else if(a==='print'){pfDateSet();window.print()}
+  else if(a==='details'){VIEW={v:'details',id:null,month:VIEW.month,bAll:VIEW.bAll};render();window.scrollTo(0,0)}
   else if(a==='printbudget'){pfDateSet();try{document.body.classList.add('printbudget')}catch(e){};setTimeout(function(){try{window.print()}catch(e){}},80);setTimeout(function(){try{document.body.classList.remove('printbudget')}catch(e){}},2500)}
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){pfDateSet();window.print()}
