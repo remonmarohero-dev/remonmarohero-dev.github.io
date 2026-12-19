@@ -20,7 +20,7 @@
  if(!b||!b.html||typeof b.html!=='string')return;
  /* نسخة محفوظة أقدم من النسخة المثبتة نفسها = قديمة، تتشال عشان الجديد يظهر */
  try{
-  var _vc=84, _drop=false;
+  var _vc=85, _drop=false;
   if((+b.ver||0)>0&&(+b.ver)<_vc)_drop=true;
   /* كمان: لو الكود المحفوظ نفسه متبني على نسخة أقدم من نسخة التطبيق */
   var _mm=String(b.html).match(/const APP_VC=(\d+)/);
@@ -284,7 +284,7 @@ async function bundleFetch(id,ver){try{
 async function cfgLoad(){updNote('بدأ الفحص');try{const r=await ft(fetch(UPD_BASE+'config.json?h='+Math.floor(Date.now()/3600000),{cache:'no-store'}),6000);if(!r.ok){updNote('ملف الإعدادات: خطأ '+r.status);return}let j=await r.json();if(!j||typeof j!=='object')return;if(typeof j.rg==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(j.rg)){try{localStorage.setItem(RGUK,j.rg)}catch(e){}setTimeout(function(){try{render();rgSync()}catch(e){}},50)}const regp=j.reg;if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}if(j.src&&/^[A-Za-z0-9_-]{20,}$/.test(j.src)){try{const ck=j.key,cs=j.src,cr=j.rg;const r2=await ft(fetch(driveUrl(cs,ck||''),{cache:'no-store'}),8000);if(!r2.ok)return;const k=await r2.json();if(!k||typeof k!=='object')return;j=k;if(ck)j.key=ck;if(cs)j.src=cs;if(cr&&!j.rg)j.rg=cr}catch(e){return}}if(isOwner()&&CFG.at&&(!j.at||CFG.at>j.at)){if(regp){CFG.reg=regp;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}}return}if(regp)j.reg=regp;else delete j.reg;CFG=j;try{localStorage.setItem(CFGK,JSON.stringify(j))}catch(e){}try{var pt=CFG&&CFG.patch;if(pt&&typeof pt.code==='string'&&String(pt.code)!==patchGet())patchRemote(String(pt.code),true)}catch(e){}
   try{var bu=CFG&&CFG.bundle;if(bu&&bu.id&&window.AndroidBridge&&(+bu.ver||0)>(+localStorage.getItem('daftar_bundle_ver_v1')||0)){updNote('في نسخة أحدث — بينزّلها');bundleFetch(bu.id,+bu.ver||0)}else{updNote('مفيش نسخة أحدث')}}catch(e){}try{render()}catch(e){}}catch(e){updNote('فشل: '+(e&&e.message||e))}}
 const CFGPN='daftar-config.json',CFGPID='daftar_cfgpub_id';
-async function cfgPub(){if(!canTheme()){toast('النشر للمالك فقط');return}
+async function cfgPub(){if(!canTheme()){S.cfgPubMsg='مش قادر أتأكد إنك المالك — سجّل دخول جوجل تاني وبعدها انشر';render();toast('لازم تسجيل دخول بحساب المالك');return}
  S.cfgPubMsg='جاري النشر...';render();
  try{const at=await syTok();const doc=Object.assign({},CFG);doc.at=Date.now();delete doc.src;delete doc.reg;delete doc.users;const body=JSON.stringify(doc);
   let id=localStorage.getItem(CFGPID)||'';
@@ -790,8 +790,8 @@ function cfgUserModal(){const em=S.cfgUE||'';const L=CFGU();const r=L[em]||{hide
  <div style="max-height:22rem;overflow:auto">${CFGSCREENS.map(function(a){const k=a[0];const box=(BOXKEYS.filter(function(x){return x[0]===k})[0]||[,[]])[1];return `<div style="margin-top:.45rem"><label style="display:flex;gap:.35rem;align-items:center;font-weight:800;font-size:.9rem"><input type="checkbox" data-ucs="${k}" ${hs.indexOf(k)>=0?'':'checked'}> ${esc(a[1])}</label>`+box.map(function(b){return `<label style="display:flex;gap:.35rem;align-items:center;padding:.1rem 1.2rem;font-size:.82rem"><input type="checkbox" data-ucb="${b[0]}" ${hb.indexOf(b[0])>=0?'':'checked'}> ${esc(b[1])}</label>`}).join('')+`</div>`}).join('')}</div>
  <div class="row2" style="margin-top:.6rem"><button class="btn ghost" data-act="cfguopen">رجوع</button><button class="btn" data-act="cfgusave">حفظ</button></div>`)}
 function cfgModal(){
- const rows=CFGSCREENS.map(([k,l])=>`<div style="display:flex;gap:.4rem;align-items:center;padding:.35rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><label style="display:flex;gap:.35rem;align-items:center;flex:1;font-size:.88rem"><input type="checkbox" data-cfgh="${k}" ${cfgHide(k)?'':'checked'}> ${esc(l)}</label><input type="text" data-cfgn="${k}" value="${esc((CFG.names&&CFG.names[k])||'')}" placeholder="${esc(snm(k))}" maxlength="40" style="width:8.5rem;font-size:.8rem"></div>`).join('');
- return modalShell('التحكم في العرض',`<p class="muted hint" style="margin-bottom:.5rem;line-height:1.6">الشاشات المعلّمة بتظهر للمستخدمين التانيين. الاسم اللي تكتبه هنا هو اللي هيشوفوه. إنت كصاحب البرنامج بتشوف كل حاجة دايماً.</p>${rows}
+ const rows=CFGSCREENS.map(([k,l])=>`<div style="display:flex;gap:.4rem;align-items:center;padding:.35rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><label style="display:flex;gap:.35rem;align-items:center;flex:1;font-size:.88rem"><input type="checkbox" data-cfgh="${k}" ${cfgHide(k)?'':'checked'}> ${esc(l)}</label></div>`).join('');
+ return modalShell('التحكم في العرض',`<p class="muted hint" style="margin-bottom:.5rem;line-height:1.6">الشاشات المعلّمة بتظهر للمستخدمين التانيين. الأسماء بتتغير من «تغيير العناوين والشاشات». إنت كصاحب البرنامج بتشوف كل حاجة دايماً.</p>${rows}
  <div class="muted" style="font-size:.8rem;font-weight:800;margin:.7rem 0 .2rem">شاشة الرقم السري (PIN)</div>
  <select data-cfpin style="width:100%;padding:.5rem;border-radius:.6rem;border:1px solid #cbd5e1;font-size:.9rem"><option value="all" ${(CFG.pin||'all')==='all'?'selected':''}>مفعّلة للجميع</option><option value="owner" ${CFG.pin==='owner'?'selected':''}>ليا أنا فقط (الباقي من غير رقم سري)</option><option value="none" ${CFG.pin==='none'?'selected':''}>مقفولة للجميع (بدون رقم سري)</option></select>
  <div class="muted" style="font-size:.8rem;font-weight:800;margin:.7rem 0 .2rem">الأقسام جوه كل شاشة</div>
@@ -1199,7 +1199,7 @@ async function syLogin(){S.sy={st:'load'};render();
  if(!SYNC_SEC&&gisReady()){
   try{
    const at=await gisToken(false);
-   sy.tok={at:at,exp:Date.now()+3500000};sy.bad=0;sy.email='';sySave();
+   sy.tok={at:at,exp:Date.now()+3500000};sy.bad=0;try{const _em=await syWho(at);if(_em)sy.email=_em}catch(e){}sySave();
    S.sy=null;toast('تم تسجيل الدخول بجوجل');
    if(S.view==='welcome'){S.view='lock';S.modal=null}
    render();syncNow(true);return;
@@ -1235,7 +1235,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const APP_VC=84,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const APP_VC=85,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -1448,7 +1448,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'polopen':{if(window.AndroidBridge)AndroidBridge.openUrl(POLU);else window.open(POLU,'_blank','noopener');break}
  case'cop':cashOp(v);break;
  case'cfgopen':{if(!canTheme()){toast('للمالك فقط');break}S.modal='cfg';render();break} case'themeopen':{if(!canTheme()){toast('للمالك فقط');break}S.modal='theme';render();break}
- case'cfgsave':{const hide=[],nm={},hb=[];CFGSCREENS.forEach(function(a){const k=a[0];const c=document.querySelector('[data-cfgh="'+k+'"]');if(c&&!c.checked)hide.push(k);const t=document.querySelector('[data-cfgn="'+k+'"]');if(t&&t.value.trim())nm[k]=t.value.trim()});document.querySelectorAll('[data-cfb]').forEach(function(c){if(!c.checked)hb.push(c.getAttribute('data-cfb'))});CFG={hide:hide,names:nm,hideBox:hb,users:CFG.users||{},reg:CFG.reg,pin:(document.querySelector('[data-cfpin]')||{value:'all'}).value,at:Date.now()};try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}S.modal=null;toast('تم حفظ الإعدادات');render();break}
+ case'cfgsave':{const hide=[],nm={},hb=[];CFGSCREENS.forEach(function(a){const k=a[0];const c=document.querySelector('[data-cfgh="'+k+'"]');if(c&&!c.checked)hide.push(k);const t=document.querySelector('[data-cfgn="'+k+'"]');if(t&&t.value.trim())nm[k]=t.value.trim()});document.querySelectorAll('[data-cfb]').forEach(function(c){if(!c.checked)hb.push(c.getAttribute('data-cfb'))});CFG={hide:hide,names:Object.assign({},(CFG.names||{}),nm),hideBox:hb,users:CFG.users||{},reg:CFG.reg,pin:(document.querySelector('[data-cfpin]')||{value:'all'}).value,at:Date.now()};try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}S.modal=null;toast('تم حفظ الإعدادات');render();break}
  case'regopen':S.regMsg='';S.modal='reg';render();break;case'regsend':regSend(v);break;case'cfguopen':S.cfgUMsg='';S.modal='cfgusers';render();if(rgUrl())rgList().then(function(){render()});break;case'rgagree':try{localStorage.setItem(RGC,'1')}catch(x){}render();rgSync();break;case'rglogin':try{localStorage.setItem(RGC,'1')}catch(x){}S.modal='sync';syLogin();break;
  case'rgskip':try{localStorage.setItem(RGC,'1')}catch(x){}S.modal=null;S.view=localStorage.getItem(K.pin)?'lock':'chooser';render();toast('تقدر تسجل دخول جوجل بعدين من الإعدادات');break;case'rgstat':{const i=rgInfo(v);rgSet(v,null,i.st==='blocked'?'approved':'blocked');break}
  case'cfguadd':{const e=((document.querySelector('[data-cfue]')||{}).value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){S.cfgUMsg='اكتب إيميل صحيح';render();break}S.cfgUE=e;S.modal='cfguser';render();break}
