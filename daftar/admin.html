@@ -301,7 +301,7 @@ function renderAuth(){
 function renderPatch(){
   const cr=$("#createRow"), fi=$("#fileInfo");
   if(cr)cr.classList.toggle("hide",!!SETTINGS_ID);
-  if(fi){fi.classList.toggle("hide",!SETTINGS_ID);if(SETTINGS_ID)fi.textContent="ملف الإعدادات: "+SETTINGS_ID}
+  if(fi){fi.classList.toggle("hide",!SETTINGS_ID);if(SETTINGS_ID){fi.textContent="ملف الإعدادات متصل ✓";fi.title="ملف الإعدادات: "+SETTINGS_ID;fi.style.direction="rtl";fi.style.textAlign="right"}}
 }
 async function boot(){
   try{await loadCfg();}catch(e){}
@@ -406,7 +406,7 @@ $("#codeLoad").onclick=async()=>{
     const cur=await currentBundle();
     if(!cur){msg($("#codeMsg"),"مفيش نسخة منشورة من اللوحة، ومش لاقي نسخة الموقع كمان.",false);return}
     const txt=cur.text||await driveRead(cur.id);
-    $("#codeBox").value=txt; $("#codeInfo").textContent=cur.id; codeGate();
+    $("#codeBox").value=txt; $("#codeInfo").textContent="المصدر: daftar/web/bundle.html"; codeGate();
     msg($("#codeMsg"),(cur.kind==="bundle"
       ? "دي النسخة المعدّلة المنشورة من اللوحة ("+txt.length+" حرف)."
       : "دي النسخة المنشورة على الموقع دلوقتي ("+txt.length+" حرف)."),"ok");
@@ -437,7 +437,7 @@ $("#codeSave").onclick=async()=>{
     cur2.at=nver;
     await putSettings(cur2); SETTINGS=cur2;
     msg($("#codeMsg"),"اتحفظ واتنشر للكل ✓ — التليفون والمتصفح هينزّلوه مع أول فتح.","ok");
-    $("#codeInfo").textContent=j.id; $("#codeHist").click();
+    $("#codeInfo").textContent="النسخة المنشورة دلوقتي: "+name; $("#codeHist").click();
   }catch(e){msg($("#codeMsg"),"فشل الحفظ: "+e.message,false)}
 };
 $("#codeHist").onclick=async()=>{
@@ -446,10 +446,13 @@ $("#codeHist").onclick=async()=>{
     const at=await access();
     const r=await fetch("https://www.googleapis.com/drive/v3/files?pageSize=20&orderBy=createdTime desc&fields=files(id,name,size,createdTime)&q="+encodeURIComponent("name contains 'daftar-bundle-' and trashed=false"),{headers:{Authorization:"Bearer "+at}});
     const j=await r.json().catch(()=>({}));
-    const rows=(j.files||[]).map(f=>`<tr><td style="direction:ltr;text-align:left">${f.name}</td><td>${Math.round((+f.size||0)/1024)} ك.ب</td><td><button class="btn ghost" data-back="${f.id}">رجوع للنسخة دي</button></td></tr>`).join("");
+    const list=(j.files||[]).filter(f=>f&&f.id);
+    const nm=f=>f.name||("نسخة "+(f.createdTime?new Date(f.createdTime).toLocaleString("ar-EG"):f.id.slice(0,6)));
+    const sz=f=>(f.size&&+f.size>0)?(Math.round((+f.size)/1024)+" ك.ب"):"—";
+    const rows=list.map(f=>`<tr><td style="direction:ltr;text-align:left">${nm(f)}</td><td>${sz(f)}</td><td><button class="btn ghost" data-back="${f.id}">رجوع للنسخة دي</button></td></tr>`).join("");
     $("#histTable tbody").innerHTML=rows||"<tr><td colspan=3 class='muted'>مفيش نسخ محفوظة لسه — أول ما تحفظ كود، النسخة هتظهر هنا</td></tr>";
     try{localStorage.setItem("dc_hist",rows||"")}catch(_){}
-    msg($("#histMsg"),(j.files||[]).length+" نسخة","");
+    msg($("#histMsg"),list.length+" نسخة","");
   }catch(e){
     let cached="";
     try{cached=localStorage.getItem("dc_hist")||""}catch(_){}
