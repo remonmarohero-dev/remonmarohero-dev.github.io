@@ -143,7 +143,12 @@ body.home-bg .devbox .hint{color:#475569}
 .bgwrap{zoom:var(--bgfs,1)}
 .bgwrap .bgcell{background:var(--bgbg,#fff)}
 .bgwrap .bgrow.open{background:rgba(37,99,235,.04)}
-.bgcols{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;align-items:stretch;margin-bottom:.7rem}
+.bgcols{display:grid;grid-template-columns:1fr 1fr minmax(7.5rem,.8fr);gap:.4rem;align-items:stretch;margin-bottom:.7rem}
+.bgcolh.met{background:#7c3aed}
+.metptxt{display:none;font-weight:900;color:var(--ink)}
+@media print{.metptxt{display:inline!important}.metin{display:none!important}}
+.metin{width:3.4rem;padding:.1rem .25rem;font-family:inherit;font-weight:900;font-size:.72rem;text-align:center;border:1px solid var(--line);border-radius:7px;background:#fff}
+@media(max-width:600px){.bgcols{grid-template-columns:1fr 1fr 4.6rem}.metin{width:2.9rem;font-size:.66rem}}
 .bgcolh{text-align:center;font-size:.68rem;font-weight:900;color:#fff;background:var(--blue);border-radius:.4rem;padding:.32rem 0}
 .bgcolh.exp{background:#b91c1c}
 .bgcell{background:var(--card);border:1px solid var(--line);border-radius:.5rem;overflow:hidden;display:flex;flex-direction:column}
@@ -1590,9 +1595,9 @@ function budgetXls(){
     const bAll=!!VIEW.bAll, bm=bAll?'':(VIEW.month||curMonth());
     let open=+DATA.opening||0;
     if(bm){allEntries().forEach(r=>{const d=String(r.e.date||'');if(d&&d<monthStart(bm)){const v=entVals(r.e);open+=v.inc+v.add+v.settle-v.exp}})}
-    const rows=[['ميزانية '+(bm?arMonth(bm):'كل الشهور')],[],['النشاط','البند','الإيرادات','المصروفات']];
+    const rows=[['ميزانية '+(bm?arMonth(bm):'كل الشهور')],[],['النشاط','البند','الإيرادات','المصروفات','نسبة المطرانية %','نسبة المطرانية']];
     rows.push([bl('open'),bl('open'),String(open),'']);
-    let totInc=0,totExp=0;
+    let totInc=0,totExp=0,totMet=0;
     DATA.acts.filter(a=>!AH[a.id]).forEach(a=>{
       const t=sumOf(a), pct=(+a.pct||0), pctAmt=Math.round(t.inc*pct)/100, elec=elShare(a);
       const totExpA=t.exp+t.settle+pctAmt+elec;
@@ -1604,9 +1609,12 @@ function budgetXls(){
       if(showB('pct')&&aShow(a,'pct'))rows.push([a.name,bl('pct')+' '+pct+'%','',String(pctAmt)]);
       if(showB('elec')&&aShow(a,'elec'))rows.push([a.name,bl('elec'),'',String(elec)]);
       if(showB('totExp')&&aShow(a,'totExp'))rows.push([a.name,bl('totExp')+' '+a.name,'',String(totExpA)]);
+      const mp=Math.max(0,+a.metpct||0), ma=Math.round((t.inc-totExpA)*mp)/100;
+      totMet+=ma;
+      rows.push([a.name,'نسبة المطرانية',String(t.inc-totExpA),'',String(mp),String(ma)]);
       rows.push([]);
     });
-    rows.push(['الإجمالي','',String(totInc),String(totExp)]);
+    rows.push(['الإجمالي','',String(totInc),String(totExp),'',String(totMet)]);
     rows.push(['الصافي','',String(open+totInc-totExp),'']);
     csvDL('ميزانية-'+(bm||'كل-الشهور')+'.csv',rows);
   }catch(e){toast('تعذر التصدير')}
@@ -1619,8 +1627,8 @@ function budgetView(){
   if(bm){allEntries().forEach(r=>{const d=String(r.e.date||'');if(d&&d<monthStart(bm)){const v=entVals(r.e);open+=v.inc+v.add+v.settle-v.exp}});open=Math.round(open*100)/100}
   const mons=(function(){const set={};allEntries().forEach(r=>{const m=String(r.e.date||'').slice(0,7);if(m)set[m]=1});set[curMonth()]=1;return Object.keys(set).sort().reverse()})();
   const mon=bm?arMonth(bm):'كل الشهور';
-  let totInc=0,totExp=0;
-  const inc=[],exp=[];
+  let totInc=0,totExp=0,totMet=0;
+  const inc=[],exp=[],met=[];
   const BV=DATA.view||{},BH=BV.bHide||{},AH=BV.aHide||{};
   const showB=k=>!BH[k];
   DATA.acts.filter(a=>!AH[a.id]).forEach(a=>{
@@ -1629,7 +1637,10 @@ function budgetView(){
     const pctAmt=Math.round(t.inc*pct)/100;
     const elec=elShare(a);
     const totExpA=t.exp+t.settle+pctAmt+elec;
-    totInc+=t.inc;totExp+=totExpA;
+    const metPct=Math.max(0,+a.metpct||0);
+    const metBase=t.inc-totExpA;
+    const metAmt=Math.round(metBase*metPct)/100;
+    totInc+=t.inc;totExp+=totExpA;totMet+=metAmt;
     inc.push(`<div class="bgcell"><div class="nm">${esc(a.name)}</div>
       ${bgLine('inc',(showB('inc')&&aShow(a,'inc')),`<div class="bgrow"><span>${bl('inc')}</span><b>${fmt(t.inc)}</b></div>`)}
       ${bgLine('totInc',(showB('totInc')&&aShow(a,'totInc')),`<div class="bgrow tot"><span>${bl('totInc')} ${esc(a.name)}</span><b>${fmt(t.inc)}</b></div>`)}</div>`);
@@ -1639,9 +1650,13 @@ function budgetView(){
       ${bgLine('pct',(showB('pct')&&aShow(a,'pct')),`<div class="bgrow"><span>${bl('pct')} ${fmt(pct)}%</span><b>${fmt(pctAmt)}</b></div>`)}
       ${bgLine('elec',(showB('elec')&&aShow(a,'elec')),`<div class="bgrow"><span>${bl('elec')}</span><b>${fmt(elec)}</b></div>`)}
       ${bgLine('totExp',(showB('totExp')&&aShow(a,'totExp')),`<div class="bgrow tot"><span>${bl('totExp')} ${esc(a.name)}</span><b>${fmt(totExpA)}</b></div>`)}</div>`);
+    met.push(`<div class="bgcell met"><div class="nm">${esc(a.name)}</div>
+      <div class="bgrow"><span>النسبة %</span><span class="metptxt">${fmt(metPct)}%</span><input class="metin" type="number" inputmode="decimal" value="${metPct||''}" placeholder="0" onchange="setMetPct('${esc(a.id)}',this.value)"></div>
+      <div class="bgrow tot"><span>نسبة المطرانية</span><b style="color:${metAmt<0?'var(--bad)':'var(--ok)'}">${fmt(metAmt)}</b></div>
+      <div class="bgrow" style="border-bottom:0"><span style="font-size:.6rem">(${fmt(t.inc)} − ${fmt(totExpA)}) × ${fmt(metPct)}%</span><b></b></div></div>`);
   });
   const net=open+totInc-totExp;
-  const pairs=inc.map((x,i)=>x+(exp[i]||'')).join('');
+  const pairs=inc.map((x,i)=>x+(exp[i]||'')+(met[i]||'')).join('');
   return `<div class="bgwrap" style="--bgfs:${BGF};--bgbg:${BGC}"><div class="bgtop">
       <div class="bgname">${esc(hdrDef().l1)}<br>${esc(hdrDef().l2)}<br>${esc(hdrDef().l3)}</div>
       <div class="bgmonth">${bm?'ميزانية شهر '+esc(mon):'ميزانية كل الشهور'}</div>
@@ -1668,16 +1683,27 @@ function budgetView(){
     <div class="bgcols">
       <div class="bgcolh">الايرادات</div>
       <div class="bgcolh exp">المصروفات</div>
+      <div class="bgcolh met">نسبة المطرانية</div>
       <div class="bgcell"><div class="nm">${bl('open')}</div>
         <div class="bgrow open"><span>${bl('open')}</span><b>${fmt(open)}</b></div>
             <div class="bgrow tot"><span>${bl('openTot')}</span><b>${fmt(open)}</b></div></div>
       <div class="bgcell exp"><div class="nm">${bl('open')}</div>
               <div class="bgrow tot"><span>&nbsp;</span><b></b></div></div>
+      <div class="bgcell met"><div class="nm">&nbsp;</div>
+        <div class="bgrow tot"><span>&nbsp;</span><b></b></div></div>
       ${pairs||''}
+      <div class="bgcell met" style="background:#f5f3ff;border-color:#c4b5fd"><div class="nm">الإجمالي</div>
+        <div class="bgrow tot"><span>إجمالي نسبة المطرانية</span><b style="color:${totMet<0?'var(--bad)':'var(--ok)'}">${fmt(totMet)}</b></div></div>
     </div>
     ${DATA.acts.length?'':'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
     <div class="noprint" style="margin:.2rem 0 .6rem"><button class="btn ghost sm" data-act="details" style="font-weight:900">التفاصيل (بنود المصاريف · قيود الشهر · رصيد أول المدة · الملخص)</button></div>
     </div>`;
+}
+function setMetPct(id,v){
+  const a=actById(id);if(!a)return;
+  let p=parseFloat(String(v||'').replace(',','.'));if(!isFinite(p))p=0;
+  p=Math.max(0,Math.min(100,p));
+  a.metpct=p;a.u=Date.now();save();render();toast('اتحفظت نسبة المطرانية ✓');
 }
 function saveOpening(){
   const el=$('#openBal');const v=parseFloat(String((el&&el.value)||'').replace(',','.'));
