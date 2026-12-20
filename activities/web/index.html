@@ -18,8 +18,6 @@ body::before{content:'';position:fixed;inset:0;background:rgba(241,245,249,var(-
 #pwrap{width:100%!important}#pwrap>tbody{width:100%}#pwrap>tbody>tr{width:100%}#pbody{width:100%!important}#app.wrap{width:100%}
 @media screen{#pwrap,#pwrap>tbody,#pwrap>tbody>tr,#pbody{display:block!important;width:100%!important}#pwrap>thead{display:none!important}#pwrap>tbody>tr>td{padding:0!important}}
 @media(min-width:760px){.wrap{max-width:none;margin:0;padding:1rem 1.4rem}.dgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.bgcols{gap:1.1rem}.acts{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
-@media(min-width:1100px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(min-width:1500px){.mgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .topbar{background:var(--blue);color:#fff;padding:.8rem 1rem;padding-top:calc(.8rem + env(safe-area-inset-top));display:flex;align-items:center;gap:.6rem;position:sticky;top:0;z-index:5}
 .topbar h1{font-size:1.05rem;margin:0;font-weight:800;flex:1}
 .topbar .sub{font-size:.68rem;opacity:.85;font-weight:600}
@@ -148,6 +146,7 @@ body.home-bg .devbox .hint{color:#475569}
 .bgcell{background:var(--card);border:1px solid var(--line);border-radius:.5rem;overflow:hidden;display:flex;flex-direction:column}
 .bgcell .nm{font-size:.64rem;font-weight:900;text-align:center;padding:.26rem .2rem;background:rgba(37,99,235,.08);color:var(--blue);border-bottom:1px solid var(--line)}
 .bgcell.exp .nm{background:rgba(185,28,28,.07);color:#b91c1c}
+.itype{display:inline-block;margin-inline-start:.3rem;background:#eef2ff;color:#1e3a8a;border:1px solid #c7d2fe;border-radius:999px;padding:0 .45rem;font-size:.68rem;font-weight:800}
 .vrow{display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.9rem;font-weight:800}
 .vrow:last-child{border-bottom:0}
 .vrow input{width:20px;height:20px;accent-color:var(--blue)}
@@ -367,6 +366,8 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
 @media(min-width:520px){
  .mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+@media(min-width:1100px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1500px){.mgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 </style>
 <script src="https://accounts.google.com/gsi/client"></script>
 </head>
@@ -561,7 +562,6 @@ function menuView(){
       ${tile('debts',titleOf('scr:debts'),'متابعة الديون والسداد','<path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H7"/>')}
       ${tile('profit',titleOf('scr:profit'),'الربح بعد خصم الكهرباء والنسبة','<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>')}
       ${tile('elec','الكهرباء','فاتورة الشهر ونصيب كل نشاط','<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>')}
-      ${canSeeTrash()?tile('trashgo','سلة المحذوفات','اللي اتشال من أي شاشة — برجوع','<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>'):''}
     </div>
   </div>`;
 }
@@ -862,6 +862,7 @@ function trashView(){
   </div>`;
 }
 function items(){return (DATA.items&&DATA.items.length)?DATA.items:['مصاريف','سداد مديونيات','نسبة 30%','الكهرباء']}
+function incTypes(){const out=[];(DATA.acts||[]).forEach(a=>(a.entries||[]).forEach(e=>{const t=String(e.itype||'').trim();if(t&&out.indexOf(t)<0)out.push(t)}));return out}
 const ELMAP={'القطاع':10,'التسالى':20,'تسالى':20,'الكانتين':20,'كانتين':20,'المطعم':20,'مطعم':20,'المكتبية':10,'مكتبة':10,'الملاعب':20,'الالعاب':20,'الألعاب':20};
 const ELMAPN=(function(){const m={};try{Object.keys(ELMAP).forEach(function(k){const nk=normName(k);if(m[nk]===undefined)m[nk]=ELMAP[k]})}catch(e){}return m})();
 function elPct(a){
@@ -887,7 +888,7 @@ function itemRen(i){const list=items().slice();const n=prompt('اسم البند
 function itemDel(i){const list=items().slice();if(!confirm('أنقل البند «'+list[i]+'» لسلة المحذوفات؟'))return;const nm=list[i];list.splice(i,1);DATA.items=list;trashAdd('item','بنود المصاريف','',{name:nm,idx:i});save();render();toast('البند في سلة المحذوفات')}
 function jCapture(){
   const g=id=>{const el=document.getElementById(id);return el?el.value:null};
-  const v={amt:g('jAmt'),dt:g('jDt'),rec:g('jRec'),note:g('jNote'),act:g('jAct'),item:g('jItem')};
+  const v={amt:g('jAmt'),dt:g('jDt'),rec:g('jRec'),note:g('jNote'),act:g('jAct'),item:g('jItem'),itype:g('jIType')};
   Object.keys(v).forEach(k=>{if(v[k]!==null)FORM[k]=v[k]});
 }
 function editCardHtml(){
@@ -906,6 +907,7 @@ function editCardHtml(){
       <div class="full"><label>البيان</label><input id="eNote" value="${esc(ee.note||'')}"></div>
       <div><label>النشاط</label><select id="eAct">${DATA.acts.map(function(a){return `<option value="${a.id}" ${a.id===EDITE.aid?'selected':''}>${esc(a.name)}</option>`}).join('')}</select></div>
       <div><label>بند المصروف</label><select id="eItem">${items().map(function(n){return `<option ${((ee.item||items()[0])===n)?'selected':''}>${esc(n)}</option>`}).join('')}</select></div>
+      <div><label>نوع الإيراد</label><input id="eIType" list="incTypesDL" value="${esc(ee.itype||'')}" placeholder="نوع الإيراد"></div>
       <div class="full row2"><button class="btn ghost" data-act="jeditcancel">إلغاء</button><button class="btn" data-act="jeditsave">حفظ التعديل</button></div>
     </div>
     <p class="hint">التعديل بيحل محل القيد نفسه — الأرصدة والإجماليات بتتحدث على طول.</p></div>`;
@@ -931,7 +933,7 @@ function journalView(){
       <td style="white-space:nowrap"><button class="del" data-act="jedit" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}" title="تعديل القيد">✎</button> <button class="del" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}">✕</button></td>
       <td style="white-space:nowrap">${esc(r.e.date||'')}</td>
       <td style="white-space:nowrap">${r.e.rec?esc(r.e.rec):''}</td>
-      <td>${r.e.note?esc(r.e.note):'<span style="color:var(--muted)">—</span>'}</td>
+      <td>${r.e.note?esc(r.e.note):'<span style="color:var(--muted)">—</span>'}${r.e.itype?`<span class="itype">${esc(r.e.itype)}</span>`:''}</td>
       <td style="white-space:nowrap">${bdg({name:r.actName,c:r.c})} ${esc(r.actName)}</td>
       <td class="num in">${inA?fmt(inA):''}</td>
       <td class="num out">${outA?fmt(outA):''}</td>
@@ -953,6 +955,9 @@ function journalView(){
       </div></div>
       <div class="full" id="jItemWrap" style="${FORM.type==='out'?'':'display:none'}"><label>بند المصروف</label>
         <select id="jItem">${items().map(n=>`<option ${FORM.item===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="full" id="jITypeWrap" style="${FORM.type==='in'?'':'display:none'}"><label>نوع الإيراد</label>
+        <input id="jIType" list="incTypesDL" placeholder="اكتب نوع الإيراد — مثال: تبرعات" value="${FORM.itype!==undefined?esc(String(FORM.itype)):''}">
+        <datalist id="incTypesDL">${incTypes().map(t=>`<option value="${esc(t)}"></option>`).join('')}</datalist></div>
       <div class="full"><button class="btn" data-act="jadd">ترحيل القيد</button></div>
     </div>
     <p class="hint">القيد بيترحّل على طول لشاشة النشاط المختار، ومنها للإجماليات والملخص.</p>
@@ -1015,8 +1020,8 @@ function rptView(){
   const body=rows.map(r=>{
     const v=entVals(r.e),inA=v.inc+v.add+v.settle,outA=v.exp;
     run+=inA-outA;ti+=inA;to_+=outA;sInc+=v.inc;sAdd+=v.add;sSet+=v.settle;
-    if(act)return `<tr><td style="white-space:nowrap">${esc(r.e.date||'')}</td><td style="white-space:nowrap">${esc(r.e.rec||'')}</td><td>${r.e.note?esc(r.e.note):'—'}</td><td class="num in">${v.inc?fmt(v.inc):''}</td><td class="num">${v.add?fmt(v.add):''}</td><td class="num">${v.settle?fmt(v.settle):''}</td><td class="num out">${v.exp?fmt(v.exp):''}</td><td class="num" style="font-weight:900">${fmt(inA-outA)}</td></tr>`;
-    return `<tr><td style="white-space:nowrap">${esc(r.e.date||'')}</td><td style="white-space:nowrap">${esc(r.e.rec||'')}</td><td>${r.e.note?esc(r.e.note):'—'}</td><td style="white-space:nowrap">${esc(r.actName)}</td><td class="num in">${inA?fmt(inA):''}</td><td class="num out">${outA?fmt(outA):''}</td><td class="num" style="font-weight:900">${fmt(run)}</td></tr>`;
+    if(act)return `<tr><td style="white-space:nowrap">${esc(r.e.date||'')}</td><td style="white-space:nowrap">${esc(r.e.rec||'')}</td><td>${r.e.note?esc(r.e.note):'—'}${r.e.itype?`<span class="itype">${esc(r.e.itype)}</span>`:''}</td><td class="num in">${v.inc?fmt(v.inc):''}</td><td class="num">${v.add?fmt(v.add):''}</td><td class="num">${v.settle?fmt(v.settle):''}</td><td class="num out">${v.exp?fmt(v.exp):''}</td><td class="num" style="font-weight:900">${fmt(inA-outA)}</td></tr>`;
+    return `<tr><td style="white-space:nowrap">${esc(r.e.date||'')}</td><td style="white-space:nowrap">${esc(r.e.rec||'')}</td><td>${r.e.note?esc(r.e.note):'—'}${r.e.itype?`<span class="itype">${esc(r.e.itype)}</span>`:''}</td><td style="white-space:nowrap">${esc(r.actName)}</td><td class="num in">${inA?fmt(inA):''}</td><td class="num out">${outA?fmt(outA):''}</td><td class="num" style="font-weight:900">${fmt(run)}</td></tr>`;
   }).join('');
   const head=act?`<tr><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>الإيراد</th><th>زيادات</th><th>سداد مديونية</th><th>مصاريف</th><th>الصافي</th></tr>`
                 :`<tr><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>النشاط</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr>`;
@@ -1555,7 +1560,7 @@ function bgHideBtn(k){try{if(!(isOwnerNow()||canEdit()))return ''}catch(e){retur
 function bgLine(k,show,inner){
   if(!show)return '';
   const tot=(k==='totInc'||k==='totExp')?' totline':'';
-  return `<div class="bgline${tot}">${inner}${bgHideBtn(k)}</div>`;
+  return `<div class="bgline${tot}">${inner}</div>`;
 }
 function budgetView(){
   const bAll=!!VIEW.bAll;
@@ -3197,10 +3202,12 @@ function addJournal(){
   if(!amt||!isFinite(amt)||amt<=0){toast('اكتب مبلغ صحيح');amtEl.focus();return}
   const itemEl=$('#jItem');
   const item=(FORM.type==='out'&&itemEl)?String(itemEl.value||''):'';
+  const itEl=$('#jIType');
+  const itype=(FORM.type==='in'&&itEl)?String(itEl.value||'').trim().slice(0,60):'';
   a.entries=a.entries||[];
   const isSet=/سداد/.test(String(item||''));
-  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:(FORM.type==='out'&&isSet)?amt:0,exp:(FORM.type==='out'&&!isSet)?amt:0,item:item,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
-  a.u=Date.now();save();FORM.amt='';FORM.rec='';FORM.note='';FORM.item=undefined;FORM.dt=undefined;render();
+  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:(FORM.type==='out'&&isSet)?amt:0,exp:(FORM.type==='out'&&!isSet)?amt:0,item:item,itype:itype,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
+  a.u=Date.now();save();FORM.amt='';FORM.rec='';FORM.note='';FORM.item=undefined;FORM.itype=undefined;FORM.dt=undefined;render();
   toast('اترحّل على '+a.name+' ✓');
 }
 function jeditSave(){
@@ -3212,10 +3219,11 @@ function jeditSave(){
   const num=function(id){const el=$('#'+id);const v=Math.abs(parseFloat(String((el&&el.value)||'').replace(',','.')));return isFinite(v)?v:0};
   let inc=num('eInc'),add=num('eAdd'),set=num('eSet'),exp=num('eExp');
   const itemEl=$('#eItem'); const item=itemEl?String(itemEl.value||''):(e.item||'');
+  const itEl=$('#eIType'); const itype=itEl?String(itEl.value||'').trim().slice(0,60):(e.itype||'');
   if(/سداد/.test(item)&&exp>0&&!set){set=exp;exp=0}
   if(!inc&&!add&&!set&&!exp){toast('لازم مبلغ في خانة واحدة على الأقل');return}
   const dtEl=$('#eDt'),recEl=$('#eRec'),noteEl=$('#eNote'),actEl=$('#eAct');
-  const upd=Object.assign({},e,{date:(dtEl&&dtEl.value)||e.date,rec:((recEl&&recEl.value)||'').trim(),inc:inc,add:add,settle:set,exp:exp,note:((noteEl&&noteEl.value)||'').trim(),item:item,up:Date.now(),at:Date.now()});
+  const upd=Object.assign({},e,{date:(dtEl&&dtEl.value)||e.date,rec:((recEl&&recEl.value)||'').trim(),inc:inc,add:add,settle:set,exp:exp,note:((noteEl&&noteEl.value)||'').trim(),item:item,itype:itype,up:Date.now(),at:Date.now()});
   const newAid=actEl?actEl.value:EDITE.aid;
   if(newAid&&newAid!==EDITE.aid){
     const na=actById(newAid);
