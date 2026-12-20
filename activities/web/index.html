@@ -381,7 +381,6 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
   <button class="ibtn" id="btnHome" data-act="home">الرئيسية</button>
   <button class="ibtn" id="btnBack" data-act="home" style="display:none">رجوع</button>
   <button class="ibtn" data-act="settings" title="الإعدادات">⚙️</button>
-  <button class="ibtn" id="btnReport" data-act="report">الملخص</button>
   <span class="roTag" id="roTag" style="display:none">مشاهدة فقط</span>
 </div>
 <div class="church">مطرانية الأقباط الأرثوذكس - كنيسة الشهيد العظيم مارمينا - قطاع خدمات الأنبا صموئيل</div>
@@ -392,7 +391,6 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
   <button data-act="tab:debts">المدينية</button>
   <button data-act="tab:kzn">العداد</button>
   <button data-act="tab:budget">الميزانية</button>
-  <button data-act="tab:report">الملخص</button>
 </div>
 <div class="credit">تصميم <b>ريمون إبراهيم</b></div>
 <div class="printfoot" id="printfoot"><span id="pfDate"></span><span class="pfby">طباعة بواسطة ريمون إبراهيم</span></div>
@@ -1495,7 +1493,7 @@ function T(k,d){try{
 function titleOf(k){const row=TITLES.filter(function(x){return x[0]===k})[0];return T(k,row?row[1]:'')}
 function applyTitles(){
   try{
-    [['tab:home','scr:home'],['tab:acts','scr:acts'],['tab:debts','scr:debts'],['tab:kzn','scr:kzn'],['tab:budget','scr:budget'],['tab:report','scr:report']].forEach(function(p){
+    [['tab:home','scr:home'],['tab:acts','scr:acts'],['tab:debts','scr:debts'],['tab:kzn','scr:kzn'],['tab:budget','scr:budget']].forEach(function(p){
       const b=document.querySelector('[data-act="'+p[0]+'"]');if(b)b.textContent=titleOf(p[1]);
     });
   }catch(e){}
@@ -2753,8 +2751,8 @@ const OWNERK='act5_owner_v1';
 function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
 function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())return true}catch(e){}return false}
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
-const P_SCREENS=[['elec','الكهرباء'],['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['items','بنود المصاريف'],['profit','نسبة الأرباح'],['report','الملخص'],['debts','المدينية'],['settings','الإعدادات']];
-const P_CORE=['elec','acts','journal','kzn','budget','profit','report'];
+const P_SCREENS=[['elec','الكهرباء'],['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['items','بنود المصاريف'],['profit','نسبة الأرباح'],['debts','المدينية'],['settings','الإعدادات']];
+const P_CORE=['elec','acts','journal','kzn','budget','profit'];
 const P_WRITE=['newact','addact','rename','delact','add','saveact','del','saveopen','jadd','jdel','jedit','jeditcancel','jeditsave','kcadd','kcop','kcclear','kcpost','kcdel','kcedit','kchdel','dadd','ddel','dsettle','dadd2','ddel2','dgo','distpost','distlogdel','imp','renact','delactid','addact2','looksave','lookreset','sync','panel','updcheck','bkrestore','sypull','syapply','bgsync','scrsave','scroff','trashopen','trashrestore','trashpurge','trashempty'];
 function permKey(v){return (v==='home'||v==='acts'||v==='act'||v==='new'||v==='manage')?'acts':(v==='rpt'?'report':((v==='look'||v==='pinv')?'settings':((v==='items'||v==='details')?'budget':v)))}
 /* إثبات الملكية: التوكن بتاع صاحب الملف بس هو اللى يقدر يكتب فيه */
@@ -2802,7 +2800,7 @@ function applyPerm(){
   const tag=$('#roTag');if(tag)tag.style.display=ro?'':'none';
   const tb=$('#tabs');
   if(tb)[].forEach.call(tb.querySelectorAll('button'),function(b){const v=String(b.dataset.act||'').split(':')[1]||'';b.style.display=canSee(v)?'':'none'});
-  const g=$('#btnReport');if(g&&!canSee('report'))g.style.display='none';
+  const g=$('#btnReport');if(g)g.style.display='none';
   const st=document.querySelector('[data-act="settings"]');if(st)st.style.display=canSee('settings')?'':'none';
 }
 
@@ -2917,7 +2915,7 @@ function render(){
   if(GATE!=='ok'){
     try{document.body.classList.add('home-bg','gate-only')}catch(e){}
     $('#ttl').textContent='الأنشطة';$('#sub').textContent='';
-    $('#btnBack').style.display='none';$('#btnReport').style.display='none';const _bh0=$('#btnHome');if(_bh0)_bh0.style.display='none';
+    $('#btnBack').style.display='none';const _br1=$('#btnReport');if(_br1)_br1.style.display='none';const _bh0=$('#btnHome');if(_bh0)_bh0.style.display='none';
     if(tb0)tb0.style.display='none';
     setApp(gateView());
     return;
@@ -2925,7 +2923,7 @@ function render(){
   if(acctGate()){
     try{document.body.classList.add('home-bg','gate-only')}catch(e){}
     $('#ttl').textContent='الأنشطة';$('#sub').textContent='';
-    $('#btnBack').style.display='none';$('#btnReport').style.display='none';
+    $('#btnBack').style.display='none';const _br2=$('#btnReport');if(_br2)_br2.style.display='none';
     const _bh1=$('#btnHome');if(_bh1)_bh1.style.display='none';
     if(tb0)tb0.style.display='none';
     setApp(signGateView());
@@ -2943,10 +2941,10 @@ function render(){
   $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='elec'?'الكهرباء':VIEW.v==='settings'?'الإعدادات':VIEW.v==='trash'?'سلة المحذوفات':VIEW.v==='trashpin'?'سلة المحذوفات':VIEW.v==='details'?'التفاصيل':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='budget'?'الميزانية':VIEW.v==='items'?'بنود المصاريف':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':'الأنشطة'));
   try{if(!stt&&!a&&VIEW.v&&/^scr:/.test('scr:'+VIEW.v))$('#ttl').textContent=titleOf('scr:'+VIEW.v)}catch(e){}
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':VIEW.v==='dist'?'توزيع الأوراق على الأشخاص':'إيراد ومصروف لكل نشاط';
-  $('#btnReport').style.display=(VIEW.v==='report')?'none':'';
+  const _br=$('#btnReport');if(_br)_br.style.display='none';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display=(VIEW.v==='home')?'none':'';
-  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='elec'?elecView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='trashpin'?trashPinView():VIEW.v==='details'?detailsView():VIEW.v==='rpt'?rptView():reportView())
+  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='elec'?elecView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='trashpin'?trashPinView():VIEW.v==='details'?detailsView():VIEW.v==='rpt'?rptView():menuView())
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   applyPerm();applyTitles();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -2971,7 +2969,7 @@ document.addEventListener('click',ev=>{
   else if(a==='items'){VIEW={v:'items',id:null,month:VIEW.month};render();window.scrollTo(0,0)}
   else if(a==='profit'){VIEW={v:a,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='elec'){VIEW={v:'elec',id:null,month:''};render();window.scrollTo(0,0)}
-  else if(a==='report'){VIEW={v:'report',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='report'){VIEW={v:'home',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='newact'){VIEW={v:'new',id:null,month:''};render()}
   else if(a==='addact'){addAct()}
   else if(a==='rename'){renameAct()}
@@ -3038,7 +3036,7 @@ document.addEventListener('click',ev=>{
   else if(a==='trashrestore'){trashRestore(t.dataset.id)}
   else if(a==='trashpurge'){trashPurge(t.dataset.id)}
   else if(a==='trashempty'){trashEmpty()}
-  else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:report'||a==='tab:kzn'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:kzn'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='jtype'){jCapture();FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
   else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
