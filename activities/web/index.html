@@ -140,6 +140,9 @@ body.home-bg .devbox .hint{color:#475569}
 .bgtop{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .6rem;margin-bottom:.7rem;text-align:center}
 .bgtop .bgname{font-size:.66rem;font-weight:800;line-height:1.8;color:var(--ink)}
 .bgtop .bgmonth{font-size:.88rem;font-weight:900;color:var(--blue);margin-top:.45rem}
+.bgwrap{zoom:var(--bgfs,1)}
+.bgwrap .bgcell{background:var(--bgbg,#fff)}
+.bgwrap .bgrow.open{background:rgba(37,99,235,.04)}
 .bgcols{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;align-items:stretch;margin-bottom:.7rem}
 .bgcolh{text-align:center;font-size:.68rem;font-weight:900;color:#fff;background:var(--blue);border-radius:.4rem;padding:.32rem 0}
 .bgcolh.exp{background:#b91c1c}
@@ -264,7 +267,7 @@ tr.elfrow td{padding:0!important;background:#f8fafc}
   body.printbudget #pwrap>tbody>td,body.printone #pwrap>tbody>td{display:table-cell;width:100%;padding:0;vertical-align:top}
   body.printbudget #phdr .bgtop{margin:0!important;padding:9mm 0 3mm!important;background:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important}
   body.printone #phdr .church{display:block!important;margin:0!important;padding:9mm 0 3mm!important;background:#fff!important;text-align:center}
-  body.printbudget #app>.bgtop{display:none!important}
+  body.printbudget #app .bgtop{display:none!important}
   body.printone>.church{display:none!important}
   .wrap{max-width:none!important;margin:0!important;padding:0!important}
   .bgtop{break-inside:avoid}
@@ -1241,7 +1244,27 @@ function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)retu
   save();render();toast('في سلة المحذوفات')}
 let PCTSHOW=(function(){try{return localStorage.getItem('act5_pctcol_v1')!=='0'}catch(e){return true}})();
 function csvDL(name,rows){try{const csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');const b=new Blob([csv],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b),a2=document.createElement('a');a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500);toast('اتصدّر ملف إكسل ✓')}catch(e){toast('تعذر التصدير')}}
+function xlsDL(name,rows,title){
+  try{
+    const esc2=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    let html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:12pt}td,th{border:1px solid #999;padding:4px 8px;text-align:right}th{background:#dbeafe;font-weight:bold}.t{font-size:14pt;font-weight:bold;border:none}</style></head><body dir="rtl">';
+    if(title)html+='<table><tr><td class="t">'+esc2(title)+'</td></tr></table>';
+    html+='<table>';
+    rows.forEach((r,idx)=>{
+      const tag=idx===0?'th':'td';
+      html+='<tr>'+r.map(c=>'<'+tag+'>'+esc2(c)+'</'+tag+'>').join('')+'</tr>';
+    });
+    html+='</table></body></html>';
+    const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+    const u=URL.createObjectURL(blob),a2=document.createElement('a');
+    a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();
+    setTimeout(function(){URL.revokeObjectURL(u)},1500);
+    toast('اتصدّر ملف إكسل ✓');
+  }catch(e){toast('تعذر التصدير')}
+}
 function pctBtns(csvAct,printAct){return '<div class="noprint" style="display:flex;gap:.35rem;justify-content:flex-end;flex-wrap:wrap;margin-bottom:.45rem"><button class="btn ghost sm" data-act="pcttoggle">'+(PCTSHOW?'إخفاء عمود النسبة':'إظهار عمود النسبة')+'</button><button class="btn ghost sm" data-act="'+csvAct+'">تصدير إكسل</button><button class="btn ghost sm" data-act="'+printAct+'">طباعة / PDF</button></div>'}
+let BGF=(function(){try{const v=parseFloat(localStorage.getItem('act5_bgfs'));return (isFinite(v)&&v>0.5&&v<2.5)?v:1}catch(e){return 1}})();
+let BGC=(function(){try{return localStorage.getItem('act5_bgbg')||'#ffffff'}catch(e){return '#ffffff'}})();
 let ELF={kind:'elec',act:null,pct:null,open:''};
 let PLF={kind:'pct',act:null,pct:null,open:''};
 const ELF_FUN='<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M3 4h18l-7.2 8.4V19l-3.6 1.8v-8.4z"/></svg>';
@@ -1562,6 +1585,34 @@ function bgLine(k,show,inner){
   const tot=(k==='totInc'||k==='totExp')?' totline':'';
   return `<div class="bgline${tot}">${inner}</div>`;
 }
+function budgetXls(){
+  try{
+    const BV=DATA.view||{},BH=BV.bHide||{},AH=BV.aHide||{};
+    const showB=k=>!BH[k];
+    const bAll=!!VIEW.bAll, bm=bAll?'':(VIEW.month||curMonth());
+    let open=+DATA.opening||0;
+    if(bm){allEntries().forEach(r=>{const d=String(r.e.date||'');if(d&&d<monthStart(bm)){const v=entVals(r.e);open+=v.inc+v.add+v.settle-v.exp}})}
+    const rows=[['ميزانية '+(bm?arMonth(bm):'كل الشهور')],[],['النشاط','البند','الإيرادات','المصروفات']];
+    rows.push([bl('open'),bl('open'),String(open),'']);
+    let totInc=0,totExp=0;
+    DATA.acts.filter(a=>!AH[a.id]).forEach(a=>{
+      const t=sumOf(a), pct=(+a.pct||0), pctAmt=Math.round(t.inc*pct)/100, elec=elShare(a);
+      const totExpA=t.exp+t.settle+pctAmt+elec;
+      totInc+=t.inc;totExp+=totExpA;
+      if(showB('inc')&&aShow(a,'inc'))rows.push([a.name,bl('inc'),String(t.inc),'']);
+      if(showB('totInc')&&aShow(a,'totInc'))rows.push([a.name,bl('totInc')+' '+a.name,String(t.inc),'']);
+      if(showB('exp')&&aShow(a,'exp'))rows.push([a.name,bl('exp'),'',String(t.exp)]);
+      if(showB('settle')&&aShow(a,'settle'))rows.push([a.name,bl('settle'),'',String(t.settle)]);
+      if(showB('pct')&&aShow(a,'pct'))rows.push([a.name,bl('pct')+' '+pct+'%','',String(pctAmt)]);
+      if(showB('elec')&&aShow(a,'elec'))rows.push([a.name,bl('elec'),'',String(elec)]);
+      if(showB('totExp')&&aShow(a,'totExp'))rows.push([a.name,bl('totExp')+' '+a.name,'',String(totExpA)]);
+      rows.push([]);
+    });
+    rows.push(['الإجمالي','',String(totInc),String(totExp)]);
+    rows.push(['الصافي','',String(open+totInc-totExp),'']);
+    csvDL('ميزانية-'+(bm||'كل-الشهور')+'.csv',rows);
+  }catch(e){toast('تعذر التصدير')}
+}
 function budgetView(){
   const bAll=!!VIEW.bAll;
   const bm=bAll?'':(VIEW.month||curMonth());
@@ -1593,12 +1644,24 @@ function budgetView(){
   });
   const net=open+totInc-totExp;
   const pairs=inc.map((x,i)=>x+(exp[i]||'')).join('');
-  return `<div class="bgtop">
+  return `<div class="bgwrap" style="--bgfs:${BGF};--bgbg:${BGC}"><div class="bgtop">
       <div class="bgname">${esc(hdrDef().l1)}<br>${esc(hdrDef().l2)}<br>${esc(hdrDef().l3)}</div>
       <div class="bgmonth">${bm?'ميزانية شهر '+esc(mon):'ميزانية كل الشهور'}</div>
     </div>
-    <div class="monthbar noprint" style="margin:.2rem 0 .6rem">
+    <div class="monthbar noprint" style="margin:.2rem 0 .6rem;flex-wrap:wrap;gap:.35rem">
       <button class="btn sm" data-act="printbudget" style="font-weight:900">طباعة الميزانية</button>
+      <button class="btn ghost sm" data-act="bgxls" style="font-weight:900">إكسل (Excel)</button>
+      <button class="btn ghost sm" data-act="bgpdf" style="font-weight:900">PDF</button>
+      <span class="bgtools" style="display:inline-flex;align-items:center;gap:.25rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:.15rem .35rem">
+        <span class="hint" style="font-weight:900">حجم الخط</span>
+        <button class="btn ghost sm" data-act="bgfs" data-d="-1" style="padding:.1rem .45rem;font-weight:900">أ−</button>
+        <b style="font-size:.72rem;min-width:2.1rem;text-align:center">${Math.round(BGF*100)}%</b>
+        <button class="btn ghost sm" data-act="bgfs" data-d="1" style="padding:.1rem .45rem;font-weight:900">أ+</button>
+      </span>
+      <span class="bgtools" style="display:inline-flex;align-items:center;gap:.3rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:.15rem .4rem">
+        <span class="hint" style="font-weight:900">لون الخلفية</span>
+        ${['#ffffff','#f8fafc','#fff7ed','#eef2ff','#f0fdf4','#fef2f2'].map(c=>`<button data-act="bgbg" data-c="${c}" title="${c}" style="width:18px;height:18px;border-radius:5px;border:1px solid ${BGC===c?'var(--blue)':'#cbd5e1'};background:${c};cursor:pointer;padding:0"></button>`).join('')}
+      </span>
       <select id="bMon" style="font-weight:800">
         <option value="all" ${bAll?'selected':''}>كل الشهور</option>
         ${mons.map(m=>`<option value="${m}" ${(!bAll&&bm===m)?'selected':''}>${arMonth(m)}</option>`).join('')}
@@ -1616,7 +1679,7 @@ function budgetView(){
     </div>
     ${DATA.acts.length?'':'<div class="card"><div class="empty">مفيش أنشطة</div></div>'}
     <div class="noprint" style="margin:.2rem 0 .6rem"><button class="btn ghost sm" data-act="details" style="font-weight:900">التفاصيل (بنود المصاريف · قيود الشهر · رصيد أول المدة · الملخص)</button></div>
-    `;
+    </div>`;
 }
 function saveOpening(){
   const el=$('#openBal');const v=parseFloat(String((el&&el.value)||'').replace(',','.'));
@@ -2924,6 +2987,10 @@ document.addEventListener('click',ev=>{
     try{ if(window.self!==window.top){ var _pw=window.open(location.origin+location.pathname+'?print='+_pv,'_act5print'); if(_pw){try{_pw.focus()}catch(e){};return} } }catch(e){}
     VIEW={v:_pv,id:null,month:VIEW.month};render();pfDateSet();setTimeout(function(){try{window.print()}catch(e){}},120)
   }
+  else if(a==='bgfs'){const d=+t.dataset.d||0;BGF=Math.max(0.7,Math.min(1.8,Math.round((BGF+d*0.1)*10)/10));try{localStorage.setItem('act5_bgfs',String(BGF))}catch(e){};render()}
+  else if(a==='bgbg'){BGC=t.dataset.c||'#ffffff';try{localStorage.setItem('act5_bgbg',BGC)}catch(e){};render();toast('اتغير لون خلفية الميزانية ✓')}
+  else if(a==='bgxls'){budgetXls()}
+  else if(a==='bgpdf'){document.body.classList.add('printbudget');setTimeout(function(){try{window.print()}catch(e){};document.body.classList.remove('printbudget')},120)}
   else if(a==='printbudget'){
     pfDateSet();
     /* جوّه دفتر (iframe) الطباعة بتحصل على صفحة دفتر نفسها = أول ورقة فاضية + لينك الموقع.
