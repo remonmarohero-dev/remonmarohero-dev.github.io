@@ -440,7 +440,7 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
   <button data-act="tab:budget">الميزانية</button>
 </div>
 <div class="credit">تصميم <b>ريمون إبراهيم</b></div>
-<div class="printfoot" id="printfoot"><span id="pfDate"></span><span class="pfby">طباعة بواسطة ريمون إبراهيم</span></div>
+<div class="printfoot" id="printfoot"><span id="pfDate"></span><span class="pfby">طباعة بواسطة <b class="pfwho"></b></span></div>
 <div class="toast" id="toast"></div>
 <script>
 const ASSET_CODE=0; /* رقم الكود المدمج في نسخة التطبيق — بيحل محل أي نسخة أقدم مخزنة */
@@ -457,7 +457,7 @@ function pfDateSet(){
     if(!el){el=document.createElement('div');el.id='printfoot';el.className='printfoot';document.body.appendChild(el);}
     if(el.getAttribute('data-d')!==txt){
       el.setAttribute('data-d',txt);
-      el.innerHTML='<span>'+txt+'</span><span class="pfby">طباعة بواسطة ريمون إبراهيم</span>';
+      el.innerHTML='<span>'+txt+'</span><span class="pfby">طباعة بواسطة <b class="pfwho">'+esc(printBy())+'</b></span>';
     }
   }catch(e){}
   return txt;
@@ -889,7 +889,7 @@ function filterTrashForUser(){
     if(!ok){DATA.delT={}}
   }catch(e){}
 }
-function canSeeTrash(){try{if(!PERM)return true;if(PERM.owner)return true;return !!PERM.tr}catch(e){return false}}
+function canSeeTrash(){try{return isOwnerNow()}catch(e){return false}}
 function trashMine(t){const mh=meHash();return !!(mh&&t&&t.byh===mh)}
 function trashCanTouch(t){return isOwnerNow()||trashMine(t)}
 function trashVisible(){
@@ -2732,8 +2732,8 @@ function settingsView(){
   ${budgetSec()}
   ${secHead('٤','الألوان','ألوان البرنامج')}
   ${lookSec()}
-  ${secHead('٥','الرقم السري','قفل البرنامج')}
-  ${pinSec()}
+  ${isOwnerNow()?secHead('٥','الرقم السري','قفل البرنامج'):''}
+  ${isOwnerNow()?pinSec():''}
   ${canSeeTrash()?`<!--S7--><div class="card"><b>سلة المحذوفات</b><p class="hint">أي حاجة اتشالت من أي شاشة بتتحط هنا، وجنبها زرار «رجوع» يرجّعها بأرقامها. ${trashVisible().length?'فيها '+trashVisible().length+' سطر.':'فاضية دلوقتي.'}</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="trashopen">فتح السلة</button></div>`:''}
   <!--S6-->${pinOk?`<div class="card"><b>المزامنة عبر سكربت (بدون جوجل)</b>
@@ -2786,9 +2786,9 @@ function settingsView(){
       <input type="range" id="bgAlpha" min="0" max="85" step="5" value="${bgVis()}">
       <p class="hint">كل ما تقلّل النسبة، الصورة تبان أهدى والكلام يبقى أوضح.</p>
     </div></div>`:''}
-  ${`<!--S5-->${permSec()}
+  ${isOwnerNow()?`<!--S5-->${permSec()}
   <div class="card"><b>شاشة التحكم</b><p class="hint">لوحة صاحب البرنامج — تعديل الكود والنشر لكل المستخدمين</p>
-    <button class="btn sm" style="margin-top:.4rem" data-act="panel">فتح</button></div>`}
+    <button class="btn sm" style="margin-top:.4rem" data-act="panel">فتح</button></div>`:''}
   <div class="card"><b>تصدير تقرير إكسل (CSV)</b><p class="hint">جدول ملخص بالأنشطة والإيراد والمصروف والصافي</p>
     <button class="btn sm" style="margin-top:.4rem" data-act="csvall">تصدير</button></div>
   <p class="hint" style="text-align:center">جميع البيانات محفوظة محلياً داخل جهازك ولا تحتاج لأي اتصال بالشبكة.</p>`);
@@ -3175,7 +3175,12 @@ async function doLogin(){
 function accActive(){return !!(ACC&&ACC.on)}
 const OWNERK='act5_owner_v1';
 function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
+function printBy(){try{const n=String((SY&&(SY.name||SY.gname||SY.fullName))||'').trim();if(n)return n;const em=String((SY&&SY.email)||'').trim();if(em)return em;const s=String(localStorage.getItem('act5_owner_email_v1')||'').trim();return s||'—'}catch(e){return '—'}}
+function fillPrintBy(){try{document.querySelectorAll('.pfwho').forEach(function(el){el.textContent=printBy()})}catch(e){}}
 function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())return true}catch(e){}return false}
+/* حاجات صاحب البرنامج بس — مقفولة على مستوى الفعل نفسه، مش مخفية بس */
+const OWNER_ONLY=['panel','pinopen','pinv','pinchange','pwchange','trash','trashpin','trashrestore','trashdel','patch','patchapply','patchclear','accsave','accusers','accadd','accdel','perm','permssave','codes','codeapply'];
+function ownerBlocked(a){try{return OWNER_ONLY.indexOf(String(a||''))>=0&&!isOwnerNow()}catch(e){return false}}
 function markOwnerDevice(){try{localStorage.setItem(OWNERK,'1')}catch(e){}}
 const P_SCREENS=[['elec','الكهرباء'],['acts','الأنشطة'],['journal','القيود'],['kzn','الخزينة'],['budget','الميزانية'],['items','بنود المصاريف'],['profit','نسبة الأرباح'],['debts','المدينية'],['settings','الإعدادات']];
 const P_CORE=['elec','acts','journal','kzn','budget','profit'];
@@ -3356,7 +3361,7 @@ function render(){
     return;
   }
   PERM=permCalc();try{filterTrashForUser()}catch(e){};try{const _tb=$('#tabs');if(_tb)_tb.style.display=''}catch(e){}
-  if(!canSee(VIEW.v)){VIEW={v:'home',id:null,month:''}}
+  if(!canSee(VIEW.v)||(['trash','trashpin','pinv'].indexOf(VIEW.v)>=0&&!isOwnerNow())){VIEW={v:'home',id:null,month:''}}
   try{sessionStorage.setItem('act5_view_v1',JSON.stringify({v:VIEW.v,id:VIEW.id||null,month:VIEW.month||''}))}catch(e){}
   try{document.body.classList.remove('gate-only')}catch(e){}
   try{document.body.classList.add('home-bg')}catch(e){}
@@ -3375,7 +3380,7 @@ function render(){
   applyPerm();applyTitles();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
   if(VIEW.v==='new'){const n=$('#newName');if(n)setTimeout(()=>{try{n.focus()}catch(e){}},80)}
-  syncTbh();
+  syncTbh();fillPrintBy();
 }
 function syncTbh(){try{const tb=document.querySelector('.topbar');let h=0;
   if(tb){const r=tb.getBoundingClientRect();h=(r.bottom>1&&r.top<1.5)?Math.round(r.bottom):0}
@@ -3390,6 +3395,7 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act;
   PERM=permCalc();
+  if(ownerBlocked(a)){toast('الشاشة دى لصاحب البرنامج بس');return}
   if(!canEdit()&&P_WRITE.indexOf(a)>=0){toast('مشاهدة فقط — مفيش صلاحية إضافة أو تعديل');return}
   if(!(PERM&&PERM.owner)&&!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){
     toast(PERM&&PERM.who?'الشاشة دى مش متاحة لحسابك':'سجّل دخول جوجل الأول عشان يتعرّف على حسابك');return}
