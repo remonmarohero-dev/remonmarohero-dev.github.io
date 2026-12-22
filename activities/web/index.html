@@ -230,6 +230,8 @@ body.on-stmt .prdoc,body.on-receipt .prdoc{display:block;background:#fff;color:#
 .pdtbl2 th{width:36%;background:#f1f5f9}
 .pdtbl .pdcur th,.pdtbl .pdcur td{background:#e2e8f0;font-weight:900}
 .pdcnt{font-size:.85em;color:#334155;font-weight:800}
+.pdtafqit td{background:#f8fafc;font-size:.9em;font-weight:800;color:#1e293b;padding:4pt 6pt}
+.pdtafqitline{text-align:center;font-size:.92em;font-weight:900;color:#1e293b;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:4pt 6pt;margin:.15rem 0 .45rem}
 .pdsum{width:100%;border-collapse:collapse;margin:.5rem 0 .55rem;table-layout:fixed}
 .pdsum td{border:1px solid #94a3b8;padding:5pt 4pt;text-align:center;background:#f1f5f9}
 .pdsum span{display:block;font-size:8.2pt;font-weight:800;color:#334155;margin-bottom:2pt}
@@ -1305,6 +1307,49 @@ function nextRcptNo(){
   const c=+DATA.rcptNo||0;if(c>mx)mx=c;
   return mx+1;
 }
+/* ===== تفقيد المبلغ بالحروف ===== */
+const AR_ONES=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة'];
+const AR_TEENS=['عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+const AR_TENS=['','عشرة','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+const AR_HUND=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+function arGroup3(n){
+  n=Math.floor(Math.abs(+n||0));if(!n)return '';
+  const out=[];const h=Math.floor(n/100),r=n%100;
+  if(h)out.push(AR_HUND[h]);
+  if(r){
+    if(r<10)out.push(AR_ONES[r]);
+    else if(r<20)out.push(AR_TEENS[r-10]);
+    else{const t=Math.floor(r/10),u=r%10;out.push(u?(AR_ONES[u]+' و'+AR_TENS[t]):AR_TENS[t])}
+  }
+  return out.join(' و');
+}
+function arWords(n){
+  n=Math.floor(Math.abs(+n||0));
+  if(!n)return 'صفر';
+  const parts=[];let rest=n;
+  const units=[[1000000000,'مليار','مليارات','ملياران'],[1000000,'مليون','ملايين','مليونان'],[1000,'ألف','آلاف','ألفان']];
+  units.forEach(function(u){
+    const v=Math.floor(rest/u[0]);rest=rest%u[0];
+    if(!v)return;
+    let w;
+    if(v===1)w=u[1];
+    else if(v===2)w=u[3];
+    else if(v<=10)w=arGroup3(v)+' '+u[2];
+    else w=arGroup3(v)+' '+u[1];
+    parts.push(w);
+  });
+  if(rest)parts.push(arGroup3(rest));
+  return parts.join(' و');
+}
+function tafqit(amount){
+  const v=Math.round(Math.abs(+amount||0)*100)/100;
+  const pounds=Math.floor(v);
+  const piasters=Math.round((v-pounds)*100);
+  const cur=function(n,one,two,many){return n===1?one:(n===2?two:arWords(n)+' '+many)};
+  let out='فقط '+cur(pounds,'جنيه واحد','جنيهان','جنيهًا');
+  if(piasters)out+=' و'+cur(piasters,'قرش واحد','قرشان','قرشًا');
+  return out+' لا غير';
+}
 function entOpen(e){return Math.round((+(e&&e.open)||0)*100)/100}
 function entBal(id){let b=entOpen(entById(id));dtxs().forEach(t=>{if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return Math.round(b*100)/100}
 function entTx(id){return dtxs().filter(t=>t.entId===id).sort((a,b)=>(String(a.date||'').localeCompare(String(b.date||'')))||((+a.at||0)-(+b.at||0)))}
@@ -1512,6 +1557,7 @@ function stmtDoc(D){
         <td><span>الرصيد الحالي</span><b>${fmt(D.baqi)}</b></td>
       </tr></tbody>
     </table>
+    <div class="pdtafqitline">${esc(tafqit(D.sumPay))}</div>
     <table class="pdtbl pdtblstmt">
       <colgroup><col style="width:30%"><col style="width:18%"><col style="width:14%"><col style="width:19%"><col style="width:19%"></colgroup>
       <thead><tr><th>البيان</th><th>التاريخ</th><th>رقم المستند</th><th>فاتورة دائن</th><th>سداد مدين</th></tr></thead>
@@ -1552,8 +1598,9 @@ function receiptView(){
         <tr><th>رقم الإيصال</th><td>${esc(rec.doc||'—')}</td></tr>
         <tr><th>الرصيد السابق</th><td>${fmt(prev)} ج.م</td></tr>
         <tr><th>السداد</th><td>${fmt(rec.amt)} ج.م</td></tr>
+        <tr class="pdtafqit"><td colspan="2">${esc(tafqit(rec.amt))}</td></tr>
         <tr class="pdcur"><th>الباقي</th><td>${fmt(after)} ج.م</td></tr>
-        <tr><th>تفقيد المبلغ المسدد</th><td>${fmt(sumPay)} ج.م${payCount>1?` <span class="pdcnt">(${payCount} سداد)</span>`:''}</td></tr>
+        <tr><th>إجمالي المسدد</th><td>${fmt(sumPay)} ج.م${payCount>1?` <span class="pdcnt">(${payCount} سداد)</span>`:''}</td></tr>
         ${rec.note?`<tr><th>ملاحظة</th><td>${esc(rec.note)}</td></tr>`:''}
       </tbody>
     </table>
