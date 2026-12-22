@@ -215,6 +215,7 @@ body.home-bg .devbox .hint{color:#475569}
   body.on-stmt .hint.stot{display:block !important;color:#111 !important;font-weight:800;font-size:.78rem;margin-top:.5rem}
 }
 .prdoc{display:none}
+body.on-stmt .credit,body.on-receipt .credit{display:none}
 body.on-stmt .prdoc,body.on-receipt .prdoc{display:block;background:#fff;color:#111;padding:1rem .9rem 1.1rem;border-radius:14px;margin:.7rem 0 1rem;box-shadow:0 6px 18px rgba(15,23,42,.12)}
 .pdh{text-align:center;font-weight:800;font-size:.74rem;line-height:1.6;color:#111;margin-bottom:.35rem}
 .pdh2,.pdh3{font-size:.66rem}
@@ -227,6 +228,7 @@ body.on-stmt .prdoc,body.on-receipt .prdoc{display:block;background:#fff;color:#
 .pdtbl .pdopen td{background:#f1f5f9;font-weight:800}
 .pdtbl .pdtot td{background:#e2e8f0;font-weight:900}
 .pdtbl2 th{width:36%;background:#f1f5f9}
+.pdtbl .pdcur th,.pdtbl .pdcur td{background:#e2e8f0;font-weight:900}
 .pdbaqi{text-align:left;font-size:.88rem;font-weight:900;margin:.45rem 0 .6rem;color:#111}
 .pdsig{display:flex;justify-content:space-between;gap:1rem;font-size:.74rem;font-weight:800;margin:1.2rem 0 .7rem;color:#111}
 .pdfoot{display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;color:#111;margin-top:.5rem}
@@ -1277,7 +1279,7 @@ function dayDateLine(){const D=['الأحد','الاثنين','الثلاثاء'
 function timeLine(){const d=new Date();let h=d.getHours();const m=String(d.getMinutes()).padStart(2,'0');const ap=h<12?'ص':'م';h=h%12||12;return h+':'+m+' '+ap}
 function pdHead(){const h=hdrDef();return `<div class="pdh"><div class="pdh1">${esc(h.l1)}</div><div class="pdh2">${esc(h.l2)}</div><div class="pdh3">${esc(h.l3)}</div></div>`}
 function pdFoot(){return `<div class="pdfoot"><span>${dayDateLine()}</span><span>${timeLine()}</span></div>
-  <div class="pdby">طباعة بواسطة <b>${esc(printBy())}</b></div>
+  ${printBy()?`<div class="pdby">طباعة بواسطة <b>${esc(printBy())}</b></div>`:''}
   <div class="pdqrw"><img class="pdqr" src="${WA_QR}" alt="واتساب"><span class="pdqrl">واتساب</span></div>
   <div class="pdcredit">تصميم ريمون إبراهيم</div>`}
 function dtDocLbl(type){return type==='pay'?'رقم إيصال السداد':'رقم الفاتورة'}
@@ -1396,12 +1398,28 @@ function receiptView(){
   if(!e)return `<div class="card"><div class="empty">الاسم مش موجود</div><button class="btn ghost" data-act="tab:debts">رجوع</button></div>`;
   const rec=(DATA.dtx||[]).filter(t=>t.id===FORM.recId)[0]||(entTx(e.id).filter(t=>t.type==='pay').slice(-1)[0]);
   if(!rec)return `<div class="card"><div class="empty">مفيش إيصال</div><button class="btn ghost" data-act="entopen" data-id="${esc(e.id)}">رجوع</button></div>`;
+  /* تفقيدة الرصيد: سابق → المبلغ → جديد، وإجمالي المسدد، والرصيد الحالي */
+  const list=entTx(e.id);
+  let run=0,prev=0,after=0,sumPay=0,hit=false;
+  list.forEach(function(t){
+    const v=(t.type==='inv'?1:-1)*(+t.amt||0);
+    if(!hit&&t.id===rec.id){prev=run;run+=v;after=run;hit=true}
+    else{run+=v}
+    if(t.type==='pay')sumPay+=(+t.amt||0);
+  });
+  if(!hit){const v=(rec.type==='inv'?1:-1)*(+rec.amt||0);after=run+v;prev=run;sumPay+=(+rec.amt||0)}
+  prev=Math.round(prev*100)/100;after=Math.round(after*100)/100;sumPay=Math.round(sumPay*100)/100;
+  const cur=Math.round((+entBal(e.id)||0)*100)/100;
   const body=`${pdHead()}
     <div class="pdname">${esc(e.name)}</div>
     <div class="pdsub">إيصال سداد</div>
     <table class="pdtbl pdtbl2">
       <tbody>
+        <tr><th>الرصيد السابق</th><td>${fmt(prev)} ج.م</td></tr>
         <tr><th>المبلغ</th><td>${fmt(rec.amt)} ج.م</td></tr>
+        <tr><th>الرصيد الجديد</th><td>${fmt(after)} ج.م</td></tr>
+        <tr><th>السداد (إجمالي المسدد)</th><td>${fmt(sumPay)} ج.م</td></tr>
+        <tr class="pdcur"><th>الرصيد الحالي</th><td>${fmt(cur)} ج.م</td></tr>
         <tr><th>رقم الإيصال</th><td>${esc(rec.doc||'—')}</td></tr>
         <tr><th>التاريخ</th><td>${esc(rec.date||'')}</td></tr>
         ${rec.note?`<tr><th>ملاحظة</th><td>${esc(rec.note)}</td></tr>`:''}
@@ -3394,7 +3412,26 @@ async function doLogin(){
 function accActive(){return !!(ACC&&ACC.on)}
 const OWNERK='act5_owner_v1';
 function isOwnerDevice(){try{return localStorage.getItem(OWNERK)==='1'}catch(e){return false}}
-function printBy(){try{const n=String((SY&&(SY.name||SY.gname||SY.fullName))||'').trim();if(n&&n.indexOf('@')<0)return n;return 'ريمون إبراهيم'}catch(e){return 'ريمون إبراهيم'}}
+function printBy(){try{const n=String((SY&&(SY.name||SY.gname||SY.fullName))||'').trim();return (n&&n.indexOf('@')<0)?n:''}catch(e){return ''}}
+/* اسم اللي بيطبع: من حساب جوجل المسجّل دخوله (مش الإيميل ومش اسم المصمم) */
+async function syName(){
+  try{if(SY.name&&String(SY.name).indexOf('@')<0)return SY.name}catch(e){}
+  try{
+    const at=await syTok();
+    const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)',{headers:{Authorization:'Bearer '+at}});
+    const j=await r.json().catch(()=>({}));
+    const u=(j&&j.user)||{};
+    if(u.displayName){SY.name=String(u.displayName).trim();sySave()}
+    if(u.emailAddress){SY.email=String(u.emailAddress).toLowerCase();sySave();try{localStorage.setItem('act5_owner_email_v1',SY.email)}catch(e){}}
+  }catch(e){}
+  return String(SY.name||'');
+}
+async function doPrint(){
+  try{if(!printBy())await syName()}catch(e){}
+  try{render()}catch(e){}
+  await new Promise(r=>setTimeout(r,60));
+  window.print();
+}
 function fillPrintBy(){try{document.querySelectorAll('.pfwho').forEach(function(el){el.textContent=printBy()})}catch(e){}}
 function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())return true}catch(e){}return false}
 /* حاجات صاحب البرنامج بس — مقفولة على مستوى الفعل نفسه، مش مخفية بس */
@@ -3762,8 +3799,8 @@ document.addEventListener('click',ev=>{
   else if(a==='entmenu'){const id=t.dataset.id;FORM.entMenu=(FORM.entMenu===id?null:id);render()}
   else if(a==='entdel'){delEnt(t.dataset.id)}
   else if(a==='stxls'){stmtXls(t.dataset.id||VIEW.id)}
-  else if(a==='stprint'){window.print()}
-  else if(a==='rprint'){window.print()}
+  else if(a==='stprint'){doPrint()}
+  else if(a==='rprint'){doPrint()}
   else if(a==='stall'){FORM.stFrom='';FORM.stTo='';render()}
   else if(a==='dtadd'){addDtx(t.dataset.id||'')}
   else if(a==='dtdel'){delDtx(t.dataset.id)}
