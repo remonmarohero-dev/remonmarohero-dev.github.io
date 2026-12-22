@@ -302,10 +302,10 @@ tr.elfrow td{padding:0!important;background:#f8fafc}
 .elfsum{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.7rem;color:var(--muted);font-weight:800;margin:.45rem 0 .1rem}
 .elfsum button{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.2rem .45rem;cursor:pointer;color:var(--blue)}
 .bnfbar{display:flex;flex-direction:column;gap:.2rem;margin:.1rem 0 .55rem}
-.bnfrow{display:flex;align-items:flex-start;gap:.3rem;flex-wrap:nowrap}
+.bnfrow{display:flex;align-items:flex-start;gap:.3rem;flex-wrap:wrap}
 .bnfbar .bnflbl{flex:0 0 auto;font-size:.72rem;font-weight:900;color:var(--muted);padding-top:.32rem;white-space:nowrap}
-.bnfbar .bnflist{display:flex;gap:.25rem;flex-wrap:wrap;max-height:5.4rem;overflow:auto;flex:1 1 auto;min-width:0}
-.bnfbar .bnfbtns{flex:0 0 auto;display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;padding-top:.1rem}
+.bnfbar .bnflist{display:flex;gap:.25rem;flex-wrap:wrap;max-height:5.6rem;overflow:auto;flex:1 1 12rem;min-width:0;align-items:center}
+.bnfbar .bnfhide{font-size:.7rem;font-weight:900;color:var(--muted);padding:.3rem .2rem;white-space:nowrap}
 .bnfbar .elfopt{width:auto;border:1px solid var(--line);background:#fff;padding:.26rem .42rem;gap:.3rem;font-size:.72rem}
 .bnfbar .elfopt.on{background:#eef2ff;border-color:#c7d2fe}
 .bnfbar .bnfclr{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.22rem .5rem;cursor:pointer;color:var(--blue)}
@@ -2048,10 +2048,10 @@ function bndRow(dim){
   const chips=list.map(function(v){const on=fOn(dim,v);return '<button class="elfopt'+(on?' on':'')+'" data-act="ftog" data-d="'+dim+'" data-v="'+esc(v)+'"><span class="elfbox">'+(on?'✓':'')+'</span><span>'+esc(fLabel(dim,v))+'</span></button>'}).join('');
   const hid=fHiddenN(dim);
   const lbl=({d:'تاريخ',a:'نشاط',n:'بيان',b:'بند'})[dim];
-  return '<div class="bnfrow"><span class="bnflbl">'+lbl+':</span><div class="bnflist">'+chips+'</div>'
-    +'<span class="bnfbtns">'+(hid?'<button class="bnfclr" data-act="fall" data-d="'+dim+'">الكل</button>':'')
+  return '<div class="bnfrow"><span class="bnflbl">'+lbl+':</span><div class="bnflist">'+chips
+    +(hid?'<button class="bnfclr" data-act="fall" data-d="'+dim+'">الكل</button>':'')
     +(hid<list.length?'<button class="bnfclr" data-act="fnone" data-d="'+dim+'">مسح</button>':'')
-    +(hid?'<span class="bnflbl">مخفي '+hid+'</span>':'')+'</span></div>';
+    +(hid?'<span class="bnfhide">مخفي '+hid+'</span>':'')+'</div></div>';
 }
 function bndBar(){
   const rows=bndRow('d')+bndRow('a')+bndRow('n')+bndRow('b');
