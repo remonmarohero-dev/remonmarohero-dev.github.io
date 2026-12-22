@@ -1288,8 +1288,9 @@ function rptView(){
         <label style="font-size:.8rem;font-weight:800">من</label><input type="date" id="rFrom" value="${esc(from)}" style="max-width:9.5rem">
         <label style="font-size:.8rem;font-weight:800">إلى</label><input type="date" id="rTo" value="${esc(to)}" style="max-width:9.5rem">
       </div>
-      <div style="display:flex;gap:.4rem;margin-top:.5rem">
-        <button class="btn sm" data-act="rptprint" style="flex:1">طباعة / PDF</button>
+      <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
+        <button class="btn sm" data-act="rptprint" style="flex:1 1 7rem">طباعة / PDF</button>
+        <button class="btn ghost sm" data-act="rptxls" style="flex:1 1 7rem">تصدير إكسل</button>
         <button class="btn ghost sm" data-act="rptback" style="flex:0 0 auto">رجوع</button>
       </div>
     </div>
@@ -1297,6 +1298,37 @@ function rptView(){
   </div>`;
 }
 
+/* تصدير تقرير النشاط وتقرير الخزينة إكسل — نفس أرقام الشاشة */
+function rptXls(){
+  const scope=VIEW.scope||'journal', act=(scope==='journal')?null:actById(scope);
+  const from=VIEW.from||monthStart(VIEW.month||curMonth()), to=VIEW.to||today();
+  const R=rptRows(scope,from,to), rows=R.rows;
+  let run=R.carried,ti=0,to_=0,sInc=0,sAdd=0,sSet=0;
+  const body=rows.map(function(r){
+    const v=entVals(r.e),inA=v.inc+v.add+v.settle,outA=v.exp;
+    run+=inA-outA;ti+=inA;to_+=outA;sInc+=v.inc;sAdd+=v.add;sSet+=v.settle;
+    const nn=Math.round((inA-outA)*100)/100;
+    if(act)return [String(r.e.date||''),String(r.e.rec||''),(r.e.note||''),(v.inc?Math.round(v.inc*100)/100:''),(v.add?Math.round(v.add*100)/100:''),(v.settle?Math.round(v.settle*100)/100:''),(v.exp?Math.round(v.exp*100)/100:''),nn];
+    return [String(r.e.date||''),String(r.e.rec||''),(r.e.note||''),String(r.actName||''),(inA?Math.round(inA*100)/100:''),(outA?Math.round(outA*100)/100:''),Math.round(run*100)/100];
+  });
+  const out=[];
+  if(act){
+    body.forEach(function(r){out.push(r)});
+    out.push(['الإجمالي ('+rows.length+' حركة)','','',Math.round(sInc*100)/100,Math.round(sAdd*100)/100,Math.round(sSet*100)/100,Math.round(to_*100)/100,Math.round((sInc+sAdd+sSet-to_)*100)/100]);
+  }else{
+    if(R.carried)out.push(['','رصيد سابق','','','','',Math.round(R.carried*100)/100]);
+    body.forEach(function(r){out.push(r)});
+    out.push(['الإجمالي ('+rows.length+' حركة)','','','',Math.round(ti*100)/100,Math.round(to_*100)/100,Math.round(run*100)/100]);
+  }
+  out.push(['تصميم ريمون إبراهيم']);
+  const per=' — من '+pdDate(from)+' إلى '+pdDate(to);
+  const hd=act?['التاريخ','الإيصال','البيان','الإيراد','زيادات','سداد مديونية','مصاريف','الصافي']:['التاريخ','الإيصال','البيان','النشاط','وارد','منصرف','الرصيد'];
+  const safe=act?String(act.name||'').replace(/[\\/:*?"<>|]/g,'').slice(0,40):'';
+  const name=act?('تقرير-نشاط-'+safe+'-'+today()+'.xlsx'):('تقرير-خزينة-'+today()+'.xlsx');
+  const title=(act?'تقرير نشاط '+act.name:'تقرير حركة الخزينة')+per;
+  xlsxSimple(name,title,hd,out);
+  try{toast('اتنزل التقرير إكسل ✓')}catch(e){}
+}
 /* ===== متابعة المدينية (منفصلة تمامًا — مش بتترحّل على الأنشطة) ===== */
 /* ===== المدينية بشكل دفتر: أسماء + حركات + رصيد جارى + كشف حساب ===== */
 function ents(){return DATA.ents||[]}
@@ -3957,6 +3989,7 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){pfDateSet();window.print()}
+  else if(a==='rptxls'){rptXls()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
   else if(a==='lockapp'){
     try{sessionStorage.removeItem(LPUNL);localStorage.removeItem(LPUNL);sessionStorage.removeItem('act5_unlock_v1')}catch(e){}
