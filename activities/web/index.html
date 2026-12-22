@@ -785,7 +785,7 @@ function curMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 /* ===== بنود المصاريف + فاتورة الكهرباء + جدول الـ30% ===== */
 /* ===== سلة المحذوفات — أي حذف بينتقل هنا ويقدر يرجع ===== */
 const TRASH_MAX=300;
-const TRASH_KIND={entry:'قيد',act:'نشاط',item:'بند مصروف',debt:'مديونية',dtx:'حركة كشف',kch:'عملية خزينة',distlog:'توزيع',distp:'شخص توزيع'};
+const TRASH_KIND={entry:'قيد',act:'نشاط',item:'بند مصروف',debt:'مديونية',dtx:'حركة كشف',kch:'عملية خزينة',distlog:'توزيع',distp:'شخص توزيع',ent:'اسم / جهة'};
 function trashAll(){if(!Array.isArray(DATA.trash))DATA.trash=[];return DATA.trash}
 function trashCount(){return trashAll().length}
 function meEmail(){try{
@@ -831,6 +831,11 @@ function trashRestore(tid){
       DATA.dtx=DATA.dtx||[];
       if(!DATA.dtx.some(function(x){return x.id===d.x.id}))DATA.dtx.push(d.x);
       if(DATA.del)delete DATA.del[d.x.id];
+    }else if(t.kind==='ent'){
+      DATA.ents=DATA.ents||[];DATA.dtx=DATA.dtx||[];
+      if(!ents().some(function(x){return x.id===d.ent.id}))DATA.ents.push(Object.assign({},d.ent,{u:Date.now()}));
+      (d.dtx||[]).forEach(function(x){if(!DATA.dtx.some(function(y){return y.id===x.id}))DATA.dtx.push(x);if(DATA.del)delete DATA.del[x.id]});
+      if(DATA.del)delete DATA.del[d.ent.id];
     }else if(t.kind==='kch'){
       const h=kznHist();if(!h.some(function(r){return r.id===d.r.id}))h.push(d.r);
       const a=actById(d.r.actId);
@@ -1259,13 +1264,20 @@ function debtsView(){
   const row=e=>{const v=balIn(txF,e.id);const kk=kindName(entKind(e));
     const inner=`<span class="dn">${esc(e.name)}${kk?`<i class="dchip ${entIsOut(e)?'out':''}">${kk}</i>`:''}<i class="dchip ${entIsOut(e)?'out':''}">${balLbl(e,v)}</i></span>
       <span class="db ${v>0?'due':''}">${fmt(Math.abs(v))}</span>`;
+    const open=FORM.entMenu===e.id;
+    const menu=`<div class="seg" style="gap:.4rem;margin:0 0 .5rem">
+        <button class="btn sm" data-act="entopen" data-id="${esc(e.id)}" style="flex:1">كشف حساب</button>
+        <button class="btn ghost sm" data-act="entdel" data-id="${esc(e.id)}" style="flex:1;color:#b91c1c;border-color:#fecaca">حذف الاسم</button>
+      </div>`;
+    const more=`<button class="btn ghost sm" data-act="entmenu" data-id="${esc(e.id)}" style="flex:0 0 auto;padding:.2rem .55rem;font-weight:900" title="خيارات">${open?'✕':'⋯'}</button>`;
     if(!entKind(e)){
-      return `<div style="display:flex;gap:.4rem;align-items:stretch;margin-bottom:.4rem">
+      return `<div><div style="display:flex;gap:.4rem;align-items:stretch;margin-bottom:.4rem">
         <button class="drow" style="margin-bottom:0;flex:1" data-act="entopen" data-id="${esc(e.id)}" data-name="${esc(e.name)}">${inner}</button>
         <button class="btn sm" data-act="dkind" data-id="${esc(e.id)}" data-k="cust" style="flex:0 0 auto;padding:.2rem .5rem">عميل</button>
-        <button class="btn ghost sm" data-act="dkind" data-id="${esc(e.id)}" data-k="sup" style="flex:0 0 auto;padding:.2rem .5rem">مورد</button></div>`;
+        <button class="btn ghost sm" data-act="dkind" data-id="${esc(e.id)}" data-k="sup" style="flex:0 0 auto;padding:.2rem .5rem">مورد</button>${more}</div>${open?menu:''}</div>`;
     }
-    return `<button class="drow" data-act="entopen" data-id="${esc(e.id)}" data-name="${esc(e.name)}">${inner}</button>`;};
+    return `<div><div style="display:flex;gap:.4rem;align-items:stretch;margin-bottom:.4rem">
+      <button class="drow" style="margin-bottom:0;flex:1" data-act="entopen" data-id="${esc(e.id)}" data-name="${esc(e.name)}">${inner}</button>${more}</div>${open?menu:''}</div>`;};
   const fbtn=(k,t)=>`<button class="${df===k?'':'ghost'} btn sm" data-act="dfilter" data-f="${k}">${t}</button>`;
   const net=Math.round((tC.in-tS.out)*100)/100;
   return `<div class="kpis">
@@ -3537,7 +3549,9 @@ document.addEventListener('click',ev=>{
   else if(a==='dbucket'){setDk(t.dataset.k)}
   else if(a==='dkind'){setEntKind(t.dataset.id,String(t.dataset.k||''))}
   else if(a==='dprint'){window.print()}
-  else if(a==='entopen'){VIEW={v:'stmt',id:t.dataset.id,month:''};FORM.dt=null;render();window.scrollTo(0,0)}
+  else if(a==='entopen'){FORM.entMenu=null;VIEW={v:'stmt',id:t.dataset.id,month:''};FORM.dt=null;render();window.scrollTo(0,0)}
+  else if(a==='entmenu'){const id=t.dataset.id;FORM.entMenu=(FORM.entMenu===id?null:id);render()}
+  else if(a==='entdel'){delEnt(t.dataset.id)}
   else if(a==='dtadd'){addDtx(t.dataset.id||'')}
   else if(a==='dtdel'){delDtx(t.dataset.id)}
   else if(a==='dadd'){addDebt()}
@@ -3831,6 +3845,28 @@ function delDtx(id){
   DATA.dtx.splice(i,1);DATA.del=DATA.del||{};DATA.del[id]=Date.now();
   trashAdd('dtx','كشف مديونية','',{x:snap});
   save();render();toast('في سلة المحذوفات');
+}
+function delEnt(id){
+  const e=entById(id);if(!e)return;
+  const list=entTx(id),bal=entBal(id);
+  let inv=0,pay=0,nInv=0,nPay=0;
+  list.forEach(function(t){if(t.type==='inv'){inv+=(+t.amt||0);nInv++}else{pay+=(+t.amt||0);nPay++}});
+  let msg;
+  if(list.length){
+    msg='حذف «'+e.name+'»؟\n\nعليه '+list.length+' حركة: '+nInv+' فاتورة بإجمالي '+fmt(inv)+' و'+nPay+' سداد بإجمالي '+fmt(pay)+'.\n'
+      +'لو حذفته: الحركات دي هتتشال معاه من الحساب وتروح سلة المحذوفات، والرصيد '+fmt(Math.abs(bal))+' هيتشال من الإجماليات.\n\nنكمّل؟';
+  }else{
+    msg='حذف «'+e.name+'»؟\n\nمفيش عليه أي فواتير أو سداد. هيتشال من القائمة ويروح سلة المحذوفات.';
+  }
+  if(!confirm(msg))return;
+  const snap=Object.assign({},e),txSnap=list.map(function(t){return Object.assign({},t)});
+  DATA.ents=(DATA.ents||[]).filter(function(x){return x.id!==id});
+  DATA.dtx=(DATA.dtx||[]).filter(function(t){return t.entId!==id});
+  DATA.del=DATA.del||{};DATA.del[id]=Date.now();
+  txSnap.forEach(function(t){DATA.del[t.id]=Date.now()});
+  trashAdd('ent','مديونية',e.name,{ent:snap,dtx:txSnap});
+  FORM.entMenu=null;FORM.dt=null;
+  save();render();toast('اتحذف «'+e.name+'» — موجود في سلة المحذوفات');
 }
 function settleDebt(id){
   const d=(DATA.debts||[]).find(x=>x.id===id);if(!d)return;
