@@ -311,6 +311,14 @@ tr.elfrow td{padding:0!important;background:#f8fafc}
 .roTag{background:#fef3c7;color:#92400e;border-radius:99px;padding:.15rem .5rem;font-size:.68rem;font-weight:800;margin-inline-start:.4rem}
 .toast{position:fixed;bottom:1rem;right:50%;transform:translateX(50%);background:#0f172a;color:#fff;padding:.6rem 1rem;border-radius:var(--rb);font-size:.8rem;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:20}
 .toast.on{opacity:1}
+.saveerr{position:sticky;top:0;z-index:60;background:#b91c1c;color:#fff;padding:.55rem .8rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;font-size:.78rem;font-weight:800;line-height:1.65;box-shadow:0 2px 10px rgba(0,0,0,.28)}
+.saveerr.ok{background:#047857}
+.saveerr .se-t{flex:1 1 12rem;min-width:0}
+.saveerr .se-a{display:flex;gap:.4rem;flex:0 0 auto}
+.saveerr .se-b{background:#fff;color:#b91c1c;border:0;border-radius:.5rem;padding:.35rem .7rem;font-family:inherit;font-weight:900;font-size:.75rem;cursor:pointer}
+.saveerr.ok .se-b{color:#047857}
+.saveerr .se-x{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:.5rem;padding:.35rem .6rem;font-family:inherit;font-weight:800;font-size:.75rem;cursor:pointer}
+@media print{.saveerr{display:none!important}}
 .toast{max-width:calc(100vw - 2rem);white-space:normal;text-align:center;box-sizing:border-box}
 .kbrow{display:flex;gap:.4rem}
 .kb{flex:1;padding:.6rem;border-radius:10px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer;color:var(--blue)}
@@ -480,6 +488,10 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
   <button class="ibtn" data-act="settings" title="الإعدادات">⚙️</button>
   <span class="roTag" id="roTag" style="display:none">مشاهدة فقط</span>
 </div>
+<div class="saveerr" id="saveErr" style="display:none">
+  <div class="se-t" id="saveErrTxt"></div>
+  <div class="se-a"><button class="se-b" data-act="saveretry">حاول تاني</button><button class="se-x" data-act="saveerrx">إخفاء</button></div>
+</div>
 <div class="church">مطرانية الأقباط الأرثوذكس - كنيسة الشهيد العظيم مارمينا - قطاع خدمات الأنبا صموئيل</div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs">
@@ -551,7 +563,78 @@ function load(){
   return seed();
 }
 function applyRO(){try{document.body.classList.toggle('act5ro',!!window.ACT5_RO)}catch(e){}}
-function save(){if(window.ACT5_RO){try{toast('مشاهدة فقط — مش مسموح بالتعديل')}catch(e){};return}DATA.t=Date.now();try{localStorage.setItem(K,JSON.stringify(DATA))}catch(e){}}
+/* ===== الحفظ: ممنوع يفشل في صمت ===== */
+window.SAVEERR='';
+function amOwnerNow(){
+  try{
+    if(isOwnerDevice())return true;
+    let em='';try{em=String((SY&&SY.email)||'')||String(localStorage.getItem('act5_owner_email_v1')||'')}catch(e){}
+    em=String(em||'').trim().toLowerCase();if(!em)return false;
+    const h=accHash(em);
+    let oh=(ACC&&ACC.owner&&ACC.owner.h)||'';if(!oh){try{oh=String(localStorage.getItem('act5_ownerh_v1')||'')}catch(e){}}
+    if(oh&&h===oh)return true;
+    return false;
+  }catch(e){return false}
+}
+function storageWhy(e){
+  const n=String((e&&(e.name||e.code))||'');
+  if(/quota/i.test(n)||n==='22')return 'مساحة التخزين في المتصفح اتملّت.';
+  if(n==='SecurityError'||n==='18')return 'المتصفح مانع التخزين (غالباً نافذة خاصة/Incognito أو حماية بتمنع الحفظ).';
+  return 'المتصفح رفض يحفظ البيانات'+(n?' ('+n+')':'')+'.';
+}
+function saveErrShow(msg,ok){
+  window.SAVEERR=String(msg||'');
+  try{const b=$('#saveErr'),t=$('#saveErrTxt');if(b&&t){t.textContent=window.SAVEERR;b.style.display='';b.classList.toggle('ok',!!ok)}}catch(e){}
+}
+function saveErrClear(){window.SAVEERR='';try{const b=$('#saveErr');if(b)b.style.display='none'}catch(e){}}
+function save(){
+  let why='';
+  if(window.ACT5_RO&&!amOwnerNow())why='البرنامج فاتح لحسابك بوضع «مشاهدة فقط» فمفيش صلاحية حفظ.';
+  if(!why){
+    DATA.t=Date.now();
+    try{localStorage.setItem(K,JSON.stringify(DATA))}
+    catch(e){why=storageWhy(e)}
+  }
+  if(why){
+    saveErrShow('مش اتحفظ: '+why+' اللي عملته ظاهر على الشاشة بس ومش متخزن — اضغط «حاول تاني».');
+    if(!window.__SEAUTO){window.__SEAUTO=1;setTimeout(function(){try{saveAutoRecover()}catch(e){}},400)}
+    return false;
+  }
+  saveErrClear();
+  if(window.__PENDDT){window.__PENDDT=0;window.__PENDID='';try{FORM.dt=null}catch(e){}}
+  return true;
+}
+async function saveAutoRecover(){
+  try{window.__SEAUTO=0}catch(e){}
+  if(!window.SAVEERR)return;
+  try{await accLoad()}catch(e){}
+  try{PERM=permCalc();applyPerm()}catch(e){}
+  if(window.ACT5_RO&&!amOwnerNow())return; /* لسه مش متعرّف عليه — البانر بيفضل */
+  if(save()){try{render()}catch(e){};saveErrShow('اتحفظ ✓ — بعد ما اتأكد إن حسابك هو صاحب البرنامج.',true);setTimeout(function(){if(!window.SAVEERR)return;saveErrClear()},4000)}
+}
+/* لو الشل قال «مشاهدة» واللوحة لسه ما اتحمّلتش: نحمّلها ونتأكد — صاحب البرنامج مش بيتعمله مشاهدة */
+async function permSelfHeal(){
+  try{
+    if(!window.ACT5_RO)return;
+    if(amOwnerNow()){window.ACT5_RO=0;applyRO();PERM=permCalc();applyPerm();return}
+    let em='';try{em=String((SY&&SY.email)||'')}catch(e){}
+    if(!em)return;
+    await accLoad();
+    PERM=permCalc();applyPerm();
+    if(amOwnerNow()){window.ACT5_RO=0;try{applyRO()}catch(e){};saveErrClear();try{render()}catch(e){}}
+  }catch(e){}
+}
+setTimeout(function(){try{permSelfHeal()}catch(e){}},1500);
+async function saveRetry(){
+  saveErrShow('بيحاول تاني…',true);
+  try{await accLoad()}catch(e){}
+  try{PERM=permCalc();applyPerm()}catch(e){}
+  if(window.ACT5_RO&&!amOwnerNow()){
+    saveErrShow('لسه مش قادر يحفظ: الحساب '+(PERM&&PERM.who?'«'+PERM.who+'» ':'')+'مش متعرّف عليه كصاحب البرنامج، أو صلاحيته «مشاهدة». اللي كتبته لسه على الشاشة — سجّل دخول بحساب جوجل بتاعك واضغط «حاول تاني».');
+    return;
+  }
+  if(save()){try{render()}catch(e){};toast('اتحفظ ✓')}
+}
 function fmt(n){const v=Math.round((+n||0)*100)/100;return v.toLocaleString('en-US',{maximumFractionDigits:2})}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let OPENAC={};
@@ -602,7 +685,7 @@ function jCompare(){
   const b=bInc+bExp;
   return {j:r2(j),b:r2(b),d:r2(b-j),elec:r2(elecS),pct30:r2(pctS),adds:r2(addS),hidden:r2(hidS),mon:mon,bInc:r2(bInc),bExp:r2(bExp)};
 }
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
+function toast(t){try{if(window.SAVEERR&&/✓/.test(String(t)))return}catch(e){}const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 function months(){const s=new Set();DATA.acts.forEach(a=>(a.entries||[]).forEach(e=>{if(e.date)s.add(String(e.date).slice(0,7))}));return [...s].sort().reverse()}
 function nextColor(){return PAL[(DATA.acts.length)%PAL.length]}
 function nextId(){let n=DATA.seq||1;const used=new Set(DATA.acts.map(a=>a.id));let id;do{id='a'+(n++)}while(used.has(id));DATA.seq=n;return id}
@@ -1343,8 +1426,11 @@ function addDtx(entId){
   if(!entById(eid)){DATA.ents.push({id:eid,name:name,dir:dir,kind:kind,at:Date.now(),u:Date.now()})}
   const actEl=$('#dtAct');const actId=String((actEl&&actEl.value)||'');
   const newId='x'+(DATA.seq++)+Date.now().toString(36);
+  if(window.__PENDID){try{DATA.dtx=DATA.dtx.filter(function(t){return t.id!==window.__PENDID})}catch(e){};window.__PENDID='';window.__PENDDT=0}
   DATA.dtx.push({id:newId,entId:eid,type:type,amt:amt,doc:doc,date:(dEl&&dEl.value)||today(),note:((noEl&&noEl.value)||'').trim(),act:actId,at:Date.now()});
-  FORM.dt=null;save();
+  if(!save()){window.__PENDID=newId;window.__PENDDT=1;return} /* الحفظ فشل: الفورم واللي مكتوب بيفضلوا زي ما هم */
+  window.__PENDID='';window.__PENDDT=0;
+  FORM.dt=null;
   if(type==='pay'){
     /* الإيصال بيتعمل وبيتعرض — الطباعة بس لما هو يضغط «طباعة» */
     VIEW={v:'receipt',id:eid,month:''};FORM.recId=newId;render();window.scrollTo(0,0);
@@ -3654,7 +3740,9 @@ document.addEventListener('click',ev=>{
   const a=t.dataset.act;
   PERM=permCalc();
   if(ownerBlocked(a)){toast('الشاشة دى لصاحب البرنامج بس');return}
-  if(!canEdit()&&P_WRITE.indexOf(a)>=0){toast('مشاهدة فقط — مفيش صلاحية إضافة أو تعديل');return}
+  if(!canEdit()&&P_WRITE.indexOf(a)>=0){saveErrShow('مش مسموح بالتعديل: الحساب '+(PERM&&PERM.who?'«'+PERM.who+'» ':'')+'صلاحيته «مشاهدة» أو مش متعرّف عليه كصاحب البرنامج. مفيش حاجة اتحفظت.');return}
+  if(a==='saveretry'){saveRetry();return}
+  if(a==='saveerrx'){saveErrClear();return}
   if(!(PERM&&PERM.owner)&&!canSee(a.replace('tab:',''))&&a.indexOf('tab:')===0){
     toast(PERM&&PERM.who?'الشاشة دى مش متاحة لحسابك':'سجّل دخول جوجل الأول عشان يتعرّف على حسابك');return}
   if(a==='open'){VIEW={v:'act',id:t.dataset.id,month:''};render();window.scrollTo(0,0)}
