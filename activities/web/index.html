@@ -1542,8 +1542,13 @@ function stmtRangeText(D){
 }
 function stmtDoc(D){
   const e=D.e;
-  const invRows=D.inv.map(t=>`<tr><td>فاتورة دائن</td><td>${esc(pdDate(t.date))}</td><td>${esc(t.doc||'—')}</td><td>${fmt(t.amt)}</td><td></td></tr>`).join('');
-  const payRows=D.pay.map(t=>`<tr><td>سداد مدين</td><td>${esc(pdDate(t.date))}</td><td>${esc(t.doc||'—')}</td><td></td><td>${fmt(t.amt)}</td></tr>`).join('');
+  let runB=D.open;
+  const movRows=D.rows.map(function(t){
+    runB+=(t.type==='inv'?1:-1)*(+t.amt||0);
+    const rb=Math.round(runB*100)/100;
+    return `<tr><td>${t.type==='pay'?'سداد مدين':'فاتورة دائن'}</td><td>${esc(pdDate(t.date))}</td><td>${esc(t.doc||'—')}</td><td>${t.type==='inv'?fmt(t.amt):''}</td><td>${t.type==='pay'?fmt(t.amt):''}</td><td>${fmt(rb)}</td></tr>`;
+  }).join('');
+  const invRows='',payRows='';
   return `<div class="prdoc">
     ${pdHead()}
     <div class="pdname">${esc(e.name)}</div>
@@ -1558,14 +1563,14 @@ function stmtDoc(D){
       </tr></tbody>
     </table>
     <table class="pdtbl pdtblstmt">
-      <colgroup><col style="width:30%"><col style="width:18%"><col style="width:14%"><col style="width:19%"><col style="width:19%"></colgroup>
-      <thead><tr><th>البيان</th><th>التاريخ</th><th>رقم المستند</th><th>فاتورة دائن</th><th>سداد مدين</th></tr></thead>
+      <colgroup><col style="width:19%"><col style="width:16%"><col style="width:13%"><col style="width:18%"><col style="width:17%"><col style="width:17%"></colgroup>
+      <thead><tr><th>البيان</th><th>التاريخ</th><th>رقم المستند</th><th>فاتورة دائن</th><th>سداد مدين</th><th>الرصيد</th></tr></thead>
       <tbody>
-        ${invRows}${payRows}
-        ${(invRows||payRows)?'':'<tr><td colspan="5">مفيش حركات في الفترة دي</td></tr>'}
+        ${movRows}
+        ${movRows?'':'<tr><td colspan="6">مفيش حركات في الفترة دي</td></tr>'}
       </tbody>
     </table>
-    <div class="pdbaqi">الباقي: <b>${fmt(D.baqi)}</b> ج.م</div>
+    <div class="pdbaqi">الرصيد الحالي: <b>${fmt(D.baqi)}</b> ج.م</div>
     <div class="pdtafqitline">${esc(tafqit(D.sumPay))}</div>
     <div class="pdsig"><span>المستلم: ..............................</span><span>أمين الخزينة: ..............................</span></div>
     ${pdFoot()}
@@ -1599,7 +1604,6 @@ function receiptView(){
         <tr><th>الرصيد السابق</th><td>${fmt(prev)} ج.م</td></tr>
         <tr><th>السداد</th><td>${fmt(rec.amt)} ج.م</td></tr>
         <tr class="pdcur"><th>الباقي</th><td>${fmt(after)} ج.م</td></tr>
-        <tr><th>إجمالي المسدد</th><td>${fmt(sumPay)} ج.م${payCount>1?` <span class="pdcnt">(${payCount} سداد)</span>`:''}</td></tr>
         ${rec.note?`<tr><th>ملاحظة</th><td>${esc(rec.note)}</td></tr>`:''}
       </tbody>
     </table>
