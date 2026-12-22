@@ -230,6 +230,8 @@ body.on-stmt .prdoc,body.on-receipt .prdoc{display:block;background:#fff;color:#
 .pdtbl2 th{width:36%;background:#f1f5f9}
 .pdtbl .pdcur th,.pdtbl .pdcur td{background:#e2e8f0;font-weight:900}
 .pdcnt{font-size:.85em;color:#334155;font-weight:800}
+.srow.tap{cursor:pointer}
+.srow.tap:active{background:#eef2ff}
 .pdtafqitline{text-align:center;font-size:1.02rem;font-weight:900;color:#111;background:#f8fafc;border:1px solid #94a3b8;border-radius:8px;padding:.45rem .6rem;margin:.55rem 0 .1rem;line-height:1.7}
 .pdsum{width:100%;border-collapse:collapse;margin:.5rem 0 .55rem;table-layout:fixed}
 .pdsum td{border:1px solid #94a3b8;padding:5pt 4pt;text-align:center;background:#f1f5f9}
@@ -1597,9 +1599,9 @@ function receiptView(){
   const body=`${pdHead()}
     <div class="pdname">${esc(e.name)}</div>
     <div class="pdsub">إيصال سداد</div>
+    <div class="pdrange">التاريخ: ${esc(pdDate(rec.date))}</div>
     <table class="pdtbl pdtbl2">
       <tbody>
-        <tr><th>التاريخ</th><td>${esc(pdDate(rec.date))}</td></tr>
         <tr><th>رقم الإيصال</th><td>${esc(rec.doc||'—')}</td></tr>
         <tr><th>الرصيد السابق</th><td>${fmt(prev)} ج.م</td></tr>
         <tr><th>السداد</th><td>${fmt(rec.amt)} ج.م</td></tr>
@@ -1614,7 +1616,8 @@ function receiptView(){
       <h2>إيصال سداد</h2>
       <p class="hint">«${esc(e.name)}» — ${fmt(rec.amt)} ج.م${rec.doc?' · إيصال رقم '+esc(rec.doc):''}</p>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
-        <button class="btn" data-act="rprint" style="flex:1 1 8rem">طباعة الإيصال</button>
+        <button class="btn" data-act="rprint" style="flex:1 1 7rem">طباعة / PDF</button>
+        <button class="btn ghost" data-act="rxls" style="flex:1 1 7rem">تصدير إكسل</button>
         <button class="btn ghost" data-act="entopen" data-id="${esc(e.id)}" style="flex:0 0 auto">رجوع للحساب</button>
       </div>
     </div>
@@ -1627,9 +1630,9 @@ function stmtView(){
   let run=D.open;
   const body=D.rows.slice().reverse().map(function(t){
     run+=(t.type==='inv'?1:-1)*(+t.amt||0);
-    return `<div class="srow">
+    return `<div class="srow${t.type==='pay'?' tap':''}" ${t.type==='pay'?`data-act="recopen" data-id="${esc(t.id)}" title="افتح الإيصال"`:''}>
       <div class="sd">${esc(t.date||'')}</div>
-      <div class="st ${t.type==='pay'?'pay':''}">${t.type==='pay'?'سداد مدين':'فاتورة دائن'}${t.doc?`<i class="dchip">${esc(t.doc)}</i>`:''}${t.act?`<i class="dchip">${esc((actById(t.act)||{}).name||'نشاط محذوف')}</i>`:''}</div>
+      <div class="st ${t.type==='pay'?'pay':''}">${t.type==='pay'?'سداد مدين':'فاتورة دائن'}${t.doc?`<i class="dchip">${esc(t.doc)}</i>`:''}${t.type==='pay'?'<i class="dchip">🖨</i>':''}${t.act?`<i class="dchip">${esc((actById(t.act)||{}).name||'نشاط محذوف')}</i>`:''}</div>
       <div class="sa ${t.type==='pay'?'pay':''}">${t.type==='pay'?'−':'+'}${fmt(t.amt)}</div>
       <div class="sr">${fmt(Math.round(run*100)/100)}</div>
       <button class="del" data-act="dtdel" data-id="${esc(t.id)}">✕</button>
@@ -1740,15 +1743,38 @@ function stmtData(id){
   let inv=0,pay=0;rows.forEach(function(r){if(r.t.type==='inv')inv+=(+r.t.amt||0);else pay+=(+r.t.amt||0);});
   return {e:e,rows:rows,inv:Math.round(inv*100)/100,pay:Math.round(pay*100)/100,bal:entBal(id)};
 }
+function receiptXls(){
+  const e=entById(VIEW.id);if(!e)return;
+  const rec=(DATA.dtx||[]).filter(function(t){return t.id===FORM.recId})[0]||entTx(e.id).filter(function(t){return t.type==='pay'}).slice(-1)[0];
+  if(!rec){toast('مفيش إيصال');return}
+  const list=entTx(e.id);
+  let run=entOpen(e),prev=0,after=0,hit=false;
+  list.forEach(function(t){const v=(t.type==='inv'?1:-1)*(+t.amt||0);if(!hit&&t.id===rec.id){prev=run;run+=v;after=run;hit=true}else{run+=v}});
+  if(!hit){const v=(rec.type==='inv'?1:-1)*(+rec.amt||0);prev=run;after=run+v}
+  prev=Math.round(prev*100)/100;after=Math.round(after*100)/100;
+  const rows=[
+    ['الاسم',e.name],
+    ['التاريخ',pdDate(rec.date)],
+    ['رقم الإيصال',rec.doc||'—'],
+    ['الرصيد السابق',prev],
+    ['السداد',Math.round((+rec.amt||0)*100)/100],
+    ['الباقي',after],
+    ['بالحروف',tafqit(rec.amt)]
+  ];
+  const safe=String(e.name||'').replace(/[\\/:*?"<>|]/g,'').slice(0,40);
+  xlsxSimple('إيصال-سداد-'+safe+'-'+(rec.doc||'')+'-'+today()+'.xlsx','إيصال سداد — '+e.name,['البيان','القيمة'],rows);
+  try{toast('اتنزل الإيصال إكسل ✓')}catch(e2){}
+}
 function stmtXls(id){
   const D=stmtData(id);if(!D)return;
-  const rows=D.rows.map(function(r){return [String(r.t.date||''),(r.t.type==='pay'?'سداد مدين':'فاتورة دائن'),(r.t.act?((actById(r.t.act)||{}).name||'نشاط محذوف'):''),(r.t.type==='inv'?(+r.t.amt||0):0),(r.t.type==='pay'?(+r.t.amt||0):0),r.run];});
+  const rows=D.rows.map(function(r){return [String(r.t.date||''),(r.t.type==='pay'?'سداد مدين':'فاتورة دائن'),String(r.t.doc||''),(r.t.type==='inv'?(+r.t.amt||0):0),(r.t.type==='pay'?(+r.t.amt||0):0),r.run];});
   rows.unshift(['','رصيد سابق','','','',entOpen(D.e)]);
   rows.push(['','الإجمالي','',D.inv,D.pay,D.bal]);
+  rows.push(['','بالحروف (المسدد)',tafqit(D.pay),'','','']);
   rows.push(['','تصميم ريمون إبراهيم','','','','']);
   const kn=kindName(entKind(D.e));
   const safe=String(D.e.name||'').replace(/[\\/:*?"<>|]/g,'').slice(0,40);
-  xlsxSimple('كشف-حساب-'+safe+'-'+today()+'.xlsx','كشف حساب — '+D.e.name+(kn?' ('+kn+')':''),['التاريخ','النوع','النشاط','وارد','صادر','الرصيد'],rows);
+  xlsxSimple('كشف-حساب-'+safe+'-'+today()+'.xlsx','كشف حساب — '+D.e.name+(kn?' ('+kn+')':''),['التاريخ','النوع','رقم المستند','فاتورة دائن','سداد مدين','الرصيد'],rows);
   try{toast('اتنزل كشف الحساب إكسل ✓')}catch(e){}
 }
 
@@ -3996,6 +4022,12 @@ document.addEventListener('click',ev=>{
   else if(a==='stxls'){stmtXls(t.dataset.id||VIEW.id)}
   else if(a==='stprint'){doPrint()}
   else if(a==='rprint'){doPrint()}
+  else if(a==='rxls'){receiptXls()}
+  else if(a==='recopen'){
+    const rr=(DATA.dtx||[]).filter(function(x){return x.id===String(t.dataset.id)})[0];
+    if(rr&&rr.type==='pay'){VIEW={v:'receipt',id:rr.entId,month:''};FORM.recId=rr.id;render();window.scrollTo(0,0)}
+    else{toast('ده مش سداد')}
+  }
   else if(a==='stall'){FORM.stFrom='';FORM.stTo='';render()}
   else if(a==='dtadd'){addDtx(t.dataset.id||'')}
   else if(a==='dtdel'){delDtx(t.dataset.id)}
