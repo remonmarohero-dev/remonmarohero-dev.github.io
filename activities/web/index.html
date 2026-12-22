@@ -301,6 +301,11 @@ tr.elfrow td{padding:0!important;background:#f8fafc}
 .elfpfoot button.main{background:var(--blue);color:#fff;border-color:var(--blue)}
 .elfsum{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.7rem;color:var(--muted);font-weight:800;margin:.45rem 0 .1rem}
 .elfsum button{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.2rem .45rem;cursor:pointer;color:var(--blue)}
+.bnfbar{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin:.1rem 0 .5rem}
+.bnfbar .bnflbl{font-size:.72rem;font-weight:900;color:var(--muted);margin-left:.1rem}
+.bnfbar .elfopt{width:auto;border:1px solid var(--line);background:#fff;padding:.28rem .45rem;gap:.35rem}
+.bnfbar .elfopt.on{background:#eef2ff;border-color:#c7d2fe}
+.bnfbar .bnfclr{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.22rem .5rem;cursor:pointer;color:var(--blue)}
 .monthbar{display:flex;gap:.4rem;align-items:center;margin-bottom:.5rem}
 .monthbar select{flex:1}
 .hint{font-size:.72rem;color:var(--muted);line-height:1.7;margin:.3rem 0}
@@ -850,7 +855,7 @@ function permSec(){
 function actView(){
   const a=actById(VIEW.id)||DATA.acts[0];
   if(!a)return `<div class="card"><div class="empty">مفيش أنشطة</div></div>`;
-  const t=sumOf(a), list=entriesOf(a).slice().reverse(), ms=months();
+  const t=sumOf(a), allList=entriesOf(a).slice().reverse(), list=allList.filter(function(e){return bndOn(bndOf(e))}), ms=months();
   const pct=(+a.pct||0), elec=+a.elec||0;
   return editCardHtml()+`<div class="card"><h2>${bdg(a)}<span id="actName">${esc(a.name)}</span>
      <span style="flex:1"></span>
@@ -863,6 +868,7 @@ function actView(){
       <option value="">كل الشهور</option>
       ${ms.map(m=>`<option value="${m}" ${VIEW.month===m?'selected':''}>${arMonth(m)}</option>`).join('')}
     </select></div>
+    ${bndBar()}
     <div style="overflow-x:auto">
     <table style="min-width:38rem"><thead><tr><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>الإيراد</th><th>زيادات</th><th>سداد مديونية</th><th>مصاريف</th><th>الصافي</th><th></th></tr></thead><tbody>
     ${list.length?list.map(e=>{const v=entVals(e),n=v.inc+v.add+v.settle-v.exp;return `<tr>
@@ -875,7 +881,7 @@ function actView(){
       <td class="num out">${v.exp?fmt(v.exp):''}</td>
       <td class="num" style="font-weight:900">${fmt(n)}</td>
       <td><button class="del" data-act="del" data-eid="${esc(e.id)}">✕</button></td>
-    </tr>`}).join(''):`<tr><td colspan="9" class="empty">مفيش حركات لسه — ابدأ من الفورم فوق</td></tr>`}
+    </tr>`}).join(''):`<tr><td colspan="9" class="empty">${(allList.length&&bndFiltered())?'مفيش حركات مطابقة للفلتر':'مفيش حركات لسه — ابدأ من الفورم فوق'}</td></tr>`}
     </tbody>
     <tfoot><tr class="totrow"><td colspan="3">الإجمالي</td><td class="num in">${fmt(t.inc)}</td><td class="num">${fmt(t.add)}</td><td class="num">${fmt(t.settle)}</td><td class="num out">${fmt(t.exp)}</td><td class="num">${fmt(t.net)}</td><td></td></tr></tfoot>
     </table></div>
@@ -1169,10 +1175,12 @@ function journalView(){
     if(mon && d.slice(0,7)<mon) carried+= (vc.inc+vc.add+vc.settle-vc.exp);
     else if(!mon || d.slice(0,7)===mon) inMonth.push(r);
   });
-  let run=carried, ti=0, to=0;
+  let run=carried, ti=0, to=0, shown=0;
   const rows=inMonth.map(r=>{
     const vv=entVals(r.e), inA=vv.inc+vv.add+vv.settle, outA=vv.exp;
     run+=inA-outA; ti+=inA; to+=outA;
+    if(!bndOn(bndOf(r.e)))return '';
+    shown++;
     return `<tr>
       <td style="white-space:nowrap"><button class="del" data-act="jedit" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}" title="تعديل القيد">✎</button> <button class="del" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}">✕</button></td>
       <td style="white-space:nowrap">${esc(r.e.date||'')}</td>
@@ -1231,6 +1239,7 @@ function journalView(){
         ${mons.map(m=>`<option value="${m}" ${mon===m?'selected':''}>${arMonth(m)}</option>`).join('')}
       </select>
     </div>
+    ${bndBar()}
     <div style="overflow-x:auto">
     <table style="min-width:34rem">
       <thead>
@@ -1241,7 +1250,7 @@ function journalView(){
         <tr><th></th><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>النشاط</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr>
       </thead>
       <tbody>
-        ${rows||`<tr><td colspan="8" class="empty">مفيش قيود في الفترة دي — سجّل أول قيد من الفورم فوق</td></tr>`}
+        ${shown?rows:(bndFiltered()?`<tr><td colspan="8" class="empty">مفيش قيود مطابقة للفلتر</td></tr>`:`<tr><td colspan="8" class="empty">مفيش قيود في الفترة دي — سجّل أول قيد من الفورم فوق</td></tr>`)}
       </tbody>
       <tfoot>
         <tr class="totrow"><td colspan="5">الإجمالي</td><td class="num in">${fmt(ti)}</td><td class="num out">${fmt(to)}</td><td class="num">${fmt(run)}</td></tr>
@@ -1980,6 +1989,37 @@ function fltTog(st,w,v){
     if(vs.length&&vs.every(x=>st.pct[x]))st.pct=null;
   }
   render();
+}
+/* ===== فلتر البند: تشيك بوكس فوق الجدول في شاشة القيود وشاشة النشاط ===== */
+let BNF={};
+function bndOf(e){return String(((e&&(e.itype||e.item))||'')).trim()}
+function bndKey(){return (VIEW.v==='act')?('act:'+String(VIEW.id||'')):'journal'}
+function bndMap(){const k=bndKey();if(!BNF[k])BNF[k]={};return BNF[k]}
+function bndFiltered(){return Object.keys(bndMap()).length>0}
+function bndOn(b){return !bndMap()[b]}
+function bndRowsAll(){
+  if(VIEW.v==='act'){const a=actById(VIEW.id);return a?entriesOf(a).map(function(e){return {e:e}}) :[]}
+  const mon=(VIEW.month===null)?'':(VIEW.month||curMonth());
+  return allEntries().filter(function(r){const d=String(r.e.date||'');return !mon||d.slice(0,7)===mon});
+}
+function bndList(){
+  const out=[];
+  bndRowsAll().forEach(function(r){const b=bndOf(r.e);if(out.indexOf(b)<0)out.push(b)});
+  out.sort(function(x,y){if(!x)return 1;if(!y)return -1;return String(x).localeCompare(String(y),'ar')});
+  return out;
+}
+function bndTog(v){const m=bndMap();if(m[v])delete m[v];else m[v]=1;render()}
+function bndAll(){BNF[bndKey()]={};render()}
+function bndNone(){const m={};bndList().forEach(function(b){m[b]=1});BNF[bndKey()]=m;render()}
+function bndBar(){
+  const list=bndList();if(!list.length)return '';
+  const chips=list.map(function(b){const on=bndOn(b);return '<button class="elfopt'+(on?' on':'')+'" data-act="bndtog" data-v="'+esc(b)+'"><span class="elfbox">'+(on?'✓':'')+'</span><span>'+esc(b||'بدون بند')+'</span></button>'}).join('');
+  const hid=list.filter(function(b){return !bndOn(b)}).length;
+  return '<div class="bnfbar noprint"><span class="bnflbl">بند:</span>'+chips
+    +(hid?'<button class="bnfclr" data-act="bndall">إظهار الكل</button>':'')
+    +(hid<list.length?'<button class="bnfclr" data-act="bndnone">مسح</button>':'')
+    +(hid?'<span class="bnflbl">مخفي '+hid+' بند — الإجمالي لسه على كل الحركات</span>':'')
+    +'</div>';
 }
 function pfNum(v){const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0}
 function pfDomRows(){return Array.from(document.querySelectorAll('table.t7 tbody tr[data-pid]'))}
@@ -3990,6 +4030,9 @@ document.addEventListener('click',ev=>{
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){pfDateSet();window.print()}
   else if(a==='rptxls'){rptXls()}
+  else if(a==='bndtog'){bndTog(t.dataset.v||'')}
+  else if(a==='bndall'){bndAll()}
+  else if(a==='bndnone'){bndNone()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
   else if(a==='lockapp'){
     try{sessionStorage.removeItem(LPUNL);localStorage.removeItem(LPUNL);sessionStorage.removeItem('act5_unlock_v1')}catch(e){}
