@@ -301,14 +301,7 @@ tr.elfrow td{padding:0!important;background:#f8fafc}
 .elfpfoot button.main{background:var(--blue);color:#fff;border-color:var(--blue)}
 .elfsum{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.7rem;color:var(--muted);font-weight:800;margin:.45rem 0 .1rem}
 .elfsum button{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.2rem .45rem;cursor:pointer;color:var(--blue)}
-.bnfbar{display:flex;flex-direction:column;gap:.2rem;margin:.1rem 0 .55rem}
-.bnfrow{display:flex;align-items:flex-start;gap:.3rem;flex-wrap:wrap}
-.bnfbar .bnflbl{flex:0 0 auto;font-size:.72rem;font-weight:900;color:var(--muted);padding-top:.32rem;white-space:nowrap}
-.bnfbar .bnflist{display:flex;gap:.25rem;flex-wrap:wrap;max-height:5.6rem;overflow:auto;flex:1 1 12rem;min-width:0;align-items:center}
-.bnfbar .bnfhide{font-size:.7rem;font-weight:900;color:var(--muted);padding:.3rem .2rem;white-space:nowrap}
-.bnfbar .elfopt{width:auto;border:1px solid var(--line);background:#fff;padding:.26rem .42rem;gap:.3rem;font-size:.72rem}
-.bnfbar .elfopt.on{background:#eef2ff;border-color:#c7d2fe}
-.bnfbar .bnfclr{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.22rem .5rem;cursor:pointer;color:var(--blue)}
+.elfgh{font-size:.68rem;font-weight:900;color:var(--muted);padding:.25rem .3rem .1rem}
 .bnfbar .bnflbl{font-size:.72rem;font-weight:900;color:var(--muted);margin-left:.1rem}
 .bnfbar .elfopt{width:auto;border:1px solid var(--line);background:#fff;padding:.28rem .45rem;gap:.35rem}
 .bnfbar .elfopt.on{background:#eef2ff;border-color:#c7d2fe}
@@ -875,9 +868,8 @@ function actView(){
       <option value="">كل الشهور</option>
       ${ms.map(m=>`<option value="${m}" ${VIEW.month===m?'selected':''}>${arMonth(m)}</option>`).join('')}
     </select></div>
-    ${bndBar()}
     <div style="overflow-x:auto">
-    <table style="min-width:38rem"><thead><tr><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>الإيراد</th><th>زيادات</th><th>سداد مديونية</th><th>مصاريف</th><th>الصافي</th><th></th></tr></thead><tbody>
+    <table style="min-width:38rem"><thead><tr><th><span class="flt">التاريخ${fBtn('d')}</span></th><th>الإيصال</th><th><span class="flt">البيان${fBtn('n')}</span></th><th>الإيراد</th><th>زيادات</th><th>سداد مديونية</th><th>مصاريف</th><th>الصافي</th><th></th></tr>${fPanelRow(9)}</thead><tbody>
     ${list.length?list.map(e=>{const v=entVals(e),n=v.inc+v.add+v.settle-v.exp;return `<tr>
       <td style="white-space:nowrap">${esc(e.date||'')}</td>
       <td style="white-space:nowrap">${e.rec?esc(e.rec):''}</td>
@@ -1246,7 +1238,6 @@ function journalView(){
         ${mons.map(m=>`<option value="${m}" ${mon===m?'selected':''}>${arMonth(m)}</option>`).join('')}
       </select>
     </div>
-    ${bndBar()}
     <div style="overflow-x:auto">
     <table style="min-width:34rem">
       <thead>
@@ -1254,7 +1245,8 @@ function journalView(){
           <td colspan="7" style="font-weight:900">رصيد مرحّل ${mon?'من الشهر اللي قبله':'من البداية'}</td>
           <td class="num" style="font-weight:900">${fmt(carried)}</td>
         </tr>
-        <tr><th></th><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th>النشاط</th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr>
+        <tr><th></th><th><span class="flt">التاريخ${fBtn('d')}</span></th><th>الإيصال</th><th><span class="flt">البيان${fBtn('n')}</span></th><th><span class="flt">النشاط${fBtn('a')}</span></th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr>
+        ${fPanelRow(8)}
       </thead>
       <tbody>
         ${shown?rows:(bndFiltered()?`<tr><td colspan="8" class="empty">مفيش قيود مطابقة للفلتر</td></tr>`:`<tr><td colspan="8" class="empty">مفيش قيود في الفترة دي — سجّل أول قيد من الفورم فوق</td></tr>`)}
@@ -2004,7 +1996,8 @@ function bndOf(e){return String(((e&&(e.itype||e.item))||'')).trim()}
 function bndKey(){return (VIEW.v==='act')?('act:'+String(VIEW.id||'')):'journal'}
 function bndState(){
   const k=bndKey();
-  if(!BNF[k]||!BNF[k].h)BNF[k]={h:{d:{},a:{},n:{},b:{}}};
+  if(!BNF[k]||!BNF[k].h)BNF[k]={h:{d:{},a:{},n:{},b:{}},open:''};
+  if(BNF[k].open===undefined)BNF[k].open='';
   return BNF[k];
 }
 function bndRowsAll(){
@@ -2041,25 +2034,30 @@ function fTog(dim,v){const m=bndState().h[dim];if(m[v])delete m[v];else m[v]=1;r
 function fAll(dim){bndState().h[dim]={};render()}
 function fNone(dim){const m={};fList(dim).forEach(function(v){m[v]=1});bndState().h[dim]=m;render()}
 function fClear(){BNF[bndKey()]={h:{d:{},a:{},n:{},b:{}}};render()}
-function bndRow(dim){
-  const list=fList(dim);
-  if(!list.length)return '';
-  if(dim==='a'&&VIEW.v==='act')return '';
-  const chips=list.map(function(v){const on=fOn(dim,v);return '<button class="elfopt'+(on?' on':'')+'" data-act="ftog" data-d="'+dim+'" data-v="'+esc(v)+'"><span class="elfbox">'+(on?'✓':'')+'</span><span>'+esc(fLabel(dim,v))+'</span></button>'}).join('');
-  const hid=fHiddenN(dim);
-  const lbl=({d:'تاريخ',a:'نشاط',n:'بيان',b:'بند'})[dim];
-  return '<div class="bnfrow"><span class="bnflbl">'+lbl+':</span><div class="bnflist">'+chips
-    +(hid?'<button class="bnfclr" data-act="fall" data-d="'+dim+'">الكل</button>':'')
-    +(hid<list.length?'<button class="bnfclr" data-act="fnone" data-d="'+dim+'">مسح</button>':'')
-    +(hid?'<span class="bnfhide">مخفي '+hid+'</span>':'')+'</div></div>';
+function fBtn(dim){
+  const on=fHiddenN(dim)>0;
+  return '<button class="fltb'+(on?' on':'')+'" data-act="ftopen" data-d="'+dim+'" title="فلتر" aria-label="فلتر">'+ELF_FUN+'</button>';
 }
-function bndBar(){
-  const rows=bndRow('d')+bndRow('a')+bndRow('n')+bndRow('b');
-  if(!rows)return '';
-  return '<div class="bnfbar noprint">'
-    +'<div class="bnfrow" style="align-items:center"><span class="bnflbl">فلتر:</span><div class="bnflist" style="max-height:none">'+(bndFiltered()?'<button class="bnfclr" data-act="fclear">مسح الفلتر كله</button>':'<span class="bnflbl">كل الحركات ظاهرة — شيل علامة أي حاجة تخفيها</span>')+'</div></div>'
-    +rows+'</div>';
+function fPanel(dim){
+  const titles={d:'التاريخ',a:'النشاط',n:'البيان',b:'البند'};
+  const dims=(dim==='n')?['n','b']:[dim];
+  const body=dims.map(function(dd){
+    const list=fList(dd);
+    if(!list.length)return '';
+    const head=(dims.length>1)?'<div class="elfgh">'+(dd==='b'?'البند':'البيان')+'</div>':'';
+    return head+'<div class="elflist">'+list.map(function(v){const on=fOn(dd,v);return '<button class="elfopt'+(on?' on':'')+'" data-act="ftog" data-d="'+dd+'" data-v="'+esc(v)+'"><span class="elfbox">'+(on?'✓':'')+'</span><span>'+esc(fLabel(dd,v))+'</span></button>'}).join('')+'</div>';
+  }).join('');
+  return '<div class="elfpanel"><div class="elfph"><span>فلتر '+titles[dim]+'</span><button class="elfpx" data-act="ftclose">✕</button></div>'+body
+    +'<div class="elfpfoot"><button data-act="fall" data-d="'+dims[0]+'">تحديد الكل</button><button data-act="fnone" data-d="'+dims[0]+'">مسح</button>'
+    +(dims[1]?'<button data-act="fall" data-d="'+dims[1]+'">كل البنود</button><button data-act="fnone" data-d="'+dims[1]+'">مسح البنود</button>':'')
+    +'<button class="main" data-act="ftclose">تم</button></div></div>';
 }
+function fPanelRow(cols){
+  const o=bndState().open;
+  return o?'<tr class="elfrow"><td colspan="'+cols+'">'+fPanel(o)+'</td></tr>':'';
+}
+function ftOpen(dim){const st=bndState();st.open=(st.open===dim?'':dim);render()}
+function ftClose(){bndState().open='';render()}
 function pfNum(v){const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0}
 function pfDomRows(){return Array.from(document.querySelectorAll('table.t7 tbody tr[data-pid]'))}
 function pfDomVals(){
@@ -4069,6 +4067,8 @@ document.addEventListener('click',ev=>{
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){pfDateSet();window.print()}
   else if(a==='rptxls'){rptXls()}
+  else if(a==='ftopen'){ftOpen(t.dataset.d||'d')}
+  else if(a==='ftclose'){ftClose()}
   else if(a==='ftog'){fTog(t.dataset.d||'b',t.dataset.v||'')}
   else if(a==='fall'){fAll(t.dataset.d||'b')}
   else if(a==='fnone'){fNone(t.dataset.d||'b')}
