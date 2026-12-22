@@ -301,7 +301,12 @@ tr.elfrow td{padding:0!important;background:#f8fafc}
 .elfpfoot button.main{background:var(--blue);color:#fff;border-color:var(--blue)}
 .elfsum{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.7rem;color:var(--muted);font-weight:800;margin:.45rem 0 .1rem}
 .elfsum button{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.2rem .45rem;cursor:pointer;color:var(--blue)}
-.bnfbar{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin:.1rem 0 .5rem}
+.bnfbar{display:flex;flex-direction:column;gap:.25rem;margin:.1rem 0 .5rem}
+.bnfrow{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.bnfbar .bnfd{display:inline-flex;align-items:center;gap:.2rem;font-size:.72rem;font-weight:900;color:var(--muted)}
+.bnfbar .bnfd input{font-family:inherit;font-size:.72rem;padding:.2rem .3rem;border:1px solid var(--line);border-radius:.4rem;max-width:8.6rem}
+.bnfbar select{font-family:inherit;font-size:.72rem;font-weight:800;padding:.22rem .3rem;border:1px solid var(--line);border-radius:.4rem;max-width:9rem}
+.bnfbar .bnfq{font-family:inherit;font-size:.72rem;font-weight:800;padding:.22rem .4rem;border:1px solid var(--line);border-radius:.4rem;max-width:9rem}
 .bnfbar .bnflbl{font-size:.72rem;font-weight:900;color:var(--muted);margin-left:.1rem}
 .bnfbar .elfopt{width:auto;border:1px solid var(--line);background:#fff;padding:.28rem .45rem;gap:.35rem}
 .bnfbar .elfopt.on{background:#eef2ff;border-color:#c7d2fe}
@@ -855,7 +860,7 @@ function permSec(){
 function actView(){
   const a=actById(VIEW.id)||DATA.acts[0];
   if(!a)return `<div class="card"><div class="empty">مفيش أنشطة</div></div>`;
-  const t=sumOf(a), allList=entriesOf(a).slice().reverse(), list=allList.filter(function(e){return bndOn(bndOf(e))}), ms=months();
+  const t=sumOf(a), allList=entriesOf(a).slice().reverse(), list=allList.filter(function(e){return fPass({e:e,actId:a.id})}), ms=months();
   const pct=(+a.pct||0), elec=+a.elec||0;
   return editCardHtml()+`<div class="card"><h2>${bdg(a)}<span id="actName">${esc(a.name)}</span>
      <span style="flex:1"></span>
@@ -1179,7 +1184,7 @@ function journalView(){
   const rows=inMonth.map(r=>{
     const vv=entVals(r.e), inA=vv.inc+vv.add+vv.settle, outA=vv.exp;
     run+=inA-outA; ti+=inA; to+=outA;
-    if(!bndOn(bndOf(r.e)))return '';
+    if(!fPass(r))return '';
     shown++;
     return `<tr>
       <td style="white-space:nowrap"><button class="del" data-act="jedit" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}" title="تعديل القيد">✎</button> <button class="del" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}">✕</button></td>
@@ -1990,15 +1995,20 @@ function fltTog(st,w,v){
   }
   render();
 }
-/* ===== فلتر البند: تشيك بوكس فوق الجدول في شاشة القيود وشاشة النشاط ===== */
+/* ===== فلتر كامل (تاريخ / نشاط / بيان / بند) فوق الجدول في شاشة القيود وشاشة النشاط ===== */
 let BNF={};
 function bndOf(e){return String(((e&&(e.itype||e.item))||'')).trim()}
 function bndKey(){return (VIEW.v==='act')?('act:'+String(VIEW.id||'')):'journal'}
-function bndMap(){const k=bndKey();if(!BNF[k])BNF[k]={};return BNF[k]}
-function bndFiltered(){return Object.keys(bndMap()).length>0}
+function bndState(){
+  const k=bndKey();
+  if(!BNF[k]||typeof BNF[k]!=='object'||!BNF[k].b)BNF[k]={b:(BNF[k]||{}),from:'',to:'',act:'',q:''};
+  return BNF[k];
+}
+function bndMap(){return bndState().b}
 function bndOn(b){return !bndMap()[b]}
+function bndFiltered(){const f=bndState();return Object.keys(f.b).length>0||!!f.from||!!f.to||!!f.act||!!f.q}
 function bndRowsAll(){
-  if(VIEW.v==='act'){const a=actById(VIEW.id);return a?entriesOf(a).map(function(e){return {e:e}}) :[]}
+  if(VIEW.v==='act'){const a=actById(VIEW.id);return a?entriesOf(a).map(function(e){return {e:e,actId:a.id}}) :[]}
   const mon=(VIEW.month===null)?'':(VIEW.month||curMonth());
   return allEntries().filter(function(r){const d=String(r.e.date||'');return !mon||d.slice(0,7)===mon});
 }
@@ -2008,17 +2018,37 @@ function bndList(){
   out.sort(function(x,y){if(!x)return 1;if(!y)return -1;return String(x).localeCompare(String(y),'ar')});
   return out;
 }
+function fPass(r){
+  const f=bndState();
+  if(!bndOn(bndOf(r.e)))return false;
+  const d=String(r.e.date||'');
+  if(d){if(f.from&&d<f.from)return false;if(f.to&&d>f.to)return false}
+  if(f.act&&String(r.actId||'')!==f.act)return false;
+  if(f.q){const q=String(f.q).trim().toLowerCase();if(q&&String(r.e.note||'').toLowerCase().indexOf(q)<0)return false}
+  return true;
+}
 function bndTog(v){const m=bndMap();if(m[v])delete m[v];else m[v]=1;render()}
-function bndAll(){BNF[bndKey()]={};render()}
-function bndNone(){const m={};bndList().forEach(function(b){m[b]=1});BNF[bndKey()]=m;render()}
+function bndAll(){bndState().b={};render()}
+function bndNone(){const m={};bndList().forEach(function(b){m[b]=1});bndState().b=m;render()}
+function bndClear(){BNF[bndKey()]={b:{},from:'',to:'',act:'',q:''};render()}
 function bndBar(){
-  const list=bndList();if(!list.length)return '';
+  const f=bndState(),list=bndList();if(!list.length&&!bndFiltered())return '';
   const chips=list.map(function(b){const on=bndOn(b);return '<button class="elfopt'+(on?' on':'')+'" data-act="bndtog" data-v="'+esc(b)+'"><span class="elfbox">'+(on?'✓':'')+'</span><span>'+esc(b||'بدون بند')+'</span></button>'}).join('');
   const hid=list.filter(function(b){return !bndOn(b)}).length;
-  return '<div class="bnfbar noprint"><span class="bnflbl">بند:</span>'+chips
+  const acts=(DATA.acts||[]).map(function(a){return '<option value="'+esc(a.id)+'"'+(f.act===a.id?' selected':'')+'>'+esc(a.name)+'</option>'}).join('');
+  return '<div class="bnfbar noprint">'
+    +'<div class="bnfrow"><span class="bnflbl">فلتر:</span>'
+    +'<label class="bnfd">من <input type="date" id="bnfFrom" value="'+esc(f.from||'')+'"></label>'
+    +'<label class="bnfd">إلى <input type="date" id="bnfTo" value="'+esc(f.to||'')+'"></label>'
+    +(VIEW.v==='act'?'':'<select id="bnfAct"><option value="">كل الأنشطة</option>'+acts+'</select>')
+    +'<input id="bnfQ" class="bnfq" placeholder="البيان" value="'+esc(f.q||'')+'">'
+    +(bndFiltered()?'<button class="bnfclr" data-act="bndclear">مسح الفلتر</button>':'')
+    +'</div>'
+    +'<div class="bnfrow"><span class="bnflbl">بند:</span>'+chips
     +(hid?'<button class="bnfclr" data-act="bndall">إظهار الكل</button>':'')
     +(hid<list.length?'<button class="bnfclr" data-act="bndnone">مسح</button>':'')
-    +(hid?'<span class="bnflbl">مخفي '+hid+' بند — الإجمالي لسه على كل الحركات</span>':'')
+    +(hid?'<span class="bnflbl">مخفي '+hid+' بند</span>':'')
+    +'</div>'
     +'</div>';
 }
 function pfNum(v){const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0}
@@ -4033,6 +4063,7 @@ document.addEventListener('click',ev=>{
   else if(a==='bndtog'){bndTog(t.dataset.v||'')}
   else if(a==='bndall'){bndAll()}
   else if(a==='bndnone'){bndNone()}
+  else if(a==='bndclear'){bndClear()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
   else if(a==='lockapp'){
     try{sessionStorage.removeItem(LPUNL);localStorage.removeItem(LPUNL);sessionStorage.removeItem('act5_unlock_v1')}catch(e){}
@@ -4238,6 +4269,10 @@ document.addEventListener('change',ev=>{
   if(t.id==='impFile'&&t.files&&t.files[0])importFile(t.files[0]);
   if(t.id==='bgFile'&&t.files&&t.files[0]){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}pickBgFile(t.files[0]);}
   if(t.id==='ccol'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor(String(t.value||''));render()}
+  if(t.id==='bnfFrom'){bndState().from=t.value;render()}
+  if(t.id==='bnfTo'){bndState().to=t.value;render()}
+  if(t.id==='bnfAct'){bndState().act=t.value;render()}
+  if(t.id==='bnfQ'){bndState().q=t.value;render()}
   if(t.id==='rFrom'){VIEW.from=t.value;render()}
   if(t.id==='rTo'){VIEW.to=t.value;render()}
 });
