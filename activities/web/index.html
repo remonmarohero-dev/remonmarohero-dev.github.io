@@ -229,6 +229,7 @@ body.on-stmt .prdoc,body.on-receipt .prdoc{display:block;background:#fff;color:#
 .pdtbl .pdtot td{background:#e2e8f0;font-weight:900}
 .pdtbl2 th{width:36%;background:#f1f5f9}
 .pdtbl .pdcur th,.pdtbl .pdcur td{background:#e2e8f0;font-weight:900}
+.pdcnt{font-size:.85em;color:#334155;font-weight:800}
 .pdsum{width:100%;border-collapse:collapse;margin:.5rem 0 .55rem;table-layout:fixed}
 .pdsum td{border:1px solid #94a3b8;padding:5pt 4pt;text-align:center;background:#f1f5f9}
 .pdsum span{display:block;font-size:8.2pt;font-weight:800;color:#334155;margin-bottom:2pt}
@@ -1298,6 +1299,12 @@ function ents(){return DATA.ents||[]}
 function dtxs(){return DATA.dtx||[]}
 function entIdOf(name,dir){let h=5381;const t=String(name||'').trim().toLowerCase()+'|'+(dir||'in');for(let i=0;i<t.length;i++){h=((h*33)^t.charCodeAt(i))>>>0}return 'g'+h.toString(36)}
 function entById(id){return ents().filter(e=>e.id===id)[0]||null}
+function nextRcptNo(){
+  let mx=0;
+  try{(DATA.dtx||[]).forEach(function(t){if(t&&t.type==='pay'&&t.doc&&/^\d+$/.test(String(t.doc).trim())){const n=parseInt(String(t.doc).trim(),10);if(n>mx)mx=n}})}catch(e){}
+  const c=+DATA.rcptNo||0;if(c>mx)mx=c;
+  return mx+1;
+}
 function entOpen(e){return Math.round((+(e&&e.open)||0)*100)/100}
 function entBal(id){let b=entOpen(entById(id));dtxs().forEach(t=>{if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return Math.round(b*100)/100}
 function entTx(id){return dtxs().filter(t=>t.entId===id).sort((a,b)=>(String(a.date||'').localeCompare(String(b.date||'')))||((+a.at||0)-(+b.at||0)))}
@@ -1423,7 +1430,8 @@ function addDtx(entId){
   const type=(tEl?String(tEl.value):'inv')==='pay'?'pay':'inv';
   const kind=entId?(entKind(entById(entId))||'cust'):(kEl?String(kEl.value):'cust');
   const dir=kind==='sup'?'out':'in';
-  const doc=String((docEl&&docEl.value)||'').trim();
+  let doc=String((docEl&&docEl.value)||'').trim();
+  if(type==='pay'&&!doc){doc=String(nextRcptNo());DATA.rcptNo=+doc||0}
   const amtRaw=String((aEl&&aEl.value)||'').trim();
   /* اسم جديد من القائمة بدون مبلغ: بيتسجل الاسم بس */
   if(!entId&&!amtRaw){
@@ -1534,18 +1542,18 @@ function receiptView(){
   if(!hit){const v=(rec.type==='inv'?1:-1)*(+rec.amt||0);after=run+v;prev=run;sumPay+=(+rec.amt||0)}
   prev=Math.round(prev*100)/100;after=Math.round(after*100)/100;sumPay=Math.round(sumPay*100)/100;
   const cur=Math.round((+entBal(e.id)||0)*100)/100;
+  const payCount=list.filter(function(t){return t.type==='pay'}).length;
   const body=`${pdHead()}
     <div class="pdname">${esc(e.name)}</div>
     <div class="pdsub">إيصال سداد</div>
     <table class="pdtbl pdtbl2">
       <tbody>
-        <tr><th>الرصيد السابق</th><td>${fmt(prev)} ج.م</td></tr>
-        <tr><th>المبلغ</th><td>${fmt(rec.amt)} ج.م</td></tr>
-        <tr><th>الرصيد الجديد</th><td>${fmt(after)} ج.م</td></tr>
-        <tr><th>السداد (إجمالي المسدد)</th><td>${fmt(sumPay)} ج.م</td></tr>
-        <tr class="pdcur"><th>الرصيد الحالي</th><td>${fmt(cur)} ج.م</td></tr>
-        <tr><th>رقم الإيصال</th><td>${esc(rec.doc||'—')}</td></tr>
         <tr><th>التاريخ</th><td>${esc(pdDate(rec.date))}</td></tr>
+        <tr><th>رقم الإيصال</th><td>${esc(rec.doc||'—')}</td></tr>
+        <tr><th>الرصيد السابق</th><td>${fmt(prev)} ج.م</td></tr>
+        <tr><th>السداد</th><td>${fmt(rec.amt)} ج.م</td></tr>
+        <tr class="pdcur"><th>الباقي</th><td>${fmt(after)} ج.م</td></tr>
+        <tr><th>تفقيد المبلغ المسدد</th><td>${fmt(sumPay)} ج.م${payCount>1?` <span class="pdcnt">(${payCount} سداد)</span>`:''}</td></tr>
         ${rec.note?`<tr><th>ملاحظة</th><td>${esc(rec.note)}</td></tr>`:''}
       </tbody>
     </table>
