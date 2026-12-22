@@ -1491,18 +1491,18 @@ function dtForm(ent){
         <option value="cust" ${kind==='cust'?'selected':''}>عميل</option>
         <option value="sup" ${kind==='sup'?'selected':''}>مورد</option>
       </select></div>`}
-      <div class="full"><label>نوع الحركة</label><select id="dtType" onchange="try{var l=document.getElementById('dtDocLbl');if(l)l.textContent=(this.value==='pay'?'رقم إيصال السداد':'رقم الفاتورة')}catch(e){}">
-        <option value="inv" ${type==='inv'?'selected':''}>فاتورة دائن</option>
-        <option value="pay" ${type==='pay'?'selected':''}>سداد مدين</option>
-      </select></div>
       <div><label>التاريخ</label><input type="date" id="dtDate" value="${(FORM.dtDate||today())}"></div>
-      <div><label id="dtDocLbl">${dtDocLbl(type)}</label><input id="dtDoc" inputmode="numeric" placeholder="اختياري"></div>
-      <div class="full"><label>المبلغ</label><input type="number" id="dtAmt" inputmode="decimal" placeholder="0"></div>
-      ${ent?'':`<div class="full"><label>رصيد سابق (اختياري)</label><input type="number" id="dtOpen" inputmode="decimal" placeholder="0"></div>`}
-      <div class="full"><label>النشاط (اختياري)</label><select id="dtAct">
+      <div><label>النشاط</label><select id="dtAct">
         <option value="">بدون نشاط</option>
         ${(DATA.acts||[]).map(a=>`<option value="${esc(a.id)}" ${String(FORM.dtAct||'')===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}
       </select></div>
+      <div class="full"><label>فاتورة آجل ولا سداد</label><select id="dtType" onchange="try{var l=document.getElementById('dtDocLbl');if(l)l.textContent=(this.value==='pay'?'رقم إيصال السداد':'رقم الفاتورة')}catch(e){}">
+        <option value="inv" ${type==='inv'?'selected':''}>فاتورة دائن</option>
+        <option value="pay" ${type==='pay'?'selected':''}>سداد مدين</option>
+      </select></div>
+      <div class="full"><label>المبلغ</label><input type="number" id="dtAmt" inputmode="decimal" placeholder="0"></div>
+      <div><label id="dtDocLbl">${dtDocLbl(type)}</label><input id="dtDoc" inputmode="numeric" placeholder="اختياري"></div>
+      ${ent?'':`<div><label>رصيد سابق (اختياري)</label><input type="number" id="dtOpen" inputmode="decimal" placeholder="0"></div>`}
       <div class="full"><label>ملاحظة (اختياري)</label><input id="dtNote"></div>
       <div class="full" style="display:flex;gap:.5rem;flex-wrap:wrap;min-width:0">
         <button class="btn" data-act="dtadd" data-id="${ent?esc(ent.id):''}" style="flex:1 1 8rem;min-width:0">حفظ</button>
@@ -1522,7 +1522,8 @@ function addDtx(entId){
   const amtRaw=String((aEl&&aEl.value)||'').trim();
   /* اسم جديد من القائمة بدون مبلغ: بيتسجل الاسم بس */
   if(!entId&&!amtRaw){
-    const eid0=entIdOf(name,dir);
+    const ex0=ents().filter(function(x){return String(x.name||'').trim()===name})[0];
+    const eid0=ex0?ex0.id:entIdOf(name,dir);
     DATA.ents=DATA.ents||[];DATA.dtx=DATA.dtx||[];
     if(!entById(eid0)){DATA.ents.push({id:eid0,name:name,dir:dir,kind:kind,at:Date.now(),u:Date.now()})}
     else{const ee=entById(eid0);if(!entKind(ee)){ee.kind=kind;ee.dir=dir;ee.u=Date.now()}}
@@ -1532,11 +1533,14 @@ function addDtx(entId){
   }
   const amt=Math.abs(parseFloat(amtRaw.replace(',','.')));
   if(!amt||!isFinite(amt)||amt<=0){toast('اكتب مبلغ صحيح');if(aEl)aEl.focus();return}
-  const eid=entId||entIdOf(name,dir);
+  const exSame=ents().filter(function(x){return String(x.name||'').trim()===name})[0];
+  const eid=entId||(exSame?exSame.id:entIdOf(name,dir));
   DATA.ents=DATA.ents||[];DATA.dtx=DATA.dtx||[];
   const opEl=$('#dtOpen');const openV=Math.round((parseFloat(String((opEl&&opEl.value)||'').replace(',','.'))||0)*100)/100;
   if(!entById(eid)){DATA.ents.push({id:eid,name:name,dir:dir,kind:kind,open:openV,at:Date.now(),u:Date.now()})}
-  else if(openV){const ee=entById(eid);if(!entOpen(ee)){ee.open=openV;ee.u=Date.now()}}
+  else{const ee=entById(eid);
+    if(openV&&!entOpen(ee)){ee.open=openV;ee.u=Date.now()}
+    if(kind&&entKind(ee)&&entKind(ee)!==kind)window.__KNOTE='«'+name+'» متسجل '+(entKind(ee)==='sup'?'مورد':'عميل')+' — الحركة اتسجلت عليه زي ما هو';}
   const actEl=$('#dtAct');const actId=String((actEl&&actEl.value)||'');
   const newId='x'+(DATA.seq++)+Date.now().toString(36);
   if(window.__PENDID){try{DATA.dtx=DATA.dtx.filter(function(t){return t.id!==window.__PENDID})}catch(e){};window.__PENDID='';window.__PENDDT=0}
@@ -1547,11 +1551,13 @@ function addDtx(entId){
   if(type==='pay'){
     /* الإيصال بيتعمل وبيتعرض — الطباعة بس لما هو يضغط «طباعة» */
     VIEW={v:'receipt',id:eid,month:''};FORM.recId=newId;render();window.scrollTo(0,0);
-    try{toast('اتسجل السداد ✓ — الإيصال جاهز')}catch(e){}
+    try{toast(window.__KNOTE||'اتسجل السداد ✓ — الإيصال جاهز')}catch(e){}
+    window.__KNOTE='';
     return;
   }
   if(!entId)VIEW={v:'stmt',id:eid,month:''};
-  render();toast('اتسجلت الفاتورة ✓');
+  render();toast(window.__KNOTE||'اتسجلت الفاتورة ✓');
+  window.__KNOTE='';
 }
 function stmtCalc(id){
   const e=entById(id);if(!e)return null;
