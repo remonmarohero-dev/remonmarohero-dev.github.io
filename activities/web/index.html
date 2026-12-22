@@ -784,6 +784,13 @@ function menuView(){
     </div>
   </div>`;
 }
+function renderErrCard(e){
+  const msg=String((e&&e.message)||e||'');
+  return '<div class="card"><h2>الشاشة مش راضية تترسم</h2>'
+   +'<p class="hint">حصل خطأ في العرض. ارجع للرئيسية، ولو فضلت المشكلة اضغط «إصلاح وإعادة تحميل» — ده بيمسح الكود المحفوظ على الجهاز ويجيب أحدث نسخة.</p>'
+   +'<div style="direction:ltr;text-align:left;font-size:.7rem;background:#f8fafc;border:1px solid var(--line);border-radius:.5rem;padding:.5rem;margin:.5rem 0;word-break:break-word">'+esc(msg||'خطأ غير معروف')+'</div>'
+   +'<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn" data-act="tab:home">الرئيسية</button><button class="btn ghost" data-act="fixapp">إصلاح وإعادة تحميل</button></div></div>';
+}
 function homeView(){
   const g=grand();
   return kpis(g)+
@@ -1759,8 +1766,8 @@ function debtsView(){
     </div>
     <div class="card">
       <div class="seg" style="gap:.4rem;margin-bottom:.6rem">
-        <button class="${dk==='cust'?'':'ghost'} btn sm" data-act="dbucket" data-k="cust" style="flex:1">العملاء <span class="chip">${nC}</span></button>
-        <button class="${dk==='sup'?'':'ghost'} btn sm" data-act="dbucket" data-k="sup" style="flex:1">الموردين <span class="chip">${nS}</span></button>
+        <button class="btn sm" data-act="dbucket" data-k="cust" style="flex:1;${dk==='cust'?'background:#059669;border-color:#059669;color:#fff':'background:#fee2e2;border-color:#fecaca;color:#b91c1c'}">العملاء <span class="chip">${nC}</span></button>
+        <button class="btn sm" data-act="dbucket" data-k="sup" style="flex:1;${dk==='sup'?'background:#059669;border-color:#059669;color:#fff':'background:#fee2e2;border-color:#fecaca;color:#b91c1c'}">الموردين <span class="chip">${nS}</span></button>
         ${nN?`<button class="${dk==='none'?'':'ghost'} btn sm" data-act="dbucket" data-k="none" style="flex:1">غير محدد <span class="chip">${nN}</span></button>`:''}
       </div>
       <input id="dSearch" placeholder="ابحث بالاسم أو رقم الهاتف…" value="${esc(dq)}" style="margin-bottom:.5rem">
@@ -3538,7 +3545,14 @@ function hexA(h,a){
   return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
 }
 function applyCards(){
-  const r=document.documentElement.style, c=cardColor();
+  const r=document.documentElement.style; let c=cardColor();
+  try{
+    if(c){
+      const bg=String(getComputedStyle(document.documentElement).getPropertyValue('--bg')||'').trim().toLowerCase();
+      const cc=String(c).trim().toLowerCase();
+      if(bg&&cc===bg)c='';
+    }
+  }catch(e){}
   if(c){r.setProperty('--card',c);r.setProperty('--cardT',hexA(c,.22));r.setProperty('--cg1',c);r.setProperty('--cg2',c)}
   else{r.removeProperty('--card');r.removeProperty('--cardT');r.removeProperty('--cg1');r.removeProperty('--cg2')}
   r.setProperty('--csc',String([0.85,1,1.18][cardSize()]));
@@ -3963,7 +3977,10 @@ function render(){
   const _br=$('#btnReport');if(_br)_br.style.display='none';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display='';
-  setApp(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='elec'?elecView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='receipt'?receiptView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='trashpin'?trashPinView():VIEW.v==='details'?detailsView():VIEW.v==='rpt'?rptView():menuView())
+  let _vh='';
+  try{ _vh=(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='elec'?elecView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='receipt'?receiptView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='trashpin'?trashPinView():VIEW.v==='details'?detailsView():VIEW.v==='rpt'?rptView():menuView()); }
+  catch(e){ _vh=renderErrCard(e); }
+  setApp(_vh);
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
   applyPerm();applyTitles();
   if(VIEW.v==='act'){const f=$('#amt');if(f&&!f.value)setTimeout(()=>{try{f.focus()}catch(e){}},80)}
@@ -4073,6 +4090,7 @@ document.addEventListener('click',ev=>{
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){pfDateSet();window.print()}
   else if(a==='rptxls'){rptXls()}
+  else if(a==='fixapp'){try{['act5_bundle_v1','act5_bundle_prev_v1','act5_bundle_ok_v1','act5_bundle_ver_v1','act5_bad_codes_v1'].forEach(function(k){localStorage.removeItem(k)})}catch(e){};try{location.reload()}catch(e){}}
   else if(a==='ftopen'){ftOpen(t.dataset.d||'d')}
   else if(a==='ftclose'){ftClose()}
   else if(a==='ftog'){fTog(t.dataset.d||'b',t.dataset.v||'')}
