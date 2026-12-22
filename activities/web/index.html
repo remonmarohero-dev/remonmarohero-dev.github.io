@@ -874,7 +874,7 @@ function actView(){
     ${list.length?list.map(e=>{const v=entVals(e),n=v.inc+v.add+v.settle-v.exp;return `<tr>
       <td style="white-space:nowrap">${esc(e.date||'')}</td>
       <td style="white-space:nowrap">${e.rec?esc(e.rec):''}</td>
-      <td>${e.note?esc(e.note):'<span style="color:var(--muted)">—</span>'}</td>
+      <td>${e.note?esc(e.note):'<span style="color:var(--muted)">—</span>'}${bndOf(e)?`<span class="itype">${esc(bndOf(e))}</span>`:''}</td>
       <td class="num in">${v.inc?fmt(v.inc):''}</td>
       <td class="num">${v.add?fmt(v.add):''}</td>
       <td class="num">${v.settle?fmt(v.settle):''}</td>
@@ -1185,7 +1185,7 @@ function journalView(){
       <td style="white-space:nowrap"><button class="del" data-act="jedit" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}" title="تعديل القيد">✎</button> <button class="del" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}">✕</button></td>
       <td style="white-space:nowrap">${esc(r.e.date||'')}</td>
       <td style="white-space:nowrap">${r.e.rec?esc(r.e.rec):''}</td>
-      <td>${r.e.note?esc(r.e.note):'<span style="color:var(--muted)">—</span>'}${r.e.itype?`<span class="itype">${esc(r.e.itype)}</span>`:''}</td>
+      <td>${r.e.note?esc(r.e.note):'<span style="color:var(--muted)">—</span>'}${bndOf(r.e)?`<span class="itype">${esc(bndOf(r.e))}</span>`:''}</td>
       <td style="white-space:nowrap">${bdg({name:r.actName,c:r.c})} ${esc(r.actName)}</td>
       <td class="num in">${inA?fmt(inA):''}</td>
       <td class="num out">${outA?fmt(outA):''}</td>
