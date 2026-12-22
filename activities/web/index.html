@@ -204,6 +204,14 @@ body.home-bg .devbox .hint{color:#475569}
 .bgcols{align-items:start}
 @media print{.bgtop,.bgcell,.actcard{break-inside:avoid}body.on-budget .church{display:none !important}}
 @media print{body{background:#fff !important}body::before{display:none}.tabs{display:none}.church{display:block !important}.fltb,.elfpanel,.elfsum,.elfwrap,.elfrow{display:none !important}}
+@media print{
+  body.on-stmt .tabs,body.on-stmt .fab,body.on-stmt .updbar,body.on-stmt .noprint,body.on-stmt button,body.on-stmt .seg{display:none !important}
+  body.on-stmt .card{box-shadow:none;border:0;padding:0}
+  body.on-stmt .shead,body.on-stmt .srow{break-inside:avoid}
+  body.on-stmt .srow .del{display:none !important}
+  body.on-stmt h2{font-size:1rem;margin-bottom:.4rem}
+  body.on-stmt .hint.stot{display:block !important;color:#111 !important;font-weight:800;font-size:.78rem;margin-top:.5rem}
+}
 .credit b{color:var(--blue)}
 /* سطر التصميم مرة واحدة بس: السطر الثابت تحت، وأي سطر جوه الشاشات بيتشال */
 #app .credit{display:none !important}
@@ -1334,8 +1342,31 @@ function stmtView(){
     </div></div>
     ${FORM.dt?dtForm(e):''}
     <div class="card"><h2>كشف الحساب <span class="chip">${rows.length}</span></h2>
+      <div class="seg noprint" style="gap:.4rem;margin:.1rem 0 .5rem">
+        <button class="btn sm" data-act="stxls" data-id="${esc(e.id)}" style="flex:1">تصدير إكسل</button>
+        <button class="btn ghost sm" data-act="stprint" data-id="${esc(e.id)}" style="flex:1">طباعة / PDF</button>
+      </div>
       ${rows.length?`<div class="shead"><div class="sd">التاريخ</div><div class="st">النوع</div><div class="sa">المبلغ</div><div class="sr">الرصيد</div><div></div></div>${body}`:'<div class="empty">مفيش حركات</div>'}
+      ${rows.length?`<div class="hint stot" style="margin-top:.45rem">إجمالي وارد ${fmt(rows.reduce((t,r)=>t+(r.t.type==='inv'?(+r.t.amt||0):0),0))} · إجمالي صادر ${fmt(rows.reduce((t,r)=>t+(r.t.type==='pay'?(+r.t.amt||0):0),0))} · الرصيد ${fmt(v)}</div>`:''}
     </div>`;
+}
+/* كشف الحساب: تصدير إكسل وطباعة — نفس أرقام الشاشة */
+function stmtData(id){
+  const e=entById(id);if(!e)return null;
+  const tx=entTx(id);let run=0;
+  const rows=tx.map(function(t){run+=(t.type==='inv'?1:-1)*(+t.amt||0);return {t:t,run:Math.round(run*100)/100};});
+  let inv=0,pay=0;rows.forEach(function(r){if(r.t.type==='inv')inv+=(+r.t.amt||0);else pay+=(+r.t.amt||0);});
+  return {e:e,rows:rows,inv:Math.round(inv*100)/100,pay:Math.round(pay*100)/100,bal:entBal(id)};
+}
+function stmtXls(id){
+  const D=stmtData(id);if(!D)return;
+  const rows=D.rows.map(function(r){return [String(r.t.date||''),(r.t.type==='pay'?'سداد':'فاتورة'),(r.t.act?((actById(r.t.act)||{}).name||'نشاط محذوف'):''),(r.t.type==='inv'?(+r.t.amt||0):0),(r.t.type==='pay'?(+r.t.amt||0):0),r.run];});
+  rows.push(['','الإجمالي','',D.inv,D.pay,D.bal]);
+  rows.push(['','تصميم ريمون إبراهيم','','','','']);
+  const kn=kindName(entKind(D.e));
+  const safe=String(D.e.name||'').replace(/[\\/:*?"<>|]/g,'').slice(0,40);
+  xlsxSimple('كشف-حساب-'+safe+'-'+today()+'.xlsx','كشف حساب — '+D.e.name+(kn?' ('+kn+')':''),['التاريخ','النوع','النشاط','وارد','صادر','الرصيد'],rows);
+  try{toast('اتنزل كشف الحساب إكسل ✓')}catch(e){}
 }
 
 /* ===== الميزانية ===== */
@@ -3378,6 +3409,7 @@ function render(){
   try{document.body.classList.remove('gate-only')}catch(e){}
   try{document.body.classList.add('home-bg')}catch(e){}
   try{document.body.classList.toggle('on-budget',VIEW.v==='budget')}catch(e){}
+  try{document.body.classList.toggle('on-stmt',VIEW.v==='stmt')}catch(e){}
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
@@ -3552,6 +3584,8 @@ document.addEventListener('click',ev=>{
   else if(a==='entopen'){FORM.entMenu=null;VIEW={v:'stmt',id:t.dataset.id,month:''};FORM.dt=null;render();window.scrollTo(0,0)}
   else if(a==='entmenu'){const id=t.dataset.id;FORM.entMenu=(FORM.entMenu===id?null:id);render()}
   else if(a==='entdel'){delEnt(t.dataset.id)}
+  else if(a==='stxls'){stmtXls(t.dataset.id||VIEW.id)}
+  else if(a==='stprint'){window.print()}
   else if(a==='dtadd'){addDtx(t.dataset.id||'')}
   else if(a==='dtdel'){delDtx(t.dataset.id)}
   else if(a==='dadd'){addDebt()}
