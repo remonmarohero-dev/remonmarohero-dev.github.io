@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261221b">
+<meta name="daftar-build" content="20261222a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -1769,7 +1769,7 @@ function xlsxBuild(sheets){
 const Q=n=>"'"+String(n).replace(/'/g,"''")+"'!";
 const P=Q('العملاء والموردين'), T=Q('القيود'), D=Q('المرتبات والتوزيع'), C=Q('مصاريف السيارة'), A=Q('الأنشطة والميزانية');
 function BAL(i){return {f:`SUMIFS(${T}$D:$D,${T}$B:$B,$A${i},${T}$C:$C,"دين")-SUMIFS(${T}$D:$D,${T}$B:$B,$A${i},${T}$C:$C,"سداد")`}}
-function sheetSummary(jIn,jOut,jNet,cExp,cInc){
+function sheetSummary(jIn,jOut,jNet,cExp,cInc,a5p,a5i,all,ch){
   const rows=[['ملخص دفتر الحسابات',''],['البند','القيمة']];
   rows.push(['عدد العملاء',{f:`COUNTA(${P}A2:A1000)`}]);
   rows.push(['إجمالي لنا (العملاء)',{f:`SUMIF(${P}B2:B1000,"عميل",${P}D2:D1000)`}]);
@@ -1779,12 +1779,22 @@ function sheetSummary(jIn,jOut,jNet,cExp,cInc){
   rows.push(['إجمالي الديون',{f:`SUMIF(${T}C2:C5000,"دين",${T}D2:D5000)`}]);
   rows.push(['إجمالي المسدّد',{f:`SUMIF(${T}C2:C5000,"سداد",${T}D2:D5000)`}]);
   rows.push(['إجمالي التوزيعات',{f:`SUM(${D}B2:B1000)`}]);
-  if(cExp)rows.push(['إجمالي مصاريف السيارة',{f:`'مصاريف السيارة'!${cExp}`}]);
-  if(cInc)rows.push(['إيرادات السيارة',{f:`'مصاريف السيارة'!${cInc}`}]);
+  if(cExp)rows.push(['إجمالي مصاريف السيارة (كل الشهور)',{f:`'مصاريف السيارة'!${cExp}`}]);
+  if(cInc)rows.push(['إيرادات السيارة (كل الشهور)',{f:`'مصاريف السيارة'!${cInc}`}]);
   rows.push(['صافي الأنشطة',{f:`SUM(${A}D2:D100)`}]);
   if(jIn)rows.push(['قيود محاسبية — وارد',{f:`'قيود محاسبية'!${jIn}`}]);
   if(jOut)rows.push(['قيود محاسبية — صادر',{f:`'قيود محاسبية'!${jOut}`}]);
   if(jNet)rows.push(['قيود محاسبية — الصافي',{f:`'قيود محاسبية'!${jNet}`}]);
+  if(a5p){rows.push(['عدد عملاء قيود محاسبة',{f:`COUNTA('عملاء قيود محاسبة'!A2:A1000)`}]);
+    rows.push(['إجمالي فواتير قيود محاسبة',{f:`'عملاء قيود محاسبة'!${a5p.totInv}`}]);
+    rows.push(['إجمالي المسدد (قيود محاسبة)',{f:`'عملاء قيود محاسبة'!${a5p.totPay}`}]);
+    rows.push(['رصيد عملاء قيود محاسبة',{f:`'عملاء قيود محاسبة'!${a5p.totBal}`}]);}
+  if(ch){rows.push(['عداد الخزينة — وارد',{f:`'عداد الخزينة'!${ch.totIn}`}]);
+    rows.push(['عداد الخزينة — صادر',{f:`'عداد الخزينة'!${ch.totOut}`}]);
+    rows.push(['عداد الخزينة — الصافي',{f:`'عداد الخزينة'!${ch.totNet}`}]);}
+  if(all){rows.push(['كل الحركات — وارد',{f:`'كل الحركات'!${all.totIn}`}]);
+    rows.push(['كل الحركات — صادر',{f:`'كل الحركات'!${all.totOut}`}]);
+    rows.push(['كل الحركات — الصافي',{f:`'كل الحركات'!${all.totNet}`}]);}
   return {name:'ملخص',rows,widths:[30,14]};
 }
 function sheetPeople(entities){
@@ -1866,13 +1876,13 @@ function sheetJrn(acts){
   rows.push(['','','','إضافة',{f:`SUMIF($C$2:$C$${n},"إضافة",$E$2:$E$${n})`},'','']);
   rows.push(['','','','سداد',{f:`SUMIF($C$2:$C$${n},"سداد",$E$2:$E$${n})`},'','']);
   const rSt=rows.length;
-  rows.push(['','','','إجمالي الداخل',{f:`E${rIn}+E${rIn+1}+E${rSt}`},'','']);
+  rows.push(['','','','إجمالي الداخل',{f:`E${rIn}+E${rIn+2}+E${rSt}`},'','']);
   const rIn2=rows.length;
   rows.push(['','','','الصافي',{f:`E${rIn2}-E${rOut}`},'','']);
   const rNet=rows.length;
   return {name:'قيود محاسبية',rows,totIn:'E'+rIn,totOut:'E'+rOut,totNet:'E'+rNet,widths:[12,14,10,22,12,24,14]};
 }
-function normAr(x){return String(x==null?'':x).replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/\s+/g,' ').trim().toLowerCase()}
+function normAr(x){return String(x==null?'':x).replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/\s+/g,' ').trim().toLowerCase().replace(/^\u0627\u0644/,'')}
 const DAF_ELMAP={'القطاع':10,'التسالى':20,'تسالى':20,'الكانتين':20,'كانتين':20,'المطعم':20,'مطعم':20,'المكتبية':10,'مكتبة':10,'الملاعب':20,'الالعاب':20,'الألعاب':20};
 const DAF_ELMAPN=(function(){var m={};try{Object.keys(DAF_ELMAP).forEach(function(k){var nk=normAr(k);if(m[nk]===undefined)m[nk]=DAF_ELMAP[k]})}catch(e){}return m})();
 function dafElPct(a){if(!a)return 0;if(a.elecPct===undefined||a.elecPct===null||a.elecPct===''){var k=normAr(a.name);return DAF_ELMAPN[k]!==undefined?DAF_ELMAPN[k]:0}return +a.elecPct||0}
@@ -1888,10 +1898,114 @@ function sheetActs(acts,elTotal){
   });
   return {name:'الأنشطة والميزانية',rows,widths:[18,12,12,12,14,14,12,12,20,18,12]};
 }
+function a5EntName(ents,id){for(var i=0;i<(ents||[]).length;i++){if(ents[i].id===id)return ents[i].name||''}return ''}
+function a5Bal(dtx,id){var b=0;(dtx||[]).forEach(function(t){if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return b}
+function sheetA5People(ents,dtx){
+  const rows=[['الاسم','النوع','عدد الفواتير','إجمالي الفواتير','إجمالي المسدد','الرصيد','ملاحظات','id']];
+  (ents||[]).forEach(function(e){
+    var inv=0,invN=0,pay=0;
+    (dtx||[]).forEach(function(t){if(t.entId!==e.id)return;var a=+t.amt||0;if(t.type==='inv'){inv+=a;invN++}else pay+=a});
+    rows.push([e.name||'',(e.dir==='out'?'علينا':'لنا'),invN,inv,pay,a5Bal(dtx,e.id),e.note||'',e.id||'']);
+  });
+  const n=Math.max(rows.length,2);
+  const rT=rows.length+1;
+  rows.push(['','الإجمالي','',{f:`SUM(D2:D${n})`},{f:`SUM(E2:E${n})`},{f:`SUM(F2:F${n})`},'','']);
+  return {name:'عملاء قيود محاسبة',rows,widths:[24,10,12,16,16,14,26,20],totInv:'D'+rT,totPay:'E'+rT,totBal:'F'+rT};
+}
+function sheetA5Invoices(dtx,ents){
+  const rows=[['التاريخ','العميل','النوع','المبلغ','ملاحظة','النشاط','id']];
+  (dtx||[]).slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))}).forEach(function(t){
+    rows.push([String(t.date||''),a5EntName(ents,t.entId),(t.type==='inv'?'فاتورة':'سداد'),(+t.amt||0),t.note||'',t.act||'',t.id||'']);
+  });
+  const n=Math.max(rows.length,2);
+  const rI=rows.length+1;
+  rows.push(['','إجمالي الفواتير','',{f:`SUMIF($C$2:$C$${n},"فاتورة",$D$2:$D$${n})`},'','','']);
+  const rP=rows.length+1;
+  rows.push(['','إجمالي المسدد','',{f:`SUMIF($C$2:$C$${n},"سداد",$D$2:$D$${n})`},'','','']);
+  const rB=rows.length+1;
+  rows.push(['','الرصيد','',{f:`D${rI}-D${rP}`},'','','']);
+  return {name:'فواتير قيود محاسبة',rows,widths:[12,24,10,14,26,18,20],totInv:'D'+rI,totPay:'D'+rP,totBal:'D'+rB};
+}
+function sheetA5Debts(debts){
+  const rows=[['التاريخ','الاسم','النوع','المبلغ','ملاحظة','الحالة','id']];
+  (debts||[]).forEach(function(d){rows.push([String(d.date||''),d.name||'',(d.dir==='out'?'علينا':'لنا'),(+d.amt||0),d.note||'',(d.settled?'مسدّد':'مفتوح'),d.id||''])});
+  const n=Math.max(rows.length,2);
+  rows.push(['','الإجمالي','',{f:`SUM(D2:D${n})`},'','','']);
+  return {name:'مديونية قيود محاسبة',rows,widths:[12,24,10,14,26,12,20]};
+}
+function sheetA5Kzn(hist){
+  const rows=[['التاريخ','النشاط','النوع','الفئات','id']];
+  (hist||[]).forEach(function(k){
+    var it=(k.items||[]).map(function(i){return (+i.denom||0)+'×'+(+i.count||0)}).join(' | ');
+    rows.push([String(k.date||''),k.actName||'',String(k.type||''),it,k.id||'']);
+  });
+  return {name:'عداد قيود محاسبة',rows,widths:[12,20,12,40,20]};
+}
+function cashTotal(r){
+  var t=0,has=false;
+  try{(r.items||[]).forEach(function(i){var d=+i.denom||0,c=+i.count||0;if(d&&c){t+=d*c;has=true}})}catch(e){}
+  if(!has){t=+(r.amt||r.amount||r.total||r.val||0)||0}
+  return t;
+}
+function cashDate(r){return String(r.date||r.d||localDate(r.at||r.t||0)||'')}
+function sheetCash(h1,h2){
+  const rows=[['العداد','التاريخ','النوع','النشاط / البيان','الفئات','الإجمالي','id']];
+  function put(cn,list){
+    (list||[]).forEach(function(r){
+      var it=(r.items||[]).map(function(i){return (+i.denom||0)+'×'+(+i.count||0)}).join(' | ');
+      var kind=(String(r.type||'')==='income'||String(r.type||'')==='in')?'إيراد':(String(r.type||'')==='expense'?'صادر':String(r.type||''));
+      rows.push([cn,cashDate(r),kind,r.activity||r.actName||r.note||r.desc||'',it,cashTotal(r),r.id||'']);
+    });
+  }
+  put('١',h1);put('٢',h2);
+  const n=Math.max(rows.length,2);
+  const rI=rows.length+1;
+  rows.push(['','','الإجمالي','الوارد','',{f:`SUMIF($C$2:$C$${n},"إيراد",$F$2:$F$${n})`},'']);
+  const rO=rows.length+1;
+  rows.push(['','','','الصادر','',{f:`SUMIF($C$2:$C$${n},"صادر",$F$2:$F$${n})`},'']);
+  const rN=rows.length+1;
+  rows.push(['','','','الصافي','',{f:`F${rI}-F${rO}`},'']);
+  return {name:'عداد الخزينة',rows,widths:[8,12,10,22,40,14,20],totIn:'F'+rI,totOut:'F'+rO,totNet:'F'+rN};
+}
+function sheetAll(d){
+  const rows=[['التاريخ','البرنامج','النوع','البيان','الطرف / النشاط','وارد','صادر','دين','ملاحظة','id']];
+  function add(date,prog,kind,what,party,inc,exp,debt,note,id){rows.push([String(date||''),prog,kind,what||'',party||'',(+inc||0),(+exp||0),(+debt||0),note||'',id||''])}
+  const byId={};(d.entities||[]).forEach(function(e){byId[e.id]=e.name});
+  (d.tx||[]).forEach(function(t){
+    var dbt=t.type==='add_debt';
+    add(t.date,'دفتر',dbt?'دين':'سداد','',byId[t.entityId]||'',0,0,dbt?(+t.amount||0):0,t.note||'',t.id);
+  });
+  (d.acts||[]).forEach(function(a){(a.entries||[]).forEach(function(e){var v=jrnVals(e);add(e.date,'قيود محاسبة',jrnLabel(v),e.item||'',a.name||'',v.inc+v.add+v.settle,v.exp,0,e.note||'',e.id)})});
+  (d.a5dtx||[]).forEach(function(t){var inv=t.type==='inv';add(t.date,'قيود محاسبة — مديونية',inv?'فاتورة':'سداد','',a5EntName(d.a5ents,t.entId),inv?0:(+t.amt||0),0,inv?(+t.amt||0):0,t.note||'',t.id)});
+  (d.a5debts||[]).forEach(function(x){add(x.date,'قيود محاسبة — مديونية',(x.dir==='out'?'علينا':'لنا')+(x.settled?' (مسدّد)':''),'',x.name||'',0,0,(+x.amt||0),x.note||'',x.id)});
+  (d.car||[]).forEach(function(c){add(c.d||c.date||'','دفتر — السيارة',carCatName(c.cat||c.kind||c.type||''),c.desc||'',c.who||'',0,(+c.cost||+c.amount||+c.amt||0),0,'',c.id)});
+  (d.carRev||[]).forEach(function(r){add(r.d||r.date||'','دفتر — السيارة','إيراد',r.desc||r.note||'','',(+r.amt||+r.amount||0),0,0,'',r.id)});
+  (d.log||[]).forEach(function(r){if(r.kind==='zero')return;add(localDate(r.at),'دفتر — التوزيع','توزيع','',(r.rows&&r.rows.length?r.rows.map(function(x){return (x.name||'—')+':'+(+x.amt||0)}).join(' | '):''),0,(+r.total||0),0,'',r.id)});
+  (d.a5kzn||[]).forEach(function(k){add(k.date,'قيود محاسبة — العداد',String(k.type||''),(k.items||[]).map(function(i){return (+i.denom||0)+'×'+(+i.count||0)}).join(' | '),k.actName||'',0,0,0,'',k.id)});
+  (d.cash1||[]).concat(d.cash2||[]).forEach(function(r){var inc=(String(r.type||'')==='income'||String(r.type||'')==='in');add(cashDate(r),'دفتر — عداد الخزينة',inc?'إيراد':'صادر',(r.items||[]).map(function(i){return (+i.denom||0)+'×'+(+i.count||0)}).join(' | '),r.activity||r.actName||'',inc?cashTotal(r):0,inc?0:cashTotal(r),0,r.note||r.desc||'',r.id)});
+  if(d.a5open)add('','قيود محاسبة','رصيد افتتاحي','','',(+d.a5open||0),0,0,'','');
+  const n=Math.max(rows.length,2);
+  const rI=rows.length+1;
+  rows.push(['','','','الإجمالي','الوارد',{f:`SUM(F2:F${n})`},'','','','']);
+  const rO=rows.length+1;
+  rows.push(['','','','','الصادر','',{f:`SUM(G2:G${n})`},'','','']);
+  const rD=rows.length+1;
+  rows.push(['','','','','دين','','','{F}','','']);
+  rows[rD-1][7]={f:`SUM(H2:H${n})`};
+  const rN=rows.length+1;
+  rows.push(['','','','','الصافي (وارد − صادر)','',{f:`F${rI}-G${rO}`},'','','']);
+  return {name:'كل الحركات',rows,widths:[12,22,18,26,24,12,12,12,24,20],totIn:'F'+rI,totOut:'G'+rO,totDebt:'H'+rD,totNet:'G'+rN};
+}
 function buildWorkbook(d){
   const jr=sheetJrn(d.acts);
   const cr=sheetCar(d.car,d.carRev);
-  return xlsxBuild([sheetSummary(jr.totIn,jr.totOut,jr.totNet,cr.totExp,cr.totInc),sheetPeople(d.entities||[]),sheetTx(d.tx||[],d.entities||[]),jr,sheetDist(d.log),cr,sheetActs(d.acts,d.elTotal)]);
+  const a5p=sheetA5People(d.a5ents,d.a5dtx);
+  const a5i=sheetA5Invoices(d.a5dtx,d.a5ents);
+  const a5d=sheetA5Debts(d.a5debts);
+  const a5k=sheetA5Kzn(d.a5kzn);
+  const all=sheetAll(d);
+  const ch=sheetCash(d.cash1,d.cash2);
+  return xlsxBuild([sheetSummary(jr.totIn,jr.totOut,jr.totNet,cr.totExp,cr.totInc,a5p,a5i,all,ch),sheetPeople(d.entities||[]),sheetTx(d.tx||[],d.entities||[]),jr,sheetActs(d.acts,d.elTotal),a5p,a5i,a5d,a5k,sheetDist(d.log),cr,ch,all]);
 }
 
 function dafXlsxData(){
@@ -1900,8 +2014,11 @@ function dafXlsxData(){
   try{log=distLogAll()||[]}catch(e){}
   try{carL=(typeof carData!=='undefined'&&carData&&carData.logs)||[]}catch(e){}
   try{carR=(typeof carData!=='undefined'&&carData&&carData.rev)||[]}catch(e){}
-  try{var a5=JSON.parse(localStorage.getItem('act5_data_v2')||'null');if(a5){acts=a5.acts||[];elTotal=+a5.elTotal||0}}catch(e){}
-  return {entities:ents,tx:tx,log:log,car:carL,carRev:carR,acts:acts,elTotal:elTotal};
+  var a5ents=[],a5dtx=[],a5debts=[],a5kzn=[],a5open=0,a5items=[];
+  try{var a5=JSON.parse(localStorage.getItem('act5_data_v2')||'null');if(a5){acts=a5.acts||[];elTotal=+a5.elTotal||0;a5ents=a5.ents||[];a5dtx=a5.dtx||[];a5debts=a5.debts||[];a5kzn=(a5.kzn&&a5.kzn.hist)||[];a5open=+a5.opening||0;a5items=a5.items||[]}}catch(e){}
+  var cash1=[],cash2=[];
+  try{if(typeof cash!=='undefined'){cash1=(cash[1]&&cash[1].h)||[];cash2=(cash[2]&&cash[2].h)||[]}}catch(e){}
+  return {entities:ents,tx:tx,log:log,car:carL,carRev:carR,acts:acts,elTotal:elTotal,a5ents:a5ents,a5dtx:a5dtx,a5debts:a5debts,a5kzn:a5kzn,a5open:a5open,a5items:a5items,cash1:cash1,cash2:cash2};
 }
 function dafXlsxBytes(){var d=dafXlsxData();return buildWorkbook(d);}
 var DAFXLSXPN='بيانات-الدفتر.xlsx',DAFXLSXID='daftar_xlsx_id',DAFXLSXDIR='',DAFXLSXMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',DAFXLSXBUSY=0,DAFXLSXLAST=0;
@@ -2562,7 +2679,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}try{window.scrollTo(0,_wy);_lastView=S.view}catch(e){}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261221b',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261222a',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
