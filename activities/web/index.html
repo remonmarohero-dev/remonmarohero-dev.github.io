@@ -180,10 +180,11 @@ body.home-bg .devbox .hint{color:#475569}
 .drow .db.due{color:var(--bad)}
 .dchip{font-style:normal;font-size:.6rem;font-weight:900;padding:.1rem .35rem;border-radius:999px;background:rgba(5,150,105,.12);color:#047857}
 .dchip.out{background:rgba(225,29,72,.1);color:#be123c}
-.shead,.srow{display:grid;grid-template-columns:4.6rem 3.2rem 1fr 1fr 1.2rem;gap:.3rem;align-items:center;padding:.45rem .1rem;border-bottom:1px solid var(--line);font-size:.72rem}
+.shead,.srow{display:grid;grid-template-columns:4.7rem 4.9rem 1fr 1fr 1.1rem;gap:.25rem;align-items:center;padding:.45rem .1rem;border-bottom:1px solid var(--line);font-size:.72rem}
 .shead{font-size:.64rem;color:var(--muted);font-weight:900}
-.srow .sd{color:var(--muted);font-weight:700;font-size:.66rem;direction:ltr;text-align:right}
-.srow .st{font-weight:900;color:var(--blue)}
+.srow .sd{color:var(--muted);font-weight:700;font-size:.66rem;direction:ltr;text-align:right;white-space:nowrap}
+.srow .st{font-weight:900;color:var(--blue);display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;line-height:1.25;min-width:0}
+.srow .st i.dchip{margin:0;font-weight:800}
 .srow .st.pay{color:var(--ok)}
 .srow .sa{font-weight:900;direction:ltr;text-align:right;color:var(--bad)}
 .srow .sa.pay{color:var(--ok)}
@@ -1233,13 +1234,13 @@ function migrateDebts(){
 function dtForm(ent){
   const f=FORM.dt||{type:'inv'};
   const list=ents().map(e=>`<option value="${esc(e.name)}"></option>`).join('');
-  return `<div class="card"><h2>${ent?(f.type==='pay'?'سداد / تحصيل':'فاتورة / آجل'):'اسم جديد — عميل أو مورد'}</h2>
+  return `<div class="card"><h2>${ent?(f.type==='pay'?'سداد مدين':'فاتورة دائن'):'اسم جديد — عميل أو مورد'}</h2>
     <div class="form entryForm">
       <div class="full"><label>الاسم</label><input id="dtName" list="dtNames" value="${esc(ent?ent.name:(FORM.dtName||''))}" placeholder="اسم الشخص أو الجهة" ${ent?'readonly':''}>
         <datalist id="dtNames">${list}</datalist></div>
       ${ent?'':`<div class="full"><label>الاتجاه</label><div class="seg">
-        <button data-act="dtdir" data-d="in" class="${(FORM.dtDir||'in')==='out'?'':'on'}">ليّا (عليه)</button>
-        <button data-act="dtdir" data-d="out" class="${(FORM.dtDir||'in')==='out'?'on':''}">عليّا (أنا عليه)</button></div></div>`}
+        <button data-act="dtdir" data-d="in" class="${(FORM.dtDir||'in')==='out'?'':'on'}">سداد مدين</button>
+        <button data-act="dtdir" data-d="out" class="${(FORM.dtDir||'in')==='out'?'on':''}">فاتورة دائن</button></div></div>`}
       <div><label>المبلغ${ent?'':' (اختياري)'}</label><input type="number" id="dtAmt" inputmode="decimal" placeholder="${ent?'0':'اختياري'}"></div>
       <div><label>التاريخ</label><input type="date" id="dtDate" value="${today()}"></div>
       <div class="full"><label>النشاط (اختياري)</label><select id="dtAct">
@@ -1326,7 +1327,7 @@ function stmtView(){
     return {t:t,run:Math.round(run*100)/100};});
   const body=rows.slice().reverse().map(r=>`<div class="srow">
       <div class="sd">${esc(r.t.date||'')}</div>
-      <div class="st ${r.t.type==='pay'?'pay':''}">${r.t.type==='pay'?'سداد':'فاتورة'}${r.t.act?`<i class="dchip">${esc((actById(r.t.act)||{}).name||'نشاط محذوف')}</i>`:''}</div>
+      <div class="st ${r.t.type==='pay'?'pay':''}">${r.t.type==='pay'?'سداد مدين':'فاتورة دائن'}${r.t.act?`<i class="dchip">${esc((actById(r.t.act)||{}).name||'نشاط محذوف')}</i>`:''}</div>
       <div class="sa ${r.t.type==='pay'?'pay':''}">${r.t.type==='pay'?'−':'+'}${fmt(r.t.amt)}</div>
       <div class="sr">${fmt(r.run)}</div>
       <button class="del" data-act="dtdel" data-id="${esc(r.t.id)}">✕</button>
@@ -1339,8 +1340,8 @@ function stmtView(){
     </div>
     <p class="hint">الرصيد الحالى: <b style="color:${v>0?'var(--bad)':'var(--ok)'};font-size:1rem">${fmt(Math.abs(v))}</b> — ${balLbl(e,v)}</p>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
-      <button class="btn" data-act="dtnew" data-t="inv" data-id="${esc(e.id)}" style="flex:1;background:var(--ok)">＋ فاتورة / آجل</button>
-      <button class="btn" data-act="dtnew" data-t="pay" data-id="${esc(e.id)}" style="flex:1;background:var(--bad)">－ سداد / تحصيل</button>
+      <button class="btn" data-act="dtnew" data-t="inv" data-id="${esc(e.id)}" style="flex:1;background:var(--ok)">＋ فاتورة دائن</button>
+      <button class="btn" data-act="dtnew" data-t="pay" data-id="${esc(e.id)}" style="flex:1;background:var(--bad)">－ سداد مدين</button>
     </div></div>
     ${FORM.dt?dtForm(e):''}
     <div class="card"><h2>كشف الحساب <span class="chip">${rows.length}</span></h2>
@@ -1362,7 +1363,7 @@ function stmtData(id){
 }
 function stmtXls(id){
   const D=stmtData(id);if(!D)return;
-  const rows=D.rows.map(function(r){return [String(r.t.date||''),(r.t.type==='pay'?'سداد':'فاتورة'),(r.t.act?((actById(r.t.act)||{}).name||'نشاط محذوف'):''),(r.t.type==='inv'?(+r.t.amt||0):0),(r.t.type==='pay'?(+r.t.amt||0):0),r.run];});
+  const rows=D.rows.map(function(r){return [String(r.t.date||''),(r.t.type==='pay'?'سداد مدين':'فاتورة دائن'),(r.t.act?((actById(r.t.act)||{}).name||'نشاط محذوف'):''),(r.t.type==='inv'?(+r.t.amt||0):0),(r.t.type==='pay'?(+r.t.amt||0):0),r.run];});
   rows.push(['','الإجمالي','',D.inv,D.pay,D.bal]);
   rows.push(['','تصميم ريمون إبراهيم','','','','']);
   const kn=kindName(entKind(D.e));
