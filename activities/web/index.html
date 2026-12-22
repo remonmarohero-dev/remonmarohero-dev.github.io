@@ -301,12 +301,14 @@ tr.elfrow td{padding:0!important;background:#f8fafc}
 .elfpfoot button.main{background:var(--blue);color:#fff;border-color:var(--blue)}
 .elfsum{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.7rem;color:var(--muted);font-weight:800;margin:.45rem 0 .1rem}
 .elfsum button{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.2rem .45rem;cursor:pointer;color:var(--blue)}
-.bnfbar{display:flex;flex-direction:column;gap:.25rem;margin:.1rem 0 .5rem}
-.bnfrow{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
-.bnfbar .bnfd{display:inline-flex;align-items:center;gap:.2rem;font-size:.72rem;font-weight:900;color:var(--muted)}
-.bnfbar .bnfd input{font-family:inherit;font-size:.72rem;padding:.2rem .3rem;border:1px solid var(--line);border-radius:.4rem;max-width:8.6rem}
-.bnfbar select{font-family:inherit;font-size:.72rem;font-weight:800;padding:.22rem .3rem;border:1px solid var(--line);border-radius:.4rem;max-width:9rem}
-.bnfbar .bnfq{font-family:inherit;font-size:.72rem;font-weight:800;padding:.22rem .4rem;border:1px solid var(--line);border-radius:.4rem;max-width:9rem}
+.bnfbar{display:flex;flex-direction:column;gap:.2rem;margin:.1rem 0 .55rem}
+.bnfrow{display:flex;align-items:flex-start;gap:.3rem;flex-wrap:nowrap}
+.bnfbar .bnflbl{flex:0 0 auto;font-size:.72rem;font-weight:900;color:var(--muted);padding-top:.32rem;white-space:nowrap}
+.bnfbar .bnflist{display:flex;gap:.25rem;flex-wrap:wrap;max-height:5.4rem;overflow:auto;flex:1 1 auto;min-width:0}
+.bnfbar .bnfbtns{flex:0 0 auto;display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;padding-top:.1rem}
+.bnfbar .elfopt{width:auto;border:1px solid var(--line);background:#fff;padding:.26rem .42rem;gap:.3rem;font-size:.72rem}
+.bnfbar .elfopt.on{background:#eef2ff;border-color:#c7d2fe}
+.bnfbar .bnfclr{font-family:inherit;font-size:.7rem;font-weight:900;border:1px solid var(--line);background:#fff;border-radius:.4rem;padding:.22rem .5rem;cursor:pointer;color:var(--blue)}
 .bnfbar .bnflbl{font-size:.72rem;font-weight:900;color:var(--muted);margin-left:.1rem}
 .bnfbar .elfopt{width:auto;border:1px solid var(--line);background:#fff;padding:.28rem .45rem;gap:.35rem}
 .bnfbar .elfopt.on{background:#eef2ff;border-color:#c7d2fe}
@@ -1995,61 +1997,68 @@ function fltTog(st,w,v){
   }
   render();
 }
-/* ===== فلتر كامل (تاريخ / نشاط / بيان / بند) فوق الجدول في شاشة القيود وشاشة النشاط ===== */
+/* ===== فلتر تشيك بوكس (تاريخ / نشاط / بيان / بند) فوق الجدول في شاشة القيود وشاشة النشاط ===== */
 let BNF={};
+const BNF_DIMS=[['d','تاريخ'],['a','نشاط'],['n','بيان'],['b','بند']];
 function bndOf(e){return String(((e&&(e.itype||e.item))||'')).trim()}
 function bndKey(){return (VIEW.v==='act')?('act:'+String(VIEW.id||'')):'journal'}
 function bndState(){
   const k=bndKey();
-  if(!BNF[k]||typeof BNF[k]!=='object'||!BNF[k].b)BNF[k]={b:(BNF[k]||{}),from:'',to:'',act:'',q:''};
+  if(!BNF[k]||!BNF[k].h)BNF[k]={h:{d:{},a:{},n:{},b:{}}};
   return BNF[k];
 }
-function bndMap(){return bndState().b}
-function bndOn(b){return !bndMap()[b]}
-function bndFiltered(){const f=bndState();return Object.keys(f.b).length>0||!!f.from||!!f.to||!!f.act||!!f.q}
 function bndRowsAll(){
   if(VIEW.v==='act'){const a=actById(VIEW.id);return a?entriesOf(a).map(function(e){return {e:e,actId:a.id}}) :[]}
   const mon=(VIEW.month===null)?'':(VIEW.month||curMonth());
   return allEntries().filter(function(r){const d=String(r.e.date||'');return !mon||d.slice(0,7)===mon});
 }
-function bndList(){
+function fVal(dim,r){return dim==='d'?String(r.e.date||''):(dim==='a'?String(r.actId||''):(dim==='n'?String(r.e.note||''):bndOf(r.e)))}
+function fLabel(dim,v){
+  if(dim==='d')return v?pdDate(v):'بدون تاريخ';
+  if(dim==='a'){const a=actById(v);return a?a.name:'بدون نشاط'}
+  if(dim==='n')return v||'بدون بيان';
+  return v||'بدون بند';
+}
+function fList(dim){
   const out=[];
-  bndRowsAll().forEach(function(r){const b=bndOf(r.e);if(out.indexOf(b)<0)out.push(b)});
-  out.sort(function(x,y){if(!x)return 1;if(!y)return -1;return String(x).localeCompare(String(y),'ar')});
+  bndRowsAll().forEach(function(r){const v=fVal(dim,r);if(out.indexOf(v)<0)out.push(v)});
+  if(dim==='d')out.sort(function(x,y){return String(y).localeCompare(String(x))});
+  else out.sort(function(x,y){if(!x)return 1;if(!y)return -1;return fLabel(dim,x).localeCompare(fLabel(dim,y),'ar')});
   return out;
 }
+function fOn(dim,v){return !bndState().h[dim][v]}
+function fHiddenN(dim){const h=bndState().h[dim];return Object.keys(h).length}
+function bndFiltered(){const h=bndState().h;return !!(Object.keys(h.d).length||Object.keys(h.a).length||Object.keys(h.n).length||Object.keys(h.b).length)}
 function fPass(r){
-  const f=bndState();
-  if(!bndOn(bndOf(r.e)))return false;
-  const d=String(r.e.date||'');
-  if(d){if(f.from&&d<f.from)return false;if(f.to&&d>f.to)return false}
-  if(f.act&&String(r.actId||'')!==f.act)return false;
-  if(f.q){const q=String(f.q).trim().toLowerCase();if(q&&String(r.e.note||'').toLowerCase().indexOf(q)<0)return false}
+  const h=bndState().h;
+  if(h.b[bndOf(r.e)])return false;
+  if(h.d[String(r.e.date||'')])return false;
+  if(h.a[String(r.actId||'')])return false;
+  if(h.n[String(r.e.note||'')])return false;
   return true;
 }
-function bndTog(v){const m=bndMap();if(m[v])delete m[v];else m[v]=1;render()}
-function bndAll(){bndState().b={};render()}
-function bndNone(){const m={};bndList().forEach(function(b){m[b]=1});bndState().b=m;render()}
-function bndClear(){BNF[bndKey()]={b:{},from:'',to:'',act:'',q:''};render()}
+function fTog(dim,v){const m=bndState().h[dim];if(m[v])delete m[v];else m[v]=1;render()}
+function fAll(dim){bndState().h[dim]={};render()}
+function fNone(dim){const m={};fList(dim).forEach(function(v){m[v]=1});bndState().h[dim]=m;render()}
+function fClear(){BNF[bndKey()]={h:{d:{},a:{},n:{},b:{}}};render()}
+function bndRow(dim){
+  const list=fList(dim);
+  if(!list.length)return '';
+  if(dim==='a'&&VIEW.v==='act')return '';
+  const chips=list.map(function(v){const on=fOn(dim,v);return '<button class="elfopt'+(on?' on':'')+'" data-act="ftog" data-d="'+dim+'" data-v="'+esc(v)+'"><span class="elfbox">'+(on?'✓':'')+'</span><span>'+esc(fLabel(dim,v))+'</span></button>'}).join('');
+  const hid=fHiddenN(dim);
+  const lbl=({d:'تاريخ',a:'نشاط',n:'بيان',b:'بند'})[dim];
+  return '<div class="bnfrow"><span class="bnflbl">'+lbl+':</span><div class="bnflist">'+chips+'</div>'
+    +'<span class="bnfbtns">'+(hid?'<button class="bnfclr" data-act="fall" data-d="'+dim+'">الكل</button>':'')
+    +(hid<list.length?'<button class="bnfclr" data-act="fnone" data-d="'+dim+'">مسح</button>':'')
+    +(hid?'<span class="bnflbl">مخفي '+hid+'</span>':'')+'</span></div>';
+}
 function bndBar(){
-  const f=bndState(),list=bndList();if(!list.length&&!bndFiltered())return '';
-  const chips=list.map(function(b){const on=bndOn(b);return '<button class="elfopt'+(on?' on':'')+'" data-act="bndtog" data-v="'+esc(b)+'"><span class="elfbox">'+(on?'✓':'')+'</span><span>'+esc(b||'بدون بند')+'</span></button>'}).join('');
-  const hid=list.filter(function(b){return !bndOn(b)}).length;
-  const acts=(DATA.acts||[]).map(function(a){return '<option value="'+esc(a.id)+'"'+(f.act===a.id?' selected':'')+'>'+esc(a.name)+'</option>'}).join('');
+  const rows=bndRow('d')+bndRow('a')+bndRow('n')+bndRow('b');
+  if(!rows)return '';
   return '<div class="bnfbar noprint">'
-    +'<div class="bnfrow"><span class="bnflbl">فلتر:</span>'
-    +'<label class="bnfd">من <input type="date" id="bnfFrom" value="'+esc(f.from||'')+'"></label>'
-    +'<label class="bnfd">إلى <input type="date" id="bnfTo" value="'+esc(f.to||'')+'"></label>'
-    +(VIEW.v==='act'?'':'<select id="bnfAct"><option value="">كل الأنشطة</option>'+acts+'</select>')
-    +'<input id="bnfQ" class="bnfq" placeholder="البيان" value="'+esc(f.q||'')+'">'
-    +(bndFiltered()?'<button class="bnfclr" data-act="bndclear">مسح الفلتر</button>':'')
-    +'</div>'
-    +'<div class="bnfrow"><span class="bnflbl">بند:</span>'+chips
-    +(hid?'<button class="bnfclr" data-act="bndall">إظهار الكل</button>':'')
-    +(hid<list.length?'<button class="bnfclr" data-act="bndnone">مسح</button>':'')
-    +(hid?'<span class="bnflbl">مخفي '+hid+' بند</span>':'')
-    +'</div>'
-    +'</div>';
+    +'<div class="bnfrow" style="align-items:center"><span class="bnflbl">فلتر:</span><div class="bnflist" style="max-height:none">'+(bndFiltered()?'<button class="bnfclr" data-act="fclear">مسح الفلتر كله</button>':'<span class="bnflbl">كل الحركات ظاهرة — شيل علامة أي حاجة تخفيها</span>')+'</div></div>'
+    +rows+'</div>';
 }
 function pfNum(v){const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0}
 function pfDomRows(){return Array.from(document.querySelectorAll('table.t7 tbody tr[data-pid]'))}
@@ -4060,10 +4069,10 @@ document.addEventListener('click',ev=>{
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
   else if(a==='rptprint'){pfDateSet();window.print()}
   else if(a==='rptxls'){rptXls()}
-  else if(a==='bndtog'){bndTog(t.dataset.v||'')}
-  else if(a==='bndall'){bndAll()}
-  else if(a==='bndnone'){bndNone()}
-  else if(a==='bndclear'){bndClear()}
+  else if(a==='ftog'){fTog(t.dataset.d||'b',t.dataset.v||'')}
+  else if(a==='fall'){fAll(t.dataset.d||'b')}
+  else if(a==='fnone'){fNone(t.dataset.d||'b')}
+  else if(a==='fclear'){fClear()}
   else if(a==='rptback'){const sc=VIEW.scope;VIEW=(sc&&sc!=='journal')?{v:'act',id:sc,month:VIEW.month}:{v:'journal',id:null,month:VIEW.month};render()}
   else if(a==='lockapp'){
     try{sessionStorage.removeItem(LPUNL);localStorage.removeItem(LPUNL);sessionStorage.removeItem('act5_unlock_v1')}catch(e){}
@@ -4269,10 +4278,6 @@ document.addEventListener('change',ev=>{
   if(t.id==='impFile'&&t.files&&t.files[0])importFile(t.files[0]);
   if(t.id==='bgFile'&&t.files&&t.files[0]){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}pickBgFile(t.files[0]);}
   if(t.id==='ccol'){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}setCardColor(String(t.value||''));render()}
-  if(t.id==='bnfFrom'){bndState().from=t.value;render()}
-  if(t.id==='bnfTo'){bndState().to=t.value;render()}
-  if(t.id==='bnfAct'){bndState().act=t.value;render()}
-  if(t.id==='bnfQ'){bndState().q=t.value;render()}
   if(t.id==='rFrom'){VIEW.from=t.value;render()}
   if(t.id==='rTo'){VIEW.to=t.value;render()}
 });
