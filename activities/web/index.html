@@ -229,6 +229,20 @@ body.on-stmt .prdoc,body.on-receipt .prdoc{display:block;background:#fff;color:#
 .pdtbl .pdtot td{background:#e2e8f0;font-weight:900}
 .pdtbl2 th{width:36%;background:#f1f5f9}
 .pdtbl .pdcur th,.pdtbl .pdcur td{background:#e2e8f0;font-weight:900}
+.pdsum{width:100%;border-collapse:collapse;margin:.5rem 0 .55rem;table-layout:fixed}
+.pdsum td{border:1px solid #94a3b8;padding:5pt 4pt;text-align:center;background:#f1f5f9}
+.pdsum span{display:block;font-size:8.2pt;font-weight:800;color:#334155;margin-bottom:2pt}
+.pdsum b{display:block;font-size:11pt;font-weight:900;color:#111}
+.pdsum td:last-child{background:#e2e8f0}
+.pdtblstmt{table-layout:fixed}
+.pdtblstmt th,.pdtblstmt td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media print{
+  html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  .pdtbl{font-size:8.4pt;table-layout:fixed}
+  .pdtbl th,.pdtbl td{padding:2.6pt 2pt;white-space:nowrap}
+  .pdrange,.pdname,.pdsub,.pdh,.pdsig,.pdfoot,.pdby,.pdcredit{font-size:8.6pt}
+  .pdname{font-size:12pt}.pdsub{font-size:10pt}
+}
 .pdbaqi{text-align:left;font-size:.88rem;font-weight:900;margin:.45rem 0 .6rem;color:#111}
 .pdsig{display:flex;justify-content:space-between;gap:1rem;font-size:.74rem;font-weight:800;margin:1.2rem 0 .7rem;color:#111}
 .pdfoot{display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;color:#111;margin-top:.5rem}
@@ -1284,7 +1298,8 @@ function ents(){return DATA.ents||[]}
 function dtxs(){return DATA.dtx||[]}
 function entIdOf(name,dir){let h=5381;const t=String(name||'').trim().toLowerCase()+'|'+(dir||'in');for(let i=0;i<t.length;i++){h=((h*33)^t.charCodeAt(i))>>>0}return 'g'+h.toString(36)}
 function entById(id){return ents().filter(e=>e.id===id)[0]||null}
-function entBal(id){let b=0;dtxs().forEach(t=>{if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return Math.round(b*100)/100}
+function entOpen(e){return Math.round((+(e&&e.open)||0)*100)/100}
+function entBal(id){let b=entOpen(entById(id));dtxs().forEach(t=>{if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return Math.round(b*100)/100}
 function entTx(id){return dtxs().filter(t=>t.entId===id).sort((a,b)=>(String(a.date||'').localeCompare(String(b.date||'')))||((+a.at||0)-(+b.at||0)))}
 function dtxAct(t){return String((t&&t.act)||'')}
 function dtxFilter(actF){
@@ -1293,7 +1308,7 @@ function dtxFilter(actF){
   if(actF==='none')return all.filter(t=>!dtxAct(t));
   return all.filter(t=>dtxAct(t)===actF);
 }
-function balIn(list,id){let b=0;list.forEach(t=>{if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return Math.round(b*100)/100}
+function balIn(list,id){let b=entOpen(entById(id));list.forEach(t=>{if(t.entId===id)b+=(t.type==='inv'?1:-1)*(+t.amt||0)});return Math.round(b*100)/100}
 function debtTotals(actF){
   let a=0,b=0;const list=dtxFilter(actF);
   ents().forEach(e=>{const v=balIn(list,e.id);if(v>0){if(e.dir==='out')b+=v;else a+=v}});
@@ -1389,6 +1404,7 @@ function dtForm(ent){
       <div><label>التاريخ</label><input type="date" id="dtDate" value="${(FORM.dtDate||today())}"></div>
       <div><label id="dtDocLbl">${dtDocLbl(type)}</label><input id="dtDoc" inputmode="numeric" placeholder="اختياري"></div>
       <div class="full"><label>المبلغ</label><input type="number" id="dtAmt" inputmode="decimal" placeholder="0"></div>
+      ${ent?'':`<div class="full"><label>رصيد سابق (اختياري)</label><input type="number" id="dtOpen" inputmode="decimal" placeholder="0"></div>`}
       <div class="full"><label>النشاط (اختياري)</label><select id="dtAct">
         <option value="">بدون نشاط</option>
         ${(DATA.acts||[]).map(a=>`<option value="${esc(a.id)}" ${String(FORM.dtAct||'')===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}
@@ -1423,7 +1439,9 @@ function addDtx(entId){
   if(!amt||!isFinite(amt)||amt<=0){toast('اكتب مبلغ صحيح');if(aEl)aEl.focus();return}
   const eid=entId||entIdOf(name,dir);
   DATA.ents=DATA.ents||[];DATA.dtx=DATA.dtx||[];
-  if(!entById(eid)){DATA.ents.push({id:eid,name:name,dir:dir,kind:kind,at:Date.now(),u:Date.now()})}
+  const opEl=$('#dtOpen');const openV=Math.round((parseFloat(String((opEl&&opEl.value)||'').replace(',','.'))||0)*100)/100;
+  if(!entById(eid)){DATA.ents.push({id:eid,name:name,dir:dir,kind:kind,open:openV,at:Date.now(),u:Date.now()})}
+  else if(openV){const ee=entById(eid);if(!entOpen(ee)){ee.open=openV;ee.u=Date.now()}}
   const actEl=$('#dtAct');const actId=String((actEl&&actEl.value)||'');
   const newId='x'+(DATA.seq++)+Date.now().toString(36);
   if(window.__PENDID){try{DATA.dtx=DATA.dtx.filter(function(t){return t.id!==window.__PENDID})}catch(e){};window.__PENDID='';window.__PENDDT=0}
@@ -1444,7 +1462,7 @@ function stmtCalc(id){
   const e=entById(id);if(!e)return null;
   const all=entTx(id);
   const from=String(FORM.stFrom||''),to=String(FORM.stTo||'');
-  let open=0;
+  let open=entOpen(e);
   all.forEach(function(t){if(from&&String(t.date||'')<from)open+=(t.type==='inv'?1:-1)*(+t.amt||0)});
   open=Math.round(open*100)/100;
   const rows=all.filter(function(t){const d=String(t.date||'');if(from&&d<from)return false;if(to&&d>to)return false;return true});
@@ -1455,23 +1473,43 @@ function stmtCalc(id){
   return {e:e,all:all,rows:rows,inv:inv,pay:pay,sumInv:sumInv,sumPay:sumPay,open:open,baqi:baqi,from:from,to:to};
 }
 function setStRange(){try{const a=document.getElementById('stFrom'),b=document.getElementById('stTo');FORM.stFrom=a?a.value:'';FORM.stTo=b?b.value:'';render()}catch(e){}}
-function stmtRangeText(D){return 'من '+(D.from||'أول حركة')+' إلى '+(D.to||dayDateLine())}
+function pdDate(s){
+  const t=String(s||'').trim();
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if(m)return m[3]+'/'+m[2]+'/'+m[1];
+  return t||'—';
+}
+function stmtRangeText(D){
+  const all=(D.all||[]);
+  const first=all.length?String(all[0].date||''):'';
+  const last=all.length?String(all[all.length-1].date||''):'';
+  const from=D.from||first||today();
+  const to=D.to||last||today();
+  return 'من '+pdDate(from)+' إلى '+pdDate(to);
+}
 function stmtDoc(D){
   const e=D.e;
-  const invRows=D.inv.map(t=>`<tr><td>فاتورة دائن</td><td>${esc(t.date||'')}</td><td>${esc(t.doc||'—')}</td><td>${fmt(t.amt)}</td><td></td></tr>`).join('');
-  const payRows=D.pay.map(t=>`<tr><td>سداد مدين</td><td>${esc(t.date||'')}</td><td>${esc(t.doc||'—')}</td><td></td><td>${fmt(t.amt)}</td></tr>`).join('');
+  const invRows=D.inv.map(t=>`<tr><td>فاتورة دائن</td><td>${esc(pdDate(t.date))}</td><td>${esc(t.doc||'—')}</td><td>${fmt(t.amt)}</td><td></td></tr>`).join('');
+  const payRows=D.pay.map(t=>`<tr><td>سداد مدين</td><td>${esc(pdDate(t.date))}</td><td>${esc(t.doc||'—')}</td><td></td><td>${fmt(t.amt)}</td></tr>`).join('');
   return `<div class="prdoc">
     ${pdHead()}
     <div class="pdname">${esc(e.name)}</div>
     <div class="pdsub">كشف حساب</div>
     <div class="pdrange">${esc(stmtRangeText(D))}</div>
-    <table class="pdtbl">
+    <table class="pdsum">
+      <tbody><tr>
+        <td><span>رصيد سابق</span><b>${fmt(D.open)}</b></td>
+        <td><span>إجمالي الفواتير</span><b>${fmt(D.sumInv)}</b></td>
+        <td><span>المسدد</span><b>${fmt(D.sumPay)}</b></td>
+        <td><span>الرصيد الحالي</span><b>${fmt(D.baqi)}</b></td>
+      </tr></tbody>
+    </table>
+    <table class="pdtbl pdtblstmt">
+      <colgroup><col style="width:30%"><col style="width:18%"><col style="width:14%"><col style="width:19%"><col style="width:19%"></colgroup>
       <thead><tr><th>البيان</th><th>التاريخ</th><th>رقم المستند</th><th>فاتورة دائن</th><th>سداد مدين</th></tr></thead>
       <tbody>
-        ${invRows}
-        <tr class="pdopen"><td>الحساب القديم</td><td></td><td></td><td colspan="2">${fmt(D.open)}</td></tr>
-        ${payRows}
-        <tr class="pdtot"><td>الباقي</td><td></td><td></td><td>${fmt(D.sumInv)}</td><td>${fmt(D.sumPay)}</td></tr>
+        ${invRows}${payRows}
+        ${(invRows||payRows)?'':'<tr><td colspan="5">مفيش حركات في الفترة دي</td></tr>'}
       </tbody>
     </table>
     <div class="pdbaqi">الباقي: <b>${fmt(D.baqi)}</b> ج.م</div>
@@ -1486,7 +1524,7 @@ function receiptView(){
   if(!rec)return `<div class="card"><div class="empty">مفيش إيصال</div><button class="btn ghost" data-act="entopen" data-id="${esc(e.id)}">رجوع</button></div>`;
   /* تفقيدة الرصيد: سابق → المبلغ → جديد، وإجمالي المسدد، والرصيد الحالي */
   const list=entTx(e.id);
-  let run=0,prev=0,after=0,sumPay=0,hit=false;
+  let run=entOpen(e),prev=0,after=0,sumPay=0,hit=false;
   list.forEach(function(t){
     const v=(t.type==='inv'?1:-1)*(+t.amt||0);
     if(!hit&&t.id===rec.id){prev=run;run+=v;after=run;hit=true}
@@ -1507,7 +1545,7 @@ function receiptView(){
         <tr><th>السداد (إجمالي المسدد)</th><td>${fmt(sumPay)} ج.م</td></tr>
         <tr class="pdcur"><th>الرصيد الحالي</th><td>${fmt(cur)} ج.م</td></tr>
         <tr><th>رقم الإيصال</th><td>${esc(rec.doc||'—')}</td></tr>
-        <tr><th>التاريخ</th><td>${esc(rec.date||'')}</td></tr>
+        <tr><th>التاريخ</th><td>${esc(pdDate(rec.date))}</td></tr>
         ${rec.note?`<tr><th>ملاحظة</th><td>${esc(rec.note)}</td></tr>`:''}
       </tbody>
     </table>
@@ -1544,6 +1582,11 @@ function stmtView(){
       <button class="${ek==='sup'?'':'ghost'} btn sm" data-act="dkind" data-id="${esc(e.id)}" data-k="sup">مورد</button>
     </div>
     <p class="hint">الرصيد الحالى: <b style="color:${v>0?'var(--bad)':'var(--ok)'};font-size:1rem">${fmt(Math.abs(v))}</b> — ${balLbl(e,v)}</p>
+    <div class="seg" style="gap:.4rem;margin:.1rem 0 .5rem;align-items:center">
+      <label class="hint" style="font-size:.72rem;flex:1 1 8rem">رصيد سابق
+        <input type="number" id="entOpenInp" inputmode="decimal" value="${entOpen(e)||''}" placeholder="0" style="margin:.2rem 0"></label>
+      <button class="btn ghost sm" data-act="entopenbal" data-id="${esc(e.id)}" style="flex:0 0 auto">حفظ الرصيد السابق</button>
+    </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
       <button class="btn" data-act="dtnew" data-t="inv" data-id="${esc(e.id)}" style="flex:1;background:var(--ok)">＋ فاتورة دائن</button>
       <button class="btn" data-act="dtnew" data-t="pay" data-id="${esc(e.id)}" style="flex:1;background:var(--bad)">－ سداد مدين</button>
@@ -1555,8 +1598,8 @@ function stmtView(){
         <button class="btn ghost sm" data-act="stprint" data-id="${esc(e.id)}" style="flex:1">طباعة / PDF</button>
       </div>
       <div class="seg noprint" style="gap:.4rem;margin:.1rem 0 .5rem;align-items:center">
-        <label class="hint" style="font-size:.7rem">من<input type="date" id="stFrom" value="${esc(D.from)}" onchange="setStRange()" style="margin:.2rem 0"></label>
-        <label class="hint" style="font-size:.7rem">إلى<input type="date" id="stTo" value="${esc(D.to)}" onchange="setStRange()" style="margin:.2rem 0"></label>
+        <label class="hint" style="font-size:.7rem">من<input type="date" id="stFrom" value="${esc(D.from||(D.all[0]||{}).date||'')}" onchange="setStRange()" style="margin:.2rem 0"></label>
+        <label class="hint" style="font-size:.7rem">إلى<input type="date" id="stTo" value="${esc(D.to||(D.all[D.all.length-1]||{}).date||'')}" onchange="setStRange()" style="margin:.2rem 0"></label>
       </div>
       ${(D.from||D.to)?`<div class="hint noprint" style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin:-.2rem 0 .5rem"><span>فترة محددة: ${esc(D.from||'البداية')} ← ${esc(D.to||'النهاية')}</span><button class="btn ghost sm" data-act="stall" style="flex:0 0 auto;padding:.2rem .5rem">كل الحركات</button></div>`:''}
       ${D.rows.length?`<div class="shead"><div class="sd">التاريخ</div><div class="st">النوع</div><div class="sa">المبلغ</div><div class="sr">الرصيد</div><div></div></div>${body}`:'<div class="empty">مفيش حركات</div>'}
@@ -1633,7 +1676,7 @@ function debtsView(){
 /* كشف الحساب: تصدير إكسل وطباعة — نفس أرقام الشاشة */
 function stmtData(id){
   const e=entById(id);if(!e)return null;
-  const tx=entTx(id);let run=0;
+  const tx=entTx(id);let run=entOpen(e);
   const rows=tx.map(function(t){run+=(t.type==='inv'?1:-1)*(+t.amt||0);return {t:t,run:Math.round(run*100)/100};});
   let inv=0,pay=0;rows.forEach(function(r){if(r.t.type==='inv')inv+=(+r.t.amt||0);else pay+=(+r.t.amt||0);});
   return {e:e,rows:rows,inv:Math.round(inv*100)/100,pay:Math.round(pay*100)/100,bal:entBal(id)};
@@ -1641,6 +1684,7 @@ function stmtData(id){
 function stmtXls(id){
   const D=stmtData(id);if(!D)return;
   const rows=D.rows.map(function(r){return [String(r.t.date||''),(r.t.type==='pay'?'سداد مدين':'فاتورة دائن'),(r.t.act?((actById(r.t.act)||{}).name||'نشاط محذوف'):''),(r.t.type==='inv'?(+r.t.amt||0):0),(r.t.type==='pay'?(+r.t.amt||0):0),r.run];});
+  rows.unshift(['','رصيد سابق','','','',entOpen(D.e)]);
   rows.push(['','الإجمالي','',D.inv,D.pay,D.bal]);
   rows.push(['','تصميم ريمون إبراهيم','','','','']);
   const kn=kindName(entKind(D.e));
@@ -3878,6 +3922,10 @@ document.addEventListener('click',ev=>{
   else if(a==='dtype'){FORM.dtype=t.dataset.d;render()}
   else if(a==='dtnew'){FORM.dt={type:t.dataset.t==='pay'?'pay':'inv'};FORM.dtDir=(DATA.dk==='sup'?'out':'in');FORM.dtName=t.dataset.id?(entById(t.dataset.id)||{}).name||'':'';if(t.dataset.id){VIEW={v:'stmt',id:t.dataset.id,month:''}}render();window.scrollTo(0,0)}
   else if(a==='dtclose'){FORM.dt=null;render()}
+  else if(a==='entopenbal'){
+    const e2=entById(t.dataset.id);const el=document.getElementById('entOpenInp');
+    if(e2&&el){e2.open=Math.round((parseFloat(String(el.value||'').replace(',','.'))||0)*100)/100;e2.u=Date.now();if(save()){render();toast('اتحفظ الرصيد السابق ✓')}else{render()}}
+  }
   else if(a==='dtdir'){FORM.dtDir=t.dataset.d;render()}
   else if(a==='dfilter'){FORM.df=t.dataset.f;render()}
   else if(a==='dbucket'){setDk(t.dataset.k)}
