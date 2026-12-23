@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261223f">
+<meta name="daftar-build" content="20261223e">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -428,7 +428,7 @@ async function shareBackup(content,name){
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
 const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
-const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'المديونية',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة',dist:'توزيع المال'};
+const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'المديونية',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'قيود محاسبة',dist:'توزيع المال'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme()&&!S.cfgPrev;
 const cfgGuest=()=>!isOwner()||!!S.cfgPrev;
@@ -582,7 +582,7 @@ function vGate(k){const note='<p style="font-size:.88rem;line-height:1.9;margin:
  else if(k===3)b='<h2 style="margin-top:.8rem">موافقة على التسجيل</h2>'+note+'<div style="margin-top:1rem"><button class="btn" data-act="rgagree">موافق</button> <button class="btn ghost" data-act="sylogout">غير موافق</button></div>';
  else b='<h2 style="margin-top:.8rem">قبل ما تبدأ</h2><p style="font-size:.9rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="polopen" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><button class="btn" style="margin-top:1rem;width:100%" data-act="rglogin">تسجيل الدخول بجوجل</button>';
  return '<div class="pin" role="dialog"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">'+ic('book',32)+'</div>'+b+'</div></div>'}
-const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&(v==='قيود محاسبة'||v==='قيود محاسبية'||v==='الأنشطة الخمسة'))v='الأنشطة';if(k==='ledger'&&v==='دفتر الحسابات')v='المديونية';return v};
+const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&v==='الأنشطة الخمسة')v='قيود محاسبة';if(k==='ledger'&&v==='دفتر الحسابات')v='المديونية';return v};
 const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','المديونية'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
 const BGDEF={mode:'none',c1:'#1e3a8a',c2:'#2563eb',angle:180,img:'',op:100,ca:100};
 const bgOf=v=>({...BGDEF,...(bgs[v]||{})});
@@ -2105,7 +2105,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 const OWNER_EMAIL='remon.marohero@gmail.com';
 const canTheme=()=>!!(sy.tok&&sy.email&&sy.email.toLowerCase()===OWNER_EMAIL);
 async function syWho(at){try{const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+at}});if(!r.ok)return;const j=await r.json(),e=j&&j.user&&j.user.emailAddress;if(e&&e!==sy.email){sy.email=e;sySave();render();try{rgSync()}catch(x){}}}catch{}}
-function syNeedLogin(){try{var t=sy.tok;if(!t)return true;if(t.at&&t.exp>Date.now()+120000)return false;if(t.rt&&syncCred().sec)return false;return true}catch(e){return true}}
+function syNeedLogin(){try{if(window.AndroidBridge)andSecSync();var t=sy.tok;if(!t)return true;if(t.at&&t.exp>Date.now()+120000)return false;if(t.rt&&syncCred().sec)return false;return true}catch(e){return true}}
 const sySave=()=>{try{localStorage.setItem(SYK,JSON.stringify({...sy,busy:false}))}catch{}try{if(sy.tok)localStorage.setItem(SYT,JSON.stringify(sy.tok))}catch{}};
 function syHash(v){const t=JSON.stringify(v);if(typeof t!=='string')return 'u:'+String(v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length}
 const syHas=k=>{try{return localStorage.getItem(k)!==null}catch{return false}};
@@ -2134,6 +2134,14 @@ function syApply(k,r){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),id=i<0?'':k.sl
  else if(p==='sheet'){sheet=r.v}
  else if(p==='calc'){S.calc.tape=r.v.tape||[];S.calc.mem=+r.v.mem||0}}
 function sySaveAll(){saveCar();saveLedger();saveCash(1);saveCash(2);saveTheme();saveBank();try{sv(BGK,bgs);sv(NMK,names);sv(SHK,sheet)}catch{}}
+var _andSec='';
+function andSecSync(){try{
+ if(_andSec)return _andSec;
+ if(!window.AndroidBridge)return '';
+ try{if(window.AndroidBridge.clientSecret){var _s=String(AndroidBridge.clientSecret()||'');if(_s){_andSec=_s;return _s}}}catch(e){}
+ try{var _x=new XMLHttpRequest();_x.open('GET','file:///android_asset/index.html',false);_x.send(null);var _t=String(_x.responseText||'');var _m=/SYNC_SEC='([^']{20,})'/.exec(_t);if(_m&&_m[1]){_andSec=_m[1];return _andSec}}catch(e){}
+ return ''
+}catch(e){return ''}}
 function gisReady(){try{return !!(window.google&&google.accounts&&google.accounts.oauth2&&google.accounts.oauth2.initTokenClient)}catch(e){return false}}
 function gisToken(silent){return new Promise(function(res,rej){
  if(!gisReady())return rej(new Error('nogis'));
@@ -2145,8 +2153,8 @@ function gisToken(silent){return new Promise(function(res,rej){
    else rej(new Error((r&&r.error)||'auth'))}});
   c.requestAccessToken(silent?{prompt:''}:{prompt:'consent'});
  }catch(e){if(!done){done=true;clearTimeout(to);rej(e)}}})}
-async function syTok(){const t=sy.tok;if(!t)throw new Error('noauth');if(t.at&&t.exp>Date.now()+60000)return t.at;
- if(!t.rt||!syncCred().sec){try{const g=await gisToken(true);t.at=g;t.exp=Date.now()+3500000;try{sySave()}catch(e){}return g}catch(e){}throw new Error('noauth')}
+async function syTok(){const t=sy.tok;if(!t)throw new Error('noauth');if(t.at&&t.exp>Date.now()+60000)return t.at;if(!syncCred().sec&&window.AndroidBridge)andSecSync();
+ if(!t.rt||!syncCred().sec){if(!window.AndroidBridge){try{const g=await gisToken(true);t.at=g;t.exp=Date.now()+3500000;try{sySave()}catch(e){}return g}catch(e){}}throw new Error('noauth')}
  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:syncCred().id,client_secret:syncCred().sec,refresh_token:t.rt,grant_type:'refresh_token'})});
  const j=await r.json().catch(()=>({}));if(!r.ok){if(j.error==='invalid_grant'){sy.bad=(sy.bad||0)+1;sy.why='invalid_grant '+new Date().toLocaleString('ar-EG-u-nu-latn');if(sy.bad>=2){sy.tok=null;try{localStorage.removeItem(SYT)}catch{}sySave();throw new Error('expired')}sySave();throw new Error('retry')}throw new Error(j.error||'auth')}
  t.at=j.access_token;t.exp=Date.now()+(j.expires_in||3600)*1000;sy.bad=0;sySave();return t.at}
@@ -3123,14 +3131,15 @@ async function syncNow(manual){if(sy.busy)return;
   sy.last=Date.now();updCheck(false);try{await dafEnsureDirs(at)}catch(e){};try{await syBackup(at)}catch{};try{await dafMigrate(at)}catch(e){};try{var _xr=await syXlsxRead(at);if(_xr&&_xr.ok&&(_xr.upd||_xr.add||_xr.del)){toast('تحديث من الشيت: تعديل '+_xr.upd+'، إضافة '+_xr.add+'، حذف '+_xr.del);bgRender()}}catch(e){};try{syXlsx(at)}catch(e){};try{await dafReadme(at)}catch(e){}S.syMsg='تمت المزامنة ✓';S.syErr='';sySave();if(manual)toast('تمت المزامنة'+(apply.length?` (${apply.length} تحديث من الجهاز الآخر)`:''));if(apply.length)bgRender()}
  catch(e){S.syErr=e.message==='retry'?'':e.message==='expired'?'انتهت صلاحية الدخول، سجّل الدخول من جديد':(e.message==='noauth'?'الدخول بحساب جوجل محتاج يتجدّد — اضغط «تسجيل الدخول بجوجل»':(e.message==='gis_timeout'?'جوجل ماردش على طلب الدخول — اضغط «تسجيل الدخول بجوجل»':'تعذرت المزامنة ('+e.message+')'));S.syMsg='';if(manual&&S.syErr)toast(S.syErr)}
  finally{clearTimeout(_wd);sy.busy=false;if(S.modal==='sync'||S.view==='chooser')bgRender();if(S.patchPending){S.patchPending=0;setTimeout(()=>{try{location.reload()}catch(e){patchRun()}},700)}}}
-function syncCred(){try{var c=(typeof CFG!=='undefined'&&CFG&&CFG.sync)||null;return{id:SYNC_CID||(c&&c.cid)||'',sec:SYNC_SEC||(c&&c.sec)||''}}catch(e){return{id:SYNC_CID||'',sec:SYNC_SEC||''}}}
+function syncCred(){try{var c=(typeof CFG!=='undefined'&&CFG&&CFG.sync)||null;return{id:SYNC_CID||(c&&c.cid)||'',sec:SYNC_SEC||_andSec||(c&&c.sec)||''}}catch(e){return{id:SYNC_CID||'',sec:SYNC_SEC||_andSec||''}}}
 async function syLogin(){S.sy={st:'load'};render();
  if(!window.AndroidBridge&&gisReady()){
   try{const at=await gisToken(false);sy.tok={at:at,exp:Date.now()+3500000};sy.bad=0;try{const _em=await syWho(at);if(_em)sy.email=_em}catch(e){}sySave();S.sy=null;toast('تم تسجيل الدخول بجوجل');if(S.view==='welcome'){S.view='lock';S.modal=null}render();syncNow(true);return}catch(e){}
  }
  var _cr=syncCred();if(!_cr.sec){try{await cfgLoad();_cr=syncCred()}catch(e){}}
+ if(!_cr.sec&&window.AndroidBridge){andSecSync();_cr=syncCred()}
  if(!_cr.sec){
-  if(gisReady()){try{const _at=await gisToken(false);sy.tok={at:_at,exp:Date.now()+3500000};sy.bad=0;try{const _em=await syWho(_at);if(_em)sy.email=_em}catch(e){}sySave();S.sy=null;toast('تم تسجيل الدخول بجوجل');if(S.view==='welcome'){S.view='lock';S.modal=null}render();syncNow(true);return}catch(e){}}
+  if(!window.AndroidBridge&&gisReady()){try{const _at=await gisToken(false);sy.tok={at:_at,exp:Date.now()+3500000};sy.bad=0;try{const _em=await syWho(_at);if(_em)sy.email=_em}catch(e){}sySave();S.sy=null;toast('تم تسجيل الدخول بجوجل');if(S.view==='welcome'){S.view='lock';S.modal=null}render();syncNow(true);return}catch(e){}}
   S.sy={st:'err',msg:'تسجيل الدخول بجوجل مش متاح في النسخة دي — افتح الصفحة تاني أو استخدم تطبيق الأندرويد'};render();return}
  if(false){
   try{
