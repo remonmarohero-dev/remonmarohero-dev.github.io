@@ -1,7 +1,7 @@
 {
- "code": 180,
+ "code": 182,
  "file": "web/act5.html",
- "src_sha256": "7bc255e5a34cb0ba6dcf3b7dd16cd7f0285d78adbe5e90d7e088ed220ae863d4",
- "note": "Daftar's own copy of the activities program (code 180) - byte-identical; percentages set only on the electricity screen",
- "at": "2026-12-23T22:42:18+02:00"
+ "src_sha256": "b6b47c8503c0c869cebb7384013022a43beb842952b1f104afd007e2f7c38342",
+ "note": "Daftar's own copy of the activities program (code 182) - byte-identical; buses card, supplier code in مديونية الأنشطة, merge fix",
+ "at": "2026-12-23T22:54:52+02:00"
 }
