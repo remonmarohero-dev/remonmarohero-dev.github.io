@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261222c">
+<meta name="daftar-build" content="20261222d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -458,22 +458,23 @@ const cfgSig=()=>{try{return JSON.stringify([CFG.names||{},CFG.hide||0,CFG.hideB
 const CFGPN='daftar-config.json',CFGPID='daftar_cfgpub_id';
 async function cfgPub(){if(!canTheme()){S.cfgPubMsg='مش قادر أتأكد إنك المالك — سجّل دخول جوجل تاني وبعدها انشر';render();toast('لازم تسجيل دخول بحساب المالك');return}
  S.cfgPubMsg='جاري النشر...';render();
- try{const at=await syTok();const doc=Object.assign({},CFG);doc.at=Date.now();delete doc.src;delete doc.reg;delete doc.users;const body=JSON.stringify(doc);
+ try{const at=await syTok();const doc=Object.assign({},CFG);doc.at=Date.now();delete doc.src;delete doc.reg;delete doc.users;delete doc.sync;delete doc.key;const body=JSON.stringify(doc);let _created=false;
   let id=localStorage.getItem(CFGPID)||'';
   if(id){const c=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?fields=id,trashed',{headers:syH(at)});if(!c.ok)id='';else{const cj=await c.json();if(cj.trashed)id=''}}
   if(!id){const f=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&q='+encodeURIComponent("name='"+CFGPN+"' and trashed=false"),{headers:syH(at)});if(!f.ok)throw new Error('drive '+f.status);const fj=await f.json();id=fj.files&&fj.files[0]?fj.files[0].id:''}
   let r;
   if(id)r=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{...syH(at),'Content-Type':'application/json'},body});
-  else{const b='daftarb'+Date.now();
+  else{_created=true;const b='daftarb'+Date.now();
     const _mk=function(meta){return '--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--'};
     const _u='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
     r=await fetch(_u,{method:'POST',headers:{...syH(at),'Content-Type':'multipart/related; boundary='+b},body:_mk({name:SYNAME,mimeType:'application/json',parents:(dafDirs().dir?[dafDirs().dir]:undefined)})});
     if(!r.ok)r=await fetch(_u,{method:'POST',headers:{...syH(at),'Content-Type':'multipart/related; boundary='+b},body:_mk({name:SYNAME,mimeType:'application/json'})});}
   if(!r.ok)throw new Error('drive '+r.status);const rj=await r.json().catch(function(){return{}});id=rj.id||id;
-  const pr=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'/permissions',{method:'POST',headers:{...syH(at),'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})});
-  if(!pr.ok)throw new Error('share '+pr.status);
+  /* المشاركة العامة بتحصل مرة واحدة وقت إنشاء الملف بس — مش مع كل نشر */
+  if(_created){try{await fetch('https://www.googleapis.com/drive/v3/files/'+id+'/permissions',{method:'POST',headers:{...syH(at),'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})})}catch(e){}}
   try{localStorage.setItem(CFGPID,id)}catch(e){}
-  CFG=doc;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}
+  /* الملف المحلي بيفضل شايل السر (لو الجهاز محتاجه) — السر مش بيتنشر */
+  CFG=Object.assign({},CFG,{at:doc.at});try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}
   S.cfgPubId=id;S.cfgPubMsg='تم النشر لكل المستخدمين ✅ ('+new Date().toLocaleTimeString('ar-EG')+')';
  }catch(e){S.cfgPubMsg='فشل النشر: '+(e&&e.message||e)}
  render()}
@@ -2025,7 +2026,7 @@ function gisToken(silent){return new Promise(function(res,rej){
   c.requestAccessToken(silent?{prompt:''}:{prompt:'consent'});
  }catch(e){rej(e)}})}
 async function syTok(){const t=sy.tok;if(!t)throw new Error('noauth');if(t.at&&t.exp>Date.now()+60000)return t.at;
- if(!t.rt||!syncCred().sec){if(!syncCred().sec)throw new Error('noauth');const g=await gisToken(true);return g}
+ if(!t.rt||!syncCred().sec){try{const g=await gisToken(true);t.at=g;t.exp=Date.now()+3500000;try{sySave()}catch(e){}return g}catch(e){}throw new Error('noauth')}
  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:syncCred().id,client_secret:syncCred().sec,refresh_token:t.rt,grant_type:'refresh_token'})});
  const j=await r.json().catch(()=>({}));if(!r.ok){if(j.error==='invalid_grant'){sy.bad=(sy.bad||0)+1;sy.why='invalid_grant '+new Date().toLocaleString('ar-EG');if(sy.bad>=2){sy.tok=null;try{localStorage.removeItem(SYT)}catch{}sySave();throw new Error('expired')}sySave();throw new Error('retry')}throw new Error(j.error||'auth')}
  t.at=j.access_token;t.exp=Date.now()+(j.expires_in||3600)*1000;sy.bad=0;sySave();return t.at}
@@ -3001,7 +3002,9 @@ async function syLogin(){S.sy={st:'load'};render();
   try{const at=await gisToken(false);sy.tok={at:at,exp:Date.now()+3500000};sy.bad=0;try{const _em=await syWho(at);if(_em)sy.email=_em}catch(e){}sySave();S.sy=null;toast('تم تسجيل الدخول بجوجل');if(S.view==='welcome'){S.view='lock';S.modal=null}render();syncNow(true);return}catch(e){}
  }
  var _cr=syncCred();if(!_cr.sec){try{await cfgLoad();_cr=syncCred()}catch(e){}}
- if(!_cr.sec){S.sy={st:'err',msg:'تسجيل الدخول بجوجل مش متاح في النسخة دي — افتح الصفحة تاني أو استخدم تطبيق الأندرويد'};render();return}
+ if(!_cr.sec){
+  if(gisReady()){try{const _at=await gisToken(false);sy.tok={at:_at,exp:Date.now()+3500000};sy.bad=0;try{const _em=await syWho(_at);if(_em)sy.email=_em}catch(e){}sySave();S.sy=null;toast('تم تسجيل الدخول بجوجل');if(S.view==='welcome'){S.view='lock';S.modal=null}render();syncNow(true);return}catch(e){}}
+  S.sy={st:'err',msg:'تسجيل الدخول بجوجل مش متاح في النسخة دي — افتح الصفحة تاني أو استخدم تطبيق الأندرويد'};render();return}
  if(false){
   try{
    const at=await gisToken(false);
@@ -3049,7 +3052,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}try{window.scrollTo(0,_wy);_lastView=S.view}catch(e){}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261222c',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261222d',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
