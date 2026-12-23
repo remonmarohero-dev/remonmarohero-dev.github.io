@@ -511,6 +511,7 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
  .mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style><style>
 /* ===== تنسيق الطباعة الموحد لكل التقارير ===== */
 @page{size:A4 portrait;margin:10mm 9mm}
 @media print{
@@ -574,8 +575,16 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
   body.printbudget .achead{background:#e2e8f0!important;font-size:10.5pt!important;font-weight:900!important;padding:1mm 2mm!important;border:1px solid #cbd5e1!important}
   body.printbudget .actcard{break-inside:avoid!important}
   body{padding-bottom:0!important}
+  .card h2,#app h2,#app .card>b{text-align:center!important;font-size:18pt!important;font-weight:900!important;color:#111!important;margin:0 0 3mm!important;padding:0!important;background:none!important;border:0!important;line-height:1.35!important}
+  .ahd{display:flex!important;justify-content:space-between!important;align-items:center!important;font-size:11pt!important;font-weight:900!important;background:#e2e8f0!important;color:#111!important;padding:1mm 2mm!important;border:1px solid #cbd5e1!important;margin:2mm 0 1mm!important;gap:3mm!important}
+  .ahd .em{display:none!important}
+  .ahd .hint{display:none!important}
+  .ebrow{display:grid!important;grid-template-columns:24mm 1fr 22mm!important;gap:3mm!important;align-items:center!important;border-top:1px solid #e2e8f0!important;padding:.8mm 0!important;font-size:10pt!important;opacity:1!important}
+  .ebrow .ed,.ebrow .en,.ebrow .ea{display:block!important;overflow:visible!important;white-space:normal!important;text-overflow:clip!important;min-width:0!important;font-size:10pt!important;color:#111!important;font-family:inherit!important}
+  .ebrow .ea{text-align:right!important;font-weight:900!important}
   #app>:last-child,#pbody>:last-child{margin-bottom:0!important;break-after:auto!important;page-break-after:auto!important}
 }
+
 </style>
 <script src="https://accounts.google.com/gsi/client"></script>
 </head>
