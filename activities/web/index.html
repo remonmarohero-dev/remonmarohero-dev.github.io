@@ -726,6 +726,19 @@ function toast(t){try{if(window.SAVEERR&&/✓/.test(String(t)))return}catch(e){}
 function months(){const s=new Set();DATA.acts.forEach(a=>(a.entries||[]).forEach(e=>{if(e.date)s.add(String(e.date).slice(0,7))}));return [...s].sort().reverse()}
 function nextColor(){return PAL[(DATA.acts.length)%PAL.length]}
 function nextId(){let n=DATA.seq||1;const used=new Set(DATA.acts.map(a=>a.id));let id;do{id='a'+(n++)}while(used.has(id));DATA.seq=n;return id}
+/* معرّفات فريدة للحركات — ما تتكررش أبداً مع قيد قديم متشال */
+function newEntId(){
+  let id;let guard=0;
+  do{id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);guard++}
+  while(guard<50&&((DATA.delE||{})[id]||(DATA.acts||[]).some(function(a){return (a.entries||[]).some(function(e){return e&&e.id===id})})));
+  return id;
+}
+function newKid(){
+  let id;let guard=0;
+  do{id='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);guard++}
+  while(guard<50&&((DATA.delT||{})[id]||((DATA.kzn&&DATA.kzn.hist)||[]).some(function(r){return r&&r.id===id})));
+  return id;
+}
 
 function kpis(t){
   return `<div class="kpis">
@@ -2012,7 +2025,7 @@ function kcPost(){kcSync();const d=kcDraft();const a=actById(d.actId);
   if(!d.items.length){toast('أدخل فئة واحدة على الأقل قبل الترحيل');return}
   const g=groupItems(d.items),tt=g.reduce((s,x)=>s+x.total,0);
   DATA.kzn=DATA.kzn||{hist:[]};DATA.kzn.hist=DATA.kzn.hist||[];
-  const kid='k'+(DATA.seq++),eid='e'+(DATA.seq++);
+  const kid=newKid(),eid=newEntId();
   const note='عداد: '+g.map(x=>x.denom+'×'+x.count).join(' + ');
   a.entries=a.entries||[];
   a.entries.push({id:eid,kid:kid,date:d.date||today(),rec:'',inc:d.type==='in'?tt:0,add:0,settle:0,exp:d.type==='out'?tt:0,note:note,at:Date.now()});
@@ -2934,7 +2947,7 @@ function pruneDeleted(d){
     const del=d.del||{},delE=d.delE||{};
     if(Array.isArray(d.acts))d.acts=d.acts.filter(function(a){
       if(!a||(+del[a.id]||0)>0)return false;
-      if(Array.isArray(a.entries))a.entries=a.entries.filter(function(e){return e&&(+delE[e.id]||0)<=0});
+      if(Array.isArray(a.entries))a.entries=a.entries.filter(function(e){return e&&(!((+delE[e.id]||0)>0)||((+e.at||0)>(+delE[e.id]||0)))});
       return true;
     });
     if(Array.isArray(d.debts))d.debts=d.debts.filter(function(x){return x&&(+del[x.id]||0)<=0});
@@ -3013,7 +3026,7 @@ function mergeDoc(local,remote){
     const merged=Object.assign({},older,newer);
     merged.id=a.id;merged.name=newer.name||ex.name;merged.c=newer.c||ex.c||nextColor();
     merged.u=Math.max(+ex.u||0,+a.u||0);
-    merged.entries=Object.keys(em).map(k=>em[k]).filter(e=>!(delE[e.id]>0));
+    merged.entries=Object.keys(em).map(k=>em[k]).filter(e=>!(delE[e.id]>0)||((+e.at||0)>(+delE[e.id]||0)));
     merged.pf=newer.pf||ex.pf||null;
     map[a.id]=merged;};
   (remote.acts||[]).forEach(a=>put(a));
@@ -4496,7 +4509,7 @@ function addEntry(){
   if(!inc&&!add&&!set&&!exp){toast('اكتب مبلغ في خانة واحدة على الأقل');return}
   const dtEl=$('#dt'),noteEl=$('#note'),recEl=$('#rec');
   a.entries=a.entries||[];
-  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:inc,add:add,settle:set,exp:exp,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
+  a.entries.push({id:newEntId(),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:inc,add:add,settle:set,exp:exp,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
   a.u=Date.now();save();render();toast('اتسجلت الحركة ✓');
 }
 function saveActSettings(){
@@ -4528,7 +4541,7 @@ function addJournal(){
   const itype=(FORM.type==='in'&&itEl)?String(itEl.value||'').trim().slice(0,60):'';
   a.entries=a.entries||[];
   const isSet=/سداد/.test(String(item||''));
-  a.entries.push({id:'e'+(DATA.seq++),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:(FORM.type==='out'&&isSet)?amt:0,exp:(FORM.type==='out'&&!isSet)?amt:0,item:item,itype:itype,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
+  a.entries.push({id:newEntId(),date:(dtEl&&dtEl.value)||today(),rec:((recEl&&recEl.value)||'').trim(),inc:FORM.type==='in'?amt:0,add:0,settle:(FORM.type==='out'&&isSet)?amt:0,exp:(FORM.type==='out'&&!isSet)?amt:0,item:item,itype:itype,note:((noteEl&&noteEl.value)||'').trim(),at:Date.now()});
   a.u=Date.now();save();FORM.amt='';FORM.rec='';FORM.note='';FORM.item=undefined;FORM.itype=undefined;FORM.dt=undefined;render();
   toast('اترحّل على '+a.name+' ✓');
 }
