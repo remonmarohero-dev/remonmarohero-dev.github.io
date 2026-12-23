@@ -428,7 +428,7 @@ async function shareBackup(content,name){
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
 const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
-const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'المديونية',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة',dist:'توزيع المال'};
+const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'مديونية عامة',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة',dist:'توزيع المال'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme()&&!S.cfgPrev;
 const cfgGuest=()=>!isOwner()||!!S.cfgPrev;
@@ -582,8 +582,8 @@ function vGate(k){const note='<p style="font-size:.88rem;line-height:1.9;margin:
  else if(k===3)b='<h2 style="margin-top:.8rem">موافقة على التسجيل</h2>'+note+'<div style="margin-top:1rem"><button class="btn" data-act="rgagree">موافق</button> <button class="btn ghost" data-act="sylogout">غير موافق</button></div>';
  else b='<h2 style="margin-top:.8rem">قبل ما تبدأ</h2><p style="font-size:.9rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="polopen" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><button class="btn" style="margin-top:1rem;width:100%" data-act="rglogin">تسجيل الدخول بجوجل</button>';
  return '<div class="pin" role="dialog"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">'+ic('book',32)+'</div>'+b+'</div></div>'}
-const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&(v==='الأنشطة الخمسة'||v==='قيود محاسبة'||v==='قيود محاسبية'))v='الأنشطة';if(k==='ledger'&&v==='دفتر الحسابات')v='المديونية';return v};
-const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','المديونية'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
+const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&(v==='الأنشطة الخمسة'||v==='قيود محاسبة'||v==='قيود محاسبية'))v='الأنشطة';if(k==='ledger'&&v==='دفتر الحسابات')v='مديونية عامة';return v};
+const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','مديونية عامة'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
 const BGDEF={mode:'none',c1:'#1e3a8a',c2:'#2563eb',angle:180,img:'',op:100,ca:100};
 const bgOf=v=>({...BGDEF,...(bgs[v]||{})});
 const bgCss=b=>b.mode==='gradient'?`linear-gradient(${b.angle}deg,${b.c1},${b.c2})`:(b.mode==='image'&&b.img?`url("${b.img}") center/cover no-repeat`:'none');
@@ -1620,7 +1620,7 @@ function l2listView(){
    '<div class="card sc net"><div class="st" style="background:rgba(255,255,255,.45)"></div><span class="sl" style="opacity:.85">صافي الرصيد</span><div class="sv" style="color:'+(T.net>0?'#6ee7b7':T.net<0?'#fda4af':'#fff')+'">'+fmt(Math.abs(T.net))+'</div><span class="sf" style="opacity:.8">'+(T.net>0?'صافي لصالحك':T.net<0?'صافي التزام عليك':'متوازن')+'</span></div>'+
   '</section>'+
   '<div class="noprint" style="display:flex;gap:.5rem;margin-bottom:.6rem">'+
-   '<button class="btn ghost" style="flex:1" data-act="debtrep">📊 تقرير إجمالي المديونية</button>'+
+   '<button class="btn ghost" style="flex:1" data-act="debtrep">📊 تقرير إجمالي مديونية عامة</button>'+
   '</div>'+
   '<section class="card" data-box="ledger.tabs" style="padding:.7rem;margin-bottom:.6rem">'+
    '<div class="l2tabs">'+
@@ -1723,7 +1723,7 @@ function l2act(k,el){
       const txs=ledger.transactions.filter(function(x){return x.entityId===id});
       ledger.transactions=ledger.transactions.filter(function(x){return x.entityId!==id});
       ledger.entities=ledger.entities.filter(function(x){return x.id!==id});
-      trashAdd('ledgerent','المديونية',(e.name||'حساب')+' + '+txs.length+' حركة',{ent:e,txs:txs});
+      trashAdd('ledgerent','مديونية عامة',(e.name||'حساب')+' + '+txs.length+' حركة',{ent:e,txs:txs});
       saveLedger();S.openEnt=null;toast('في سلة المحذوفات');
     });
     return;
@@ -1767,8 +1767,8 @@ function updModal(){const u=updLatest()||{},plat=window.AndroidBridge?'أندر�
  ${row(u.html||UPD_BASE+'app.html','🌐 نسخة المتصفح (HTML)')}
  <div class="card" style="padding:.7rem;margin-top:.6rem;font-size:.82rem;line-height:1.7"><b>خطوات التثبيت:</b><br>1) اضغط زر التحميل فوق.<br>2) لو ظهرت صفحة من جوجل درايف فيها تحذير، اضغط <b>«تنزيل على أي حال» / Download anyway</b>.<br>3) لما الملف ينزل افتحه واضغط <b>تثبيت</b> (ولو سألك اسمح بالتثبيت من هذا المصدر).<br>4) بياناتك كلها هتفضل زي ما هي.</div>
  <div class="row2" style="margin-top:.7rem"><button class="btn ghost" data-act="updcopy">نسخ الرابط</button><button class="btn" data-act="updcheck">تحقق من التحديث</button></div>`)}
-const CFGSCREENS=[['ledger','المديونية'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
-const ACT5TITLES=[['scr:home','الرئيسية'],['scr:acts','الأنشطة'],['scr:journal','القيود'],['scr:kzn','العداد'],['scr:budget','الميزانية'],['scr:items','بنود المصاريف'],['scr:profit','نسبة الأرباح'],['scr:dist','توزيع مال'],['scr:report','الملخص'],['scr:debts','المدينية'],['scr:settings','الإعدادات']];
+const CFGSCREENS=[['ledger','مديونية عامة'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
+const ACT5TITLES=[['scr:home','الرئيسية'],['scr:acts','الأنشطة'],['scr:journal','القيود'],['scr:kzn','العداد'],['scr:budget','الميزانية'],['scr:items','بنود المصاريف'],['scr:profit','نسبة الأرباح'],['scr:dist','توزيع مال'],['scr:report','الملخص'],['scr:debts','مديونية الأنشطة'],['scr:settings','الإعدادات']];
 function act5Titles(){try{const d=JSON.parse(localStorage.getItem('act5_data_v1')||'null');return (d&&d.titles)||{}}catch(e){return {}}}
 function anm(k,def){const n=(CFG&&CFG.names)||{};if(n[k])return n[k];const t=act5Titles();if(t[k])return t[k];return def||''}
 function nmxRows(list){return list.map(function(a){const k=a[0],def=a[1]||'';const cur=(k.indexOf('scr:')===0)?anm(k,def):snm(k);return `<div style="padding:.45rem 0;border-bottom:1px solid rgba(128,128,128,.18)"><input type="text" data-nmx="${k}" value="${esc(cur)}" maxlength="40" placeholder="${esc(def)}" style="width:100%;padding:.6rem .7rem;border:1px solid #cbd5e1;border-radius:.5rem;font-size:.9rem;text-align:right">${cur!==def?`<div style="font-size:.68rem;opacity:.55;margin-top:.2rem;text-align:right">الأصل: ${esc(def)}</div>`:''}</div>`}).join('')}
@@ -3569,14 +3569,14 @@ function debtXls(){
     body+'</table>';
   };
   const html='<html dir="rtl"><head><meta charset="utf-8"></head><body>'+
-   '<h3>إجمالي المديونية الحالي — حتى '+today()+'</h3>'+
+   '<h3>إجمالي مديونية عامة — حتى '+today()+'</h3>'+
    '<table border="1" cellspacing="0" cellpadding="4">'+
     '<tr><td>مديونية العملاء (لنا)</td><td>'+D.tC+'</td></tr>'+
     '<tr><td>مديونية الموردين (علينا)</td><td>'+D.tS+'</td></tr>'+
-    '<tr><td style="font-weight:bold">صافي المديونية</td><td style="font-weight:bold">'+Math.abs(D.net)+'</td></tr>'+
+    '<tr><td style="font-weight:bold">صافي مديونية عامة</td><td style="font-weight:bold">'+Math.abs(D.net)+'</td></tr>'+
    '</table><br>'+sect(D.cust,true)+'<br>'+sect(D.sup,false)+
    '</body></html>';
-  download(html,'application/vnd.ms-excel;charset=utf-8','اجمالي_المديونية_'+today()+'.xls');
+  download(html,'application/vnd.ms-excel;charset=utf-8','اجمالي_مديونية_عامة_'+today()+'.xls');
   toast('تم حفظ ملف Excel');
  }catch(e){toast('مش قادر يعمل ملف الإكسل')}
 }
@@ -3592,9 +3592,9 @@ function vReport(){const r=S.rpt;if(!r)return'';
     <tfoot><tr><td colspan="3">الإجمالي</td><td dir="ltr" class="n">${fmt(Math.abs(tot))}</td><td></td></tr></tfoot></table>`;
   };
   const meta=`<div class="rptinfo"><div><span>حتى تاريخ</span><b>${esc(today())}</b></div><div><span>عدد الحسابات</span><b>${D.cust.length+D.sup.length}</b></div></div>
-   <div class="rptboxes">${rptBox('مديونية العملاء (لنا)',fmt(D.tC),'#b91c1c')}${rptBox('مديونية الموردين (علينا)',fmt(D.tS),'#15803d')}${rptBox('صافي المديونية',fmt(Math.abs(D.net)),'var(--primary)')}</div>`;
-  const body=`<div class="rptfinal"><span>إجمالي المديونية الحالي</span> <b dir="ltr">${fmt(Math.abs(D.net))}</b> ج.م <span>${D.net>0?'صافي لصالحنا':D.net<0?'صافي علينا':'متوازن'}</span></div>`+tbl(D.cust,true)+tbl(D.sup,false);
-  return rptShell('إجمالي المديونية الحالي','أرصدة العملاء والموردين حتى الآن',meta,body,`<button class="btn ghost sm" data-act="debtxls">⬇️ تصدير إكسل</button>`)}
+   <div class="rptboxes">${rptBox('مديونية العملاء (لنا)',fmt(D.tC),'#b91c1c')}${rptBox('مديونية الموردين (علينا)',fmt(D.tS),'#15803d')}${rptBox('صافي مديونية عامة',fmt(Math.abs(D.net)),'var(--primary)')}</div>`;
+  const body=`<div class="rptfinal"><span>إجمالي مديونية عامة</span> <b dir="ltr">${fmt(Math.abs(D.net))}</b> ج.م <span>${D.net>0?'صافي لصالحنا':D.net<0?'صافي علينا':'متوازن'}</span></div>`+tbl(D.cust,true)+tbl(D.sup,false);
+  return rptShell('إجمالي مديونية عامة','أرصدة العملاء والموردين حتى الآن',meta,body,`<button class="btn ghost sm" data-act="debtxls">⬇️ تصدير إكسل</button>`)}
 
  if(r.kind==='ent'){const e=ledger.entities.find(x=>x.id===r.id);if(!e)return rptShell('كشف حساب','','','<p>الحساب غير موجود</p>');
   const isC=e.type==='customer',all=statement(e.id),f=r.from||'',t=r.to||'';
@@ -3690,7 +3690,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'newent':S.form={id:'',name:'',phone:'',notes:'',code:''};S.modal='entity';render();$('#f-name')?.focus();break;
  case'editent':{const e=ledger.entities.find(x=>x.id===S.openEnt);S.form={id:e.id,name:e.name,phone:e.phone||'',notes:e.notes||'',code:e.code||''};S.modal='entity';render();break}
  case'entcode':{const e2=ledger.entities.find(x=>x.id===v);if(!e2){toast('الحساب مش موجود');break}S.openEnt=e2.id;S.form={id:e2.id,name:e2.name,phone:e2.phone||'',notes:e2.notes||'',code:e2.code||''};S.modal='entity';render();setTimeout(function(){try{var el=document.getElementById('f-code');if(el){el.focus();el.select()}}catch(e){}},60);break}
- case'delent':{const e=ledger.entities.find(x=>x.id===S.openEnt);confirmDlg('نقل الحساب لسلة المحذوفات','الحساب "'+String((e&&e.name)||'')+'" وكل حركاته هيتنقلوا لسلة المحذوفات، وتقدر ترجّعهم من الإعدادات.',()=>{const id=e.id;const _txs=(ledger.transactions||[]).filter(t=>t.entityId===id);ledger.entities=ledger.entities.filter(x=>x.id!==id);ledger.transactions=ledger.transactions.filter(t=>t.entityId!==id);trashAdd('ledgerent','المديونية',(e.name||'حساب')+' + '+_txs.length+' حركة',{ent:e,txs:_txs});saveLedger();S.openEnt=null;toast('في سلة المحذوفات')});break}
+ case'delent':{const e=ledger.entities.find(x=>x.id===S.openEnt);confirmDlg('نقل الحساب لسلة المحذوفات','الحساب "'+String((e&&e.name)||'')+'" وكل حركاته هيتنقلوا لسلة المحذوفات، وتقدر ترجّعهم من الإعدادات.',()=>{const id=e.id;const _txs=(ledger.transactions||[]).filter(t=>t.entityId===id);ledger.entities=ledger.entities.filter(x=>x.id!==id);ledger.transactions=ledger.transactions.filter(t=>t.entityId!==id);trashAdd('ledgerent','مديونية عامة',(e.name||'حساب')+' + '+_txs.length+' حركة',{ent:e,txs:_txs});saveLedger();S.openEnt=null;toast('في سلة المحذوفات')});break}
  case'newtx':S.form={id:'',type:v,amount:'',date:today(),note:''};S.modal='tx';render();$('#f-amt')?.focus();break;
  case'edittx':{const t=ledger.transactions.find(x=>x.id===v);S.form={id:t.id,type:t.type,amount:String(t.amount),date:t.date,note:t.note||''};S.modal='tx';render();break}
  case'deltx':{const _tx=ledger.transactions.find(t=>t.id===v);confirmDlg('نقل الحركة لسلة المحذوفات','الحركة هتتشال من كشف الحساب وتتحفظ في سلة المحذوفات، وتقدر ترجّعها من الإعدادات.',()=>{ledger.transactions=ledger.transactions.filter(t=>t.id!==v);if(_tx)trashAdd('ledgertx','كشف الحساب',(_tx.note||'حركة مالية'),{tx:_tx,ent:((ledger.entities||[]).filter(function(e){return e.id===_tx.entityId})[0]||null)});saveLedger();toast('في سلة المحذوفات')});break}
