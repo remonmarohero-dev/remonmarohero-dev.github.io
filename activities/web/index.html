@@ -75,6 +75,14 @@ table.t7 th:nth-child(4),table.t7 td:nth-child(4){width:12%}
 table.t7 th:nth-child(5),table.t7 td:nth-child(5){width:13%}
 table.t7 th:nth-child(6),table.t7 td:nth-child(6){width:15%}
 table.t7 th:nth-child(7),table.t7 td:nth-child(7){width:15%}
+table.t7w{table-layout:auto;font-size:.8rem;min-width:30rem}
+table.t7w th,table.t7w td{padding:.42rem .3rem;white-space:nowrap;overflow:visible}
+table.t7w th:first-child,table.t7w td:first-child{width:auto;white-space:nowrap}
+table.t7w th{font-size:.62rem}
+.pfm{display:inline-block;font-style:normal;font-size:.58rem;font-weight:900;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:.05rem .3rem;margin-inline-start:.3rem}
+.pfr{font-size:.82rem;font-weight:900;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:.1rem .4rem;margin-inline-start:.3rem;line-height:1.5}
+tr.pfman td{background:#fffdf3}
+.pfwarn{font-size:.75rem;font-weight:800;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:.5rem .6rem;margin:.2rem 0 .5rem;line-height:1.9}
 table.t7 .em{width:1rem;height:1rem;font-size:.55rem;margin-left:.08rem}
 table.t7 .pctin{width:2.9rem !important;font-size:.66rem !important;padding:.2rem .1rem !important}
 td.num{direction:ltr;unicode-bidi:plaintext;font-weight:800;white-space:nowrap}
@@ -2049,8 +2057,13 @@ let PLF={kind:'pct',act:null,pct:null,open:''};
 const ELF_FUN='<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M3 4h18l-7.2 8.4V19l-3.6 1.8v-8.4z"/></svg>';
 function pfAuto(a){
   const t=sumOf(a);
-  const el=ELEC_FROM_ENTRIES?elecEntrySum(a):elShare(a);
-  return {inc:t.inc,el:el,exp:Math.round((t.exp+t.settle-el)*100)/100};
+  /* الكهرباء من شاشة الكهرباء: إجمالي الفاتورة × نسبة النشاط.
+     ولو الفاتورة مش متسجلة بعد، بنعرض اللي متسجل في القيود ببند كهرباء بدل ما يطلع صفر. */
+  const rec=elecEntrySum(a);
+  const bill=elShare(a);
+  const el=bill>0?bill:rec;
+  /* اللي متسجل جوّه المصاريف ببند كهرباء بيتشال من المصاريف عشان ما يتخصمش مرتين */
+  return {inc:t.inc,el:el,exp:Math.round((t.exp+t.settle-rec)*100)/100};
 }
 function pfOf(a){
   const p=(a&&a.pf)||{};
@@ -2280,9 +2293,9 @@ function elCard(){
 }
 function profitCard(){
   const rows=fltRows(PLF);
-  const inp=(a,k,v)=>'<input type="number" inputmode="decimal" data-k="'+k+'" value="'+(v||v===0?v:'')+'" oninput="pfRecalc()" style="width:3.2rem;padding:.22rem .15rem;font-family:inherit;font-weight:800;font-size:.66rem;text-align:center;border:1px solid var(--line);border-radius:8px;background:#fff">';
-  const body=rows.length?rows.map(a=>{const v=pfOf(a),net=v.inc-v.el-v.exp,amt=Math.round(net*v.pct)/100;
-    return `<tr data-pid="${esc(a.id)}"><td>${bdg(a)} ${esc(a.name)}</td>
+  const inp=(a,k,v)=>'<input type="number" inputmode="decimal" data-k="'+k+'" value="'+(v||v===0?v:'')+'" oninput="pfRecalc()" style="width:4.2rem;padding:.5rem .3rem;font-family:inherit;font-weight:900;font-size:.95rem;text-align:center;border:1px solid var(--line);border-radius:10px;background:#fff">';
+  const body=rows.length?rows.map(a=>{const v=pfOf(a),net=v.inc-v.el-v.exp,amt=Math.round(net*v.pct)/100;const man=!!(a.pf&&a.pf.man);
+    return `<tr data-pid="${esc(a.id)}"${man?' class="pfman"':''}"><td>${bdg(a)} ${esc(a.name)}${man?`<i class="pfm">يدوي</i><button class="pfr" data-act="pfrowauto" data-id="${esc(a.id)}" title="رجّع الأرقام تلقائية">↺</button>`:''}</td>
       <td class="num">${inp(a,'inc',v.inc)}</td>
       <td class="num">${inp(a,'el',v.el)}</td>
       <td class="num">${inp(a,'exp',v.exp)}</td>
@@ -2292,17 +2305,20 @@ function profitCard(){
     :`<tr><td colspan="7" class="empty">${(DATA.acts||[]).length?'مفيش نشاط مطابق للفلتر':'مفيش أنشطة'}</td></tr>`;
   const T=DATA.acts.reduce((s,a)=>{const v=pfOf(a),net=v.inc-v.el-v.exp;return {inc:s.inc+v.inc,el:s.el+v.el,exp:s.exp+v.exp,net:s.net+net,amt:s.amt+Math.round(net*v.pct)/100}},{inc:0,el:0,exp:0,net:0,amt:0});
   const panelBox=PLF.open?`<div class="elfwrap">${fltPanel(PLF,PLF.open)}</div>`:'';
+  const noBill=!(+DATA.elTotal>0);
   return `<div class="card ${PCTSHOW?'':'hidepct'}">${pctBtns('csvprofit','printprofit')}<h2>حساب نسبة الربح بعد خصم الكهرباء</h2>
-    <p class="hint">الأرقام بتيجي لوحدها: الربح من قيود الإيراد، المصاريف من قيود المصروف والسداد، والكهرباء من شاشة الكهرباء (إجمالي الفاتورة × نسبة النشاط). لو كتبت رقم بإيدك، بيتحفظ زي ما كتبته وبيقف التحديث التلقائي للنشاط ده.</p>
+    <p class="hint">الأرقام بتيجي لوحدها: الربح من قيود الإيراد، المصاريف من قيود المصروف والسداد، والكهرباء من شاشة الكهرباء (إجمالي الفاتورة × نسبة النشاط). لو كتبت رقم بإيدك، بيتحفظ زي ما كتبته وبيقف التحديث التلقائي للنشاط ده، وبيبان عليه علامة «يدوي» — واضغط ↺ يرجّع التلقائي.</p>
+    ${noBill?`<div class="pfwarn">إجمالي فاتورة الكهرباء في شاشة الكهرباء = 0، فحصة الكهرباء بتطلع صفر لكل الأنشطة. اكتب إجمالي الفاتورة ونسب الأنشطة هناك والعمود هيتحدث لوحده. <button class="btn sm" data-act="tab:elec" style="margin-inline-start:.35rem">افتح شاشة الكهرباء</button></div>`:''}
     <div class="noprint" style="margin:.1rem 0 .5rem"><button class="btn ghost sm" data-act="pfauto" style="font-weight:900">رجوع لأرقام الميزانية والكهرباء</button></div>
     ${fltSum(PLF)}${panelBox}
-    <div style="overflow-x:auto"><table class="t7"><thead><tr>
+    <div style="overflow-x:auto"><table class="t7 t7w"><thead><tr>
       <th><span class="flt">النشاط${fltBtn(PLF,'act')}</span></th><th>الربح</th><th>الكهرباء</th><th>المصاريف</th><th>صافي الربح</th>
       <th class="pctcol"><span class="flt">النسبة %${fltBtn(PLF,'pct')}</span></th><th>الـ 30%</th></tr></thead><tbody>
     ${body}
     </tbody><tfoot><tr class="totrow"><td>${fltOn(PLF)?'الإجمالي (كل الأنشطة)':'الإجمالي'}</td>
       <td class="num" data-tot="inc">${fmt(T.inc)}</td><td class="num" data-tot="el">${fmt(T.el)}</td><td class="num" data-tot="exp">${fmt(T.exp)}</td>
       <td class="num" data-tot="net">${fmt(T.net)}</td><td class="pctcol"></td><td class="num" data-tot="amt">${fmt(T.amt)}</td></tr></tfoot></table></div>
+    <p class="hint noprint" style="margin:.25rem 0 0">اسحب الجدول يمين وشمال تشوف باقي الأعمدة (صافي الربح والنسبة والـ30%).</p>
     <div class="noprint" style="margin-top:.55rem"><button class="btn" data-act="savepf" style="width:100%">حفظ</button></div>
     <p class="hint">صافي الربح = الربح − الكهرباء − المصاريف. الـ 30% = صافي الربح × النسبة. النسبة دي هي نفس نسبة النشاط اللي بتظهر في الملخص. لوعدّلت رقم بيدك واضغط «حفظ» يتحفظ؛ وزرار «رجوع لأرقام الميزانية والكهرباء» يرجّع كل حاجة تتحدث لوحدها.</p>
   </div>`;
@@ -4239,6 +4255,7 @@ document.addEventListener('click',ev=>{
   else if(a==='elfnone'){const _s=(t.dataset.s==='p'?PLF:ELF);if(t.dataset.w==='act')_s.act={};else _s.pct={};render()}
   else if(a==='elfltclear'){const _s=(t.dataset.s==='p'?PLF:ELF);_s.act=null;_s.pct=null;_s.open='';render()}
   else if(a==='savepf'){savePf()}
+  else if(a==='pfrowauto'){const x=actById(t.dataset.id);if(x){x.pf={inc:0,el:0,exp:0,pct:(+x.pct||0)};save();render();toast('رجع تلقائي ✓')}}
   else if(a==='pfauto'){let n=0;(DATA.acts||[]).forEach(function(x){if(x.pf&&x.pf.man){x.pf={inc:0,el:0,exp:0,pct:(+x.pct||0)};n++}});save();render();toast(n?'رجعت لأرقام الميزانية والكهرباء ✓':'كل الأنشطة أرقامها من الميزانية خلاص')}
   else if(a==='saveel'){saveElTotal()}
   else if(a==='itemadd'){itemAdd()}
