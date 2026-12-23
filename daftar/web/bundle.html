@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261224d">
+<meta name="daftar-build" content="20261224e">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -1592,10 +1592,10 @@ function l2rowHtml(e){
   const menu=(S.l2menu===e.id)?('<div class="l2menu"><button class="btn sm" data-act="l2:open" data-id="'+esc(e.id)+'" style="flex:1">كشف حساب</button><button class="btn ghost sm" data-act="l2:delent" data-id="'+esc(e.id)+'" style="flex:1;color:#b91c1c;border-color:#fecaca">حذف الاسم</button></div>'):'';
   return '<div><div class="l2row">'+
     '<button class="l2rbtn" data-act="l2:open" data-id="'+esc(e.id)+'">'+
-      '<span class="l2nm">'+esc(e.name)+'<i class="l2chip">'+(isC?'عميل':'مورد')+'</i><i class="l2chip'+(v>0?' out':'')+'">'+lab+'</i></span>'+
+      '<span class="l2nm">'+esc(e.name)+(e.code?'<i class="l2chip" style="font-weight:700">'+esc(e.code)+'</i>':'')+'<i class="l2chip">'+(isC?'عميل':'مورد')+'</i><i class="l2chip'+(v>0?' out':'')+'">'+lab+'</i></span>'+
       '<span class="l2amt'+(v>0?' due':'')+'">'+fmt(Math.abs(v))+'</span>'+
     '</button>'+
-    '<button class="l2more" data-act="l2:menu" data-id="'+esc(e.id)+'" title="خيارات">'+(S.l2menu===e.id?'✕':'⋯')+'</button>'+
+    '<button class="l2more" data-act="entcode" data-v="'+esc(e.id)+'" title="تغيير الكود">⌗</button>'+'<button class="l2more" data-act="l2:menu" data-id="'+esc(e.id)+'" title="خيارات">'+(S.l2menu===e.id?'✕':'⋯')+'</button>'+
   '</div>'+menu+'</div>';
 }
 function l2listView(){
@@ -1636,17 +1636,17 @@ function l2stmtView(){
   const e=D.e,v=D.baqi,isC=(e.type==='customer');
   const runMap={};let rr=D.open;
   D.rows.forEach(function(t){rr+=(t.type==='add_debt'?1:-1)*(+t.amount||0);runMap[t.id]=Math.round(rr*100)/100});
-  const rows=D.rows.slice().reverse().map(function(t){
+  const rows=D.rows.slice().reverse().map(function(t,i){
     const rb=runMap[t.id]||0,pay=(t.type==='pay_debt');
     return '<div class="l2srow"'+(pay?' data-act="l2:rec" data-id="'+esc(t.id)+'" style="cursor:pointer" title="افتح الإيصال"':'')+'>'+
-      '<div class="sd">'+esc(l2pdDate(t.date))+'</div>'+
-      '<div class="st'+(pay?' pay':'')+'">'+(pay?'سداد مدين':'فاتورة دائن')+(t.doc?'<i class="l2chip">'+esc(t.doc)+'</i>':'')+(pay?'<i class="l2chip">🖨</i>':'')+(t.act?'<i class="l2chip">'+esc(t.act)+'</i>':'')+'</div>'+
+      '<div class="sd"><b style="opacity:.55;font-weight:900">'+(i+1)+'.</b> '+esc(l2pdDate(t.date))+'</div>'+
+      '<div class="st'+(pay?' pay':'')+'">'+(pay?'سداد مدين':'فاتورة دائن')+(e.code?'<i class="l2chip" style="font-weight:700">'+esc(e.code)+'</i>':'')+(t.doc?'<i class="l2chip">'+esc(t.doc)+'</i>':'')+(pay?'<i class="l2chip">🖨</i>':'')+(t.act?'<i class="l2chip">'+esc(t.act)+'</i>':'')+'</div>'+
       '<div class="sa'+(pay?' pay':'')+'">'+(pay?'−':'+')+fmt(t.amount)+'</div>'+
       '<div class="sr">'+fmt(rb)+'</div>'+
       '<button class="del" data-act="l2:deltx" data-id="'+esc(t.id)+'">✕</button></div>';
   }).join('');
   const kindLbl=v>0?(isC?'مستحق لنا عند العميل':'مستحق علينا للمورد'):(v<0?'رصيد دائن (زيادة)':'الحساب خالص');
-  return '<header class="hdr"><div class="hdr-in"><div class="brand"><button class="hb" data-act="l2:back" aria-label="رجوع">'+ic('back')+'</button><div style="min-width:0"><h1>'+esc(e.name)+'</h1><div class="badge-off"><span class="dot '+(S.online?'':'off')+'"></span>'+(isC?'عميل':'مورد')+'</div></div></div><div class="acts"><button class="hb" data-act="editent" aria-label="تعديل البيانات">'+ic('pen',16)+'</button><button class="hb" data-act="l2:print" aria-label="طباعة">🖨️</button></div></div></header>'+
+  return '<header class="hdr"><div class="hdr-in"><div class="brand"><button class="hb" data-act="l2:back" aria-label="رجوع">'+ic('back')+'</button><div style="min-width:0"><h1>'+esc(e.name)+(e.code?' <span class="l2chip" style="font-weight:700">'+esc(e.code)+'</span>':'')+'</h1><div class="badge-off"><span class="dot '+(S.online?'':'off')+'"></span>'+(isC?'عميل':'مورد')+'</div></div></div><div class="acts"><button class="hb" data-act="entcode" data-v="'+esc(e.id)+'" aria-label="تغيير الكود">⌗</button><button class="hb" data-act="editent" aria-label="تعديل البيانات">'+ic('pen',16)+'</button><button class="hb" data-act="l2:print" aria-label="طباعة">🖨️</button></div></div></header>'+
   '<main>'+
    '<div class="card noprint" style="padding:.85rem;margin-bottom:.6rem">'+
     '<div class="l2tabs">'+
@@ -1938,7 +1938,7 @@ function vModal(){const m=S.modal,f=S.form;if(!m)return'';if(m==='privacy')retur
  if(m==='carlog'||m==='carinfo'||m==='carrev')return carModal();
  if(m==='sync')return syModal();
  if(m==='confirm')return modalShell(S.confirm.title,`<p style="margin-bottom:1rem;font-size:.9rem">${esc(S.confirm.msg)}</p><div class="row2"><button class="btn ghost" data-act="mclose">إلغاء</button><button class="btn red" data-act="confirmok">نعم، احذف</button></div>`);
- if(m==='entity'){const isC=S.tab==='customer';return modalShell(f.id?`تعديل بيانات ${isC?'العميل':'المورد'}`:`إضافة ${isC?'عميل':'مورد'} جديد`,`<form data-form="entity"><div class="fg"><label for="f-name">الاسم بالكامل <span class="bad-t">*</span></label><input id="f-name" type="text" required value="${esc(f.name)}" placeholder="مثال: شركة النور للتجارة"></div><div class="fg"><label for="f-phone">رقم الهاتف (للواتساب والاتصال)</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" value="${esc(f.phone)}" placeholder="مثال: 01012345678"></div>
+ if(m==='entity'){const isC=S.tab==='customer';return modalShell(f.id?`تعديل بيانات ${isC?'العميل':'المورد'}`:`إضافة ${isC?'عميل':'مورد'} جديد`,`<form data-form="entity"><div class="fg"><label for="f-name">الاسم بالكامل <span class="bad-t">*</span></label><input id="f-name" type="text" required value="${esc(f.name)}" placeholder="مثال: شركة النور للتجارة"></div><div class="fg"><label for="f-code">كود الحساب (اختياري — بيظهر جنب الاسم وفي الحركات)</label><input id="f-code" type="text" maxlength="12" value="${esc(f.code||'')}" placeholder="مثال: A12" style="text-align:center"></div><div class="fg"><label for="f-phone">رقم الهاتف (للواتساب والاتصال)</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" value="${esc(f.phone)}" placeholder="مثال: 01012345678"></div>
  ${f.id?'':`<div class="fg"><label for="f-open">${isC?'رصيد افتتاحي على العميل (اختياري)':'رصيد افتتاحي للمورد (اختياري)'}</label><input id="f-open" type="number" step="0.01" min="0" placeholder="0.00"><p class="muted hint" style="margin-top:.25rem">${isC?'مبلغ مستحق لنا عند العميل من تعاملات سابقة':'مبلغ مستحق للمورد علينا من تعاملات سابقة'}</p></div>`}
  <div class="fg"><label for="f-notes">ملاحظات / عنوان</label><textarea id="f-notes" rows="2" placeholder="أي تفاصيل إضافية...">${esc(f.notes)}</textarea></div><div class="row2"><button type="button" class="btn ghost" data-act="mclose">إلغاء</button><button class="btn" type="submit">حفظ البيانات</button></div></form>`)}
  if(m==='tx'){const e=ledger.entities.find(x=>x.id===S.openEnt),isC=e.type==='customer';const nm=f.type==='add_debt'?(isC?'فاتورة / آجل (عليه)':'فاتورة توريد (له)'):(isC?'سداد / تحصيل (له)':'سداد دفعة (عليه)');
@@ -2577,12 +2577,12 @@ function sheetSummary(jIn,jOut,jNet,cExp,cInc,a5p,a5i,all,ch){
   return {name:'ملخص',rows,widths:[30,14]};
 }
 function sheetPeople(entities){
-  const rows=[['الاسم','النوع','الهاتف','الرصيد','ملاحظات','id']];
+  const rows=[['الاسم','النوع','الهاتف','الرصيد','الكود','ملاحظات','id']];
   entities.forEach(function(e){
     const i=rows.length+1;
-    rows.push([e.name, e.type==='customer'?'عميل':'مورد', e.phone||'', BAL(i), e.notes||'', e.id||'']);
+    rows.push([e.name, e.type==='customer'?'عميل':'مورد', e.phone||'', BAL(i), e.code||'', e.notes||'', e.id||'']);
   });
-  return {name:'العملاء والموردين',rows,widths:[22,10,16,12,26,20]};
+  return {name:'العملاء والموردين',rows,widths:[22,10,16,12,10,26,20]};
 }
 function sheetTx(tx,ents){
   const byId={};ents.forEach(function(e){byId[e.id]=e.name});
@@ -3471,7 +3471,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}try{window.scrollTo(0,_wy);_lastView=S.view}catch(e){}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261224d',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261224e',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -3683,8 +3683,9 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'go':S.modal=null;go(v);break;case'act5set':act5OpenSec('');break;case'act5elec':act5OpenSec('الكهرباء');break;case'act5retry':act5Reset();break;case'pinoffask':if(!localStorage.getItem(K.pin)){try{localStorage.setItem(PINOFF,'1')}catch(x){}toast('تم إيقاف الرقم السري');render();break}S.pin='';S.pinErr='';S.pinMode='offcheck';S.modal=null;S.view='lock';render();break;case'pincancel':S.pin='';S.pinErr='';S.pinMode='unlock';go('chooser');break;case'pinon':try{localStorage.removeItem(PINOFF)}catch(x){}if(!localStorage.getItem(K.pin)){S.pin='';S.pinMode='setup';S.view='lock';render()}else{toast('تم تشغيل الرقم السري');render()}break;case'lock':try{localStorage.removeItem(PINOFF)}catch(x){}if(!localStorage.getItem(K.pin)){S.pin='';S.pinErr='';S.pinFirst='';S.pinMode='setup';S.view='lock';S.modal=null;S.openEnt=null;render();toast('حدد رقم سري عشان تقفل التطبيق')}else{lockApp()}break;
  case'tab':S.tab=v;render();break;case'flt':S.filter=v;render();break;
  case'open':S.openEnt=v;render();break;case'closeent':S.openEnt=null;render();break;
- case'newent':S.form={id:'',name:'',phone:'',notes:''};S.modal='entity';render();$('#f-name')?.focus();break;
- case'editent':{const e=ledger.entities.find(x=>x.id===S.openEnt);S.form={id:e.id,name:e.name,phone:e.phone||'',notes:e.notes||''};S.modal='entity';render();break}
+ case'newent':S.form={id:'',name:'',phone:'',notes:'',code:''};S.modal='entity';render();$('#f-name')?.focus();break;
+ case'editent':{const e=ledger.entities.find(x=>x.id===S.openEnt);S.form={id:e.id,name:e.name,phone:e.phone||'',notes:e.notes||'',code:e.code||''};S.modal='entity';render();break}
+ case'entcode':{const e2=ledger.entities.find(x=>x.id===v);if(!e2){toast('الحساب مش موجود');break}S.openEnt=e2.id;S.form={id:e2.id,name:e2.name,phone:e2.phone||'',notes:e2.notes||'',code:e2.code||''};S.modal='entity';render();setTimeout(function(){try{var el=document.getElementById('f-code');if(el){el.focus();el.select()}}catch(e){}},60);break}
  case'delent':{const e=ledger.entities.find(x=>x.id===S.openEnt);confirmDlg('نقل الحساب لسلة المحذوفات','الحساب "'+String((e&&e.name)||'')+'" وكل حركاته هيتنقلوا لسلة المحذوفات، وتقدر ترجّعهم من الإعدادات.',()=>{const id=e.id;const _txs=(ledger.transactions||[]).filter(t=>t.entityId===id);ledger.entities=ledger.entities.filter(x=>x.id!==id);ledger.transactions=ledger.transactions.filter(t=>t.entityId!==id);trashAdd('ledgerent','المديونية',(e.name||'حساب')+' + '+_txs.length+' حركة',{ent:e,txs:_txs});saveLedger();S.openEnt=null;toast('في سلة المحذوفات')});break}
  case'newtx':S.form={id:'',type:v,amount:'',date:today(),note:''};S.modal='tx';render();$('#f-amt')?.focus();break;
  case'edittx':{const t=ledger.transactions.find(x=>x.id===v);S.form={id:t.id,type:t.type,amount:String(t.amount),date:t.date,note:t.note||''};S.modal='tx';render();break}
@@ -3854,9 +3855,9 @@ document.addEventListener('submit',ev=>{const f=ev.target.dataset.form;if(!f)ret
   if(fuelish&&isFinite(priceV)&&priceV>0){carData.info.prices=Object.assign({},carData.info.prices||{},{[cat]:priceV})}
   if(S.form.id)carData.logs=carData.logs.map(x=>x.id===r.id?r:x);else carData.logs.push(r);
   carSort();saveCar();carMonth=d.slice(0,7);toast(S.form.id?'تم تعديل السجل':'تمت إضافة السجل');S.modal=null;render();return}
- if(f==='entity'){const name=$('#f-name').value.trim();if(!name)return;const phone=$('#f-phone').value.trim(),notes=$('#f-notes').value.trim();
-  if(S.form.id){ledger.entities=ledger.entities.map(e=>e.id===S.form.id?{...e,name,phone,notes}:e)}
-  else{const open=parseFloat($('#f-open')?.value)||0,id=uid('ent');ledger.entities.push({id,type:S.tab,name,phone,notes,createdAt:new Date().toISOString()});if(open>0)ledger.transactions.push({id:uid('tx'),entityId:id,type:'add_debt',amount:open,date:today(),note:'رصيد افتتاحي سابق',createdAt:new Date().toISOString()})}
+ if(f==='entity'){const name=$('#f-name').value.trim();if(!name)return;const phone=$('#f-phone').value.trim(),notes=$('#f-notes').value.trim(),code=String(($('#f-code')||{}).value||'').trim();
+  if(S.form.id){ledger.entities=ledger.entities.map(e=>e.id===S.form.id?{...e,name,phone,notes,code}:e)}
+  else{const open=parseFloat($('#f-open')?.value)||0,id=uid('ent');ledger.entities.push({id,type:S.tab,name,phone,notes,code,createdAt:new Date().toISOString()});if(open>0)ledger.transactions.push({id:uid('tx'),entityId:id,type:'add_debt',amount:open,date:today(),note:'رصيد افتتاحي سابق',createdAt:new Date().toISOString()})}
   saveLedger();toast(S.form.id?'تم تحديث البيانات بنجاح':'تمت الإضافة بنجاح');S.modal=null;render()}
  if(f==='tx'){const amt=parseFloat($('#f-amt').value),date=$('#f-date').value;if(!isFinite(amt)||amt<=0||!date)return;const note=$('#f-note').value.trim();
   if(S.form.id)ledger.transactions=ledger.transactions.map(t=>t.id===S.form.id?{...t,type:S.form.type,amount:amt,date,note}:t);
