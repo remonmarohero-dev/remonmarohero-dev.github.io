@@ -1,7 +1,7 @@
 {
- "code": 182,
+ "code": 183,
  "file": "web/act5.html",
- "src_sha256": "b6b47c8503c0c869cebb7384013022a43beb842952b1f104afd007e2f7c38342",
- "note": "Daftar's own copy of the activities program (code 182) - byte-identical; buses card, supplier code in مديونية الأنشطة, merge fix",
- "at": "2026-12-23T22:54:52+02:00"
+ "src_sha256": "8d71fa6f4c5c4f071afe3b3b58f005e518ad52d1561258f2b87e1d14e8425105",
+ "note": "Daftar's own copy of the activities program (code 183) - byte-identical; last two المدينية labels renamed to مديونية الأنشطة",
+ "at": "2026-12-23T22:58:21+02:00"
 }
