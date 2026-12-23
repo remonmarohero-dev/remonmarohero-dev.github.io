@@ -687,6 +687,8 @@ function sumOf(a){
   t.net=t.inc+t.add+t.settle-t.exp;
   return t;
 }
+function openOf(a){const v=+(a&&a.open);return Math.round((isFinite(v)?v:0)*100)/100}
+function openAll(){let s=0;(DATA.acts||[]).forEach(function(a){s+=openOf(a)});return Math.round(s*100)/100}
 function totalsFor(a){const t=sumOf(a);return {i:t.inc+t.add+t.settle,o:t.exp,n:t.net}}
 function grand(){let i=0,o=0;DATA.acts.forEach(a=>{const t=totalsFor(a);i+=t.i;o+=t.o});return {i:i,o:o,n:i-o}}
 /* مقارنة إجمالي القيود بإجمالي الميزانية — عشان أي قيد مسمعش يبان */
@@ -700,17 +702,17 @@ function jCompare(){
     if(mon&&d.slice(0,7)!==mon)return;
     const v=entVals(r.e);j+=v.inc+v.add+v.settle+v.exp;
   });
-  let bInc=0,bExp=0,elecS=0,pctS=0,addS=0,hidS=0;
+  let bInc=0,bExp=0,elecS=0,pctS=0,addS=0,hidS=0,openS=0;
   DATA.acts.forEach(function(a){
     const t=sumOf(a);
     const pctAmt=pctAmtBudget(a,t);
     const elec=elShareBudget(a);
     if(AH[a.id]){hidS+=t.inc+t.add+t.settle+t.exp;return}
-    bInc+=t.inc;bExp+=t.exp+t.settle+pctAmt+elec;
+    bInc+=t.inc+openOf(a);openS+=openOf(a);bExp+=t.exp+t.settle+pctAmt+elec;
     elecS+=elec;pctS+=pctAmt;addS+=t.add;
   });
   const b=bInc+bExp;
-  return {j:r2(j),b:r2(b),d:r2(b-j),elec:r2(elecS),pct30:r2(pctS),adds:r2(addS),hidden:r2(hidS),mon:mon,bInc:r2(bInc),bExp:r2(bExp)};
+  return {j:r2(j),b:r2(b),d:r2(b-j),elec:r2(elecS),pct30:r2(pctS),adds:r2(addS),hidden:r2(hidS),open:r2(openS),mon:mon,bInc:r2(bInc),bExp:r2(bExp)};
 }
 function toast(t){try{if(window.SAVEERR&&/✓/.test(String(t)))return}catch(e){}const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 function months(){const s=new Set();DATA.acts.forEach(a=>(a.entries||[]).forEach(e=>{if(e.date)s.add(String(e.date).slice(0,7))}));return [...s].sort().reverse()}
@@ -869,10 +871,11 @@ function actView(){
   const pct=(+a.pct||0), elec=+a.elec||0;
   return editCardHtml()+`<div class="card"><h2>${bdg(a)}<span id="actName">${esc(a.name)}</span>
      <span style="flex:1"></span>
+     <button class="btn sm" data-act="qadd" data-id="${esc(a.id)}">＋ قيد جديد</button>
      <button class="btn ghost sm" data-act="rename">تعديل الاسم</button>
      <button class="btn danger sm" data-act="delact">حذف النشاط</button></h2>
-    <p class="hint">الإدخال من شاشة القيود بس — اختار النشاط هناك والقيد يترحّل لوحده على الشاشة دي.</p>
-  </div>`+actSummaryCard(a)+`${budgetEntriesCard(a.id)}`+
+    <p class="hint">تقدر تضيف قيد على النشاط ده من هنا بالزرار «＋ قيد جديد»، أو من شاشة القيود — الاتنين بيروحوا نفس المكان.</p>
+  </div>`+(FORM.qopen===a.id?quickEntryCard(a):'')+actSummaryCard(a)+`${budgetEntriesCard(a.id)}`+
   `<div class="card"><h2>${esc(a.name)} — متابعة ${VIEW.month?'شهر '+arMonth(VIEW.month):'كل الشهور'}</h2>
     <div class="monthbar noprint"><button class="btn ghost sm" data-act="rpt" data-scope="${esc(a.id)}">تقرير مفصل / طباعة</button><select id="mSel">
       <option value="">كل الشهور</option>
@@ -892,21 +895,50 @@ function actView(){
       <td><button class="del" data-act="del" data-eid="${esc(e.id)}">✕</button></td>
     </tr>`}).join(''):`<tr><td colspan="9" class="empty">${(allList.length&&bndFiltered())?'مفيش حركات مطابقة للفلتر':'مفيش حركات لسه — ابدأ من الفورم فوق'}</td></tr>`}
     </tbody>
-    <tfoot><tr class="totrow"><td colspan="3">الإجمالي</td><td class="num in">${fmt(t.inc)}</td><td class="num">${fmt(t.add)}</td><td class="num">${fmt(t.settle)}</td><td class="num out">${fmt(t.exp)}</td><td class="num">${fmt(t.net)}</td><td></td></tr></tfoot>
+    <tfoot><tr class="totrow"><td colspan="3">الإجمالي</td><td class="num in">${fmt(t.inc)}</td><td class="num">${fmt(t.add)}</td><td class="num">${fmt(t.settle)}</td><td class="num out">${fmt(t.exp)}</td><td class="num">${fmt(t.net)}</td><td></td></tr>
+    <tr><td colspan="7" style="font-weight:800">+ رصيد افتتاحي</td><td class="num" style="font-weight:900">${fmt(openOf(a))}</td><td></td></tr>
+    <tr><td colspan="7" style="font-weight:900;background:#eff6ff">الرصيد الحالي (الصافي + الافتتاحي)</td><td class="num" style="font-weight:900;background:#eff6ff">${fmt(t.net+openOf(a))}</td><td style="background:#eff6ff"></td></tr></tfoot>
     </table></div>
   </div>`+
   `<div class="card"><h2>إعدادات النشاط في الميزانية</h2>
     <div class="form entryForm">
       <div><label>النسبة %</label><input type="number" id="pct" value="${pct}"></div>
       <div><label>الكهرباء</label><input type="number" id="elec" value="${elec}"></div>
+      <div><label>رصيد افتتاحي</label><input type="number" id="aopen" inputmode="decimal" placeholder="0" value="${openOf(a)||''}"></div>
       <div class="full"><button class="btn ghost" data-act="saveact">حفظ الإعدادات</button></div>
     </div>
     <p class="hint">النسبة بتتحسب على إيراد النشاط وبتظهر في بند المصروفات بالميزانية. وهي نفس النسبة اللي في جدول نسبة الأرباح.</p>
+    <p class="hint">الرصيد الافتتاحي رقم ثابت لكل نشاط: بيتحسب في إجمالي إيرادات النشاط وفي الميزانية، وبيظهر في «الرصيد الحالي» هنا وفي شاشة النشاط.</p>
+  </div>`;
+}
+function quickEntryCard(a){
+  const opt=`<select id="jAct" style="display:none"><option value="${esc(a.id)}" selected>${esc(a.name)}</option></select>`;
+  return `<div class="card" style="border:2px solid var(--blue2,#2563eb)"><h2 style="display:flex;align-items:center;gap:.4rem">قيد جديد على ${esc(a.name)}
+    <span style="flex:1"></span><button class="btn ghost sm" data-act="qclose">إغلاق ✕</button></h2>
+    <div class="form entryForm">
+      <div><label>المبلغ</label><input type="number" id="jAmt" inputmode="decimal" placeholder="0" value="${FORM.amt!==undefined?esc(String(FORM.amt)):''}"></div>
+      <div><label>التاريخ</label><input type="date" id="jDt" value="${FORM.dt?esc(String(FORM.dt)):today()}"></div>
+      <div><label>رقم الإيصال</label><input id="jRec" placeholder="اختياري" value="${FORM.rec!==undefined?esc(String(FORM.rec)):''}"></div>
+      <div class="full"><label>البيان</label><input id="jNote" placeholder="مثال: مبيعات الصبح" value="${FORM.note!==undefined?esc(String(FORM.note)):''}"></div>
+      ${opt}
+      <div><label>نوع القيد</label><div class="seg">
+        <button data-act="jtype" data-t="in" class="${FORM.type==='in'?'on':''}">وارد</button>
+        <button data-act="jtype" data-t="out" class="${FORM.type==='out'?'on':''}">منصرف</button>
+      </div></div>
+      <div class="full" id="jItemWrap" style="${FORM.type==='out'?'':'display:none'}"><label>بند المصروف</label>
+        <select id="jItem">${items().map(n=>`<option ${FORM.item===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="full" id="jITypeWrap" style="${FORM.type==='in'?'':'display:none'}"><label>نوع الإيراد</label>
+        <input id="jIType" list="incTypesDL2" placeholder="اكتب نوع الإيراد — مثال: تبرعات" value="${FORM.itype!==undefined?esc(String(FORM.itype)):''}">
+        <datalist id="incTypesDL2">${incItemList().map(t=>`<option value="${esc(t)}"></option>`).join('')}</datalist></div>
+      <div class="full"><button class="btn" data-act="jadd">ترحيل القيد</button></div>
+    </div>
+    <p class="hint">بيترحّل على ${esc(a.name)} وبيظهر في القيود وفي الميزانية على طول.</p>
   </div>`;
 }
 function actSummaryCard(a){
   const t=sumOf(a),pct=(+a.pct||0),pctAmt=pctAmtBudget(a,t),elec=elShareBudget(a),totExp=t.exp+t.settle+pctAmt+elec;
   const R=[];
+  R.push(['رصيد افتتاحي',fmt(openOf(a))]);
   if(aShow(a,'inc'))R.push([bl('inc'),fmt(t.inc)]);
   if(aShow(a,'totInc'))R.push([bl('totInc')+' '+a.name,fmt(t.inc)]);
   if(aShow(a,'exp'))R.push([bl('exp'),fmt(t.exp)]);
@@ -914,6 +946,7 @@ function actSummaryCard(a){
   if(aShow(a,'pct'))R.push([bl('pct')+' '+fmt(pct)+'%',fmt(pctAmt)]);
   if(aShow(a,'elec'))R.push([bl('elec'),fmt(elec)]);
   if(aShow(a,'totExp'))R.push([bl('totExp')+' '+a.name,fmt(totExp)]);
+  R.push(['الرصيد الحالي (بعد الافتتاحي)',fmt(t.net+openOf(a))]);
   if(!R.length)return '';
   return `<div class="card"><h2>ملخص النشاط</h2>${R.map(function(r){return `<div class="brow"><span>${esc(r[0])}</span><b>${r[1]}</b></div>`}).join('')}</div>`;
 }
@@ -1228,6 +1261,7 @@ function journalView(){
     if(c.elec)why.push('حصة الكهرباء '+fmt(c.elec));
     if(c.pct30)why.push('نسبة 30% '+fmt(c.pct30));
     if(c.hidden)why.push('قيود على أنشطة مخفية −'+fmt(c.hidden));
+    if(c.open)why.push('رصيد افتتاحي +'+fmt(c.open));
     if(c.adds)why.push('إضافات مش داخلة الميزانية −'+fmt(c.adds));
     return `<div class="card" style="padding:.7rem"><h2 style="margin-bottom:.5rem">مطابقة القيود بالميزانية</h2>
     <div class="kpi3">
@@ -2546,10 +2580,12 @@ function budgetXls(){
     DATA.acts.filter(a=>!AH[a.id]).forEach(a=>{
       const t=sumOf(a), pct=(+a.pct||0), pctAmt=pctAmtBudget(a,t), elec=elShareBudget(a);
       const totExpA=t.exp+t.settle+pctAmt+elec;
-      totInc+=t.inc;totExp+=totExpA;
+      const openA=openOf(a);
+      totInc+=t.inc+openA;totExp+=totExpA;
       const ri=rows.length+1;
       rows.push({h:22,c:[{v:a.name,s:13},{v:'',s:13},{v:'',s:13},{v:'',s:13},{v:'',s:13},{v:'',s:13}]});
       merges.push('A'+ri+':F'+ri);
+      if(openA)rows.push({c:[{v:'',s:6},{v:'رصيد افتتاحي',s:6},{v:openA,n:1,s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7}]});
       if(showB('inc')&&aShow(a,'inc'))rows.push({c:[{v:'',s:6},{v:bl('inc'),s:6},{v:t.inc,n:1,s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7}]});
       if(showB('totInc')&&aShow(a,'totInc'))rows.push({c:[{v:'',s:6},{v:bl('totInc')+' '+a.name,s:10},{v:t.inc,n:1,s:8},{v:'',s:7},{v:'',s:7},{v:'',s:7}]});
       if(showB('exp')&&aShow(a,'exp'))rows.push({c:[{v:'',s:6},{v:bl('exp'),s:6},{v:'',s:7},{v:t.exp,n:1,s:7},{v:'',s:7},{v:'',s:7}]});
@@ -2598,9 +2634,10 @@ function budgetView(){
   if(BORD==='desc')ordered.reverse();
   ordered.forEach(a=>{
     const t=sumOf(a);
+    const openA=openOf(a);
     const _ents=entriesOf(a);
     /* النشاط اللى مفيش عليه أرقام ولا قيود ميبانش فى الميزانية خالص */
-    if(!_ents.length&&(t.inc+t.add+t.settle+t.exp)===0)return;
+    if(!_ents.length&&(t.inc+t.add+t.settle+t.exp)===0&&!openA)return;
     const pct=(+a.pct||0);
     const pctAmt=pctAmtBudget(a,t);
     const elec=elShareBudget(a);
@@ -2608,7 +2645,7 @@ function budgetView(){
     const metPct=Math.max(0,+a.metpct||0);
     const metBase=t.inc-totExpA;
     const metAmt=Math.round(metBase*metPct)/100;
-    totInc+=t.inc;totExp+=totExpA;totMet+=metAmt;
+    totInc+=t.inc+openA;totExp+=totExpA;totMet+=metAmt;
     /* سطر لكل بند فيه قيود — إيراد باسم نوع الإيراد، ومصروف باسم البند */
     const incMap=new Map(), expMap=new Map();
     _ents.forEach(function(e){
@@ -2623,8 +2660,9 @@ function budgetView(){
     const setLbl=bl('settle');
     const iRows=[...incMap.entries()].map(function(kv){return `<div class="bgrow"><span>${esc(kv[0])}</span><b>${fmt(kv[1])}</b></div>`}).join('');
     const eRows=[...expMap.entries()].filter(function(kv){return !(kv[0]===setLbl&&!showB('settle'))}).map(function(kv){return `<div class="bgrow"><span>${esc(kv[0])}</span><b>${fmt(kv[1])}</b></div>`}).join('');
-    const iTot=(t.inc+t.add);
-    const iC=(showInc?iRows:'')+((showInc&&iRows)||iTot?`<div class="bgrow tot"><span>${bl('totInc')}</span><b>${fmt(iTot)}</b></div>`:'');
+    const iTot=(t.inc+t.add+openA);
+    const openRow=openA?`<div class="bgrow open"><span>رصيد افتتاحي</span><b>${fmt(openA)}</b></div>`:'';
+    const iC=openRow+(showInc?iRows:'')+((showInc&&iRows)||iTot?`<div class="bgrow tot"><span>${bl('totInc')}</span><b>${fmt(iTot)}</b></div>`:'');
     const eC=(showExp?eRows:'')+((showExp&&eRows)||totExpA?`<div class="bgrow tot"><span>${bl('totExp')}</span><b>${fmt(totExpA)}</b></div>`:'');
     const mC=`<div class="bgrow metp"><span>النسبة %</span><input class="metin" type="number" inputmode="decimal" value="${metPct||''}" placeholder="0" onchange="setMetPct('${esc(a.id)}',this.value)"></div>
       <div class="bgrow tot"><span>نسبة المطرانية</span><b style="color:${metAmt<0?'var(--bad)':'var(--ok)'}">${fmt(metAmt)}</b></div>`;
@@ -4213,6 +4251,8 @@ document.addEventListener('click',ev=>{
   else if(a==='trashpurge'){trashPurge(t.dataset.id)}
   else if(a==='trashempty'){trashEmpty()}
   else if(a==='tab:journal'||a==='tab:home'||a==='tab:debts'||a==='tab:budget'||a==='tab:kzn'){const v=a.split(':')[1];VIEW={v:v,id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='qadd'){FORM.qopen=t.dataset.id||VIEW.id;FORM.amt='';FORM.rec='';FORM.note='';FORM.dt=undefined;FORM.item=undefined;FORM.itype=undefined;FORM.type='in';render();window.scrollTo(0,0)}
+  else if(a==='qclose'){FORM.qopen=null;render()}
   else if(a==='jtype'){jCapture();FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
   else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
@@ -4444,9 +4484,10 @@ function addEntry(){
 }
 function saveActSettings(){
   const a=actById(VIEW.id);if(!a)return;
-  const p=$('#pct'),e=$('#elec');
+  const p=$('#pct'),e=$('#elec'),ob=$('#aopen');
   a.pct=p?Math.max(0,parseFloat(p.value)||0):0;
   a.elec=e?Math.abs(parseFloat(e.value)||0):0;
+  if(ob){const ov=parseFloat(String(ob.value||'').replace(',','.'));a.open=isFinite(ov)?Math.round(ov*100)/100:0}
   a.u=Date.now();save();render();toast('اتحفظت إعدادات النشاط ✓');
 }
 function delEntry(eid){
