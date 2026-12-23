@@ -2999,8 +2999,27 @@ async function syTok(){
   if(t.exp>Date.now()+60000)return t.at;
   throw new Error('انتهت الجلسة — سجّل دخول تاني');
 }
+const IS_ANDROID=(function(){try{return !!(window.AndroidBridge)||location.protocol==='file:'}catch(e){return false}})();
+let _andSec='';
+function andSecSync(){
+  try{
+    if(_andSec)return _andSec;
+    if(!IS_ANDROID)return '';
+    try{if(window.AndroidBridge&&window.AndroidBridge.clientSecret){const _s=String(AndroidBridge.clientSecret()||'');if(_s){_andSec=_s;return _s}}}catch(e){}
+    try{
+      const _x=new XMLHttpRequest();_x.open('GET','file:///android_asset/index.html',false);_x.send(null);
+      const _t=String(_x.responseText||'');const _m=/SYNC_SEC='([^']{20,})'/.exec(_t);
+      const _c=/SYNC_CID='([^']{20,})'/.exec(_t);
+      /* المفتاح لازم يكون لنفس التطبيق: لو الأصل بتاع برنامج تانى ما نستخدموش */
+      if(_m&&_m[1]&&_c&&_c[1]===SYNC_CID){_andSec=_m[1];return _andSec}
+    }catch(e){}
+    return ''
+  }catch(e){return ''}
+}
+function devSecret(){try{return (typeof SYNC_SEC!=='undefined'&&SYNC_SEC)?SYNC_SEC:andSecSync()}catch(e){return andSecSync()}}
 function gisLoad(){return new Promise(function(res,rej){if(window.google&&google.accounts&&google.accounts.oauth2)return res();var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=res;sc.onerror=function(){rej(new Error('gis script'))};document.head.appendChild(sc);});}
 async function syDevice(){
+  if(IS_ANDROID)throw new Error('الدخول على الموبايل بكود الجهاز — مش من المتصفح');
   await gisLoad();
   return await new Promise(function(res,rej){
     try{
@@ -3019,6 +3038,8 @@ async function syFind(at){
 }
 /* دخول الجهاز من الصفحة نفسها: بيكمّل بنفس الكود وبيتجاهل أى فشل شبكة لحد ما الكود ينتهى */
 async function syDevicePage(){
+  const SEC=devSecret();
+  if(!SEC)throw new Error('مفتاح الدخول مش موجود على الجهاز — نزّل نسخة البرنامج الجديدة من الموقع');
   const r=await fetch('https://oauth2.googleapis.com/device/code',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:new URLSearchParams({client_id:SYNC_CID,scope:SYSC})});
   const d=await r.json().catch(()=>({}));
@@ -3032,7 +3053,7 @@ async function syDevicePage(){
     await new Promise(function(x){setTimeout(x,every)});
     try{
       const t=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body:new URLSearchParams({client_id:SYNC_CID,client_secret:SYNC_SEC,device_code:dev,grant_type:'urn:ietf:params:oauth:grant-type:device_code'})});
+        body:new URLSearchParams({client_id:SYNC_CID,client_secret:SEC,device_code:dev,grant_type:'urn:ietf:params:oauth:grant-type:device_code'})});
       const j=await t.json().catch(function(){return {}});
       if(t.ok&&j.access_token){
         SY.tok={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000};
@@ -3689,7 +3710,7 @@ async function pageUpdate(tries){
   }
   return last;
 }
-const APPCODE=165;
+const APPCODE=166;
 async function pageUpdateOnce(){
   try{
     if(/remonmarohero-dev\.github\.io$/.test(location.hostname))return 'current'; /* نسخة الويب دايماً الأحدث */
@@ -3959,7 +3980,7 @@ async function pinForgot(){
   FORGOT.busy=true;FORGOT.err='';FORGOT.msg='بنتحقق من حساب جوجل…';PINERR='';render();
   try{
     if(!(SY&&SY.tok)){
-      const impl=(typeof SYNC_SEC!=='undefined'&&SYNC_SEC)?syDevicePage:syDevice;
+      const impl=(IS_ANDROID||(typeof SYNC_SEC!=='undefined'&&SYNC_SEC))?syDevicePage:syDevice;
       const ok=await impl();
       if(!ok){FORGOT.err='الدخول محتاج نت — جرّب تانى والنت شغال';return}
       try{await syEmail()}catch(e){}
@@ -4592,7 +4613,7 @@ document.addEventListener('click',ev=>{
     (async function(){
       for(let i=0;i<3;i++){
         try{
-          const impl=(typeof SYNC_SEC!=='undefined'&&SYNC_SEC)?syDevicePage:syDevice;
+          const impl=(IS_ANDROID||(typeof SYNC_SEC!=='undefined'&&SYNC_SEC))?syDevicePage:syDevice;
           const ok=await impl();
           if(!ok){render();return}
           SY.msg='تم الدخول ✓';SY.err='';sySave();try{await syEmail()}catch(e){};try{await accProveOwner()}catch(e){};await accLoad();GATE=await gateEval();render();try{await sySync(true)}catch(e){}render();
