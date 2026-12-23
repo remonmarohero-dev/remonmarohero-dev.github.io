@@ -3689,6 +3689,7 @@ async function pageUpdate(tries){
   }
   return last;
 }
+const APPCODE=165;
 async function pageUpdateOnce(){
   try{
     if(/remonmarohero-dev\.github\.io$/.test(location.hostname))return 'current'; /* نسخة الويب دايماً الأحدث */
@@ -3697,7 +3698,7 @@ async function pageUpdateOnce(){
     const j=await r.json();
     const v=+j.code||0;if(!v)return false;
     const curPage=+localStorage.getItem('act5_page_code_v1')||0;
-    if(v<=curPage)return 'current';
+    if(v<=Math.max(curPage,APPCODE))return 'current';
     if(badCodes().indexOf(v)>=0)return 'skip'; /* نسخة عملت مشكلة قبل كده */
     const src=String(j.app||'https://remonmarohero-dev.github.io/activities/web/');
     let t=await (await fetch(src+'?h='+v,{cache:'no-store'})).text();
@@ -4842,10 +4843,7 @@ async function gateBoot(){
   if(!BOOTED){BOOTED=true;GATE=quick;render();}
   else if(quick!==GATE){GATE=quick;render();}
   try{const _s=ssoTok();if(_s&&!(SY.tok&&SY.tok.at&&SY.tok.exp>=_s.exp)){SY.tok={at:_s.at,exp:_s.exp};sySave()}}catch(e){}
-  try{await withT(cfgLoad(),4000)}catch(e){}
-  try{await withT(dcfgLoad(),4000)}catch(e){}
-  try{await withT(accLoad(),3000)}catch(e){}
-  try{if(!ACC)await withT(accLoad(),2000)}catch(e){}
+  try{await Promise.all([withT(cfgLoad(),3000),withT(dcfgLoad(),3000),withT(accLoad(),2500)])}catch(e){}
   if(SY&&SY.tok){try{await withT(syEmail(),3000)}catch(e){};try{if(!isOwnerDevice())await withT(accProveOwner(),4000)}catch(e){}}
   const after=gateSafe();
   if(after!==GATE){GATE=after;render()}
@@ -4911,7 +4909,10 @@ setTimeout(gateBoot,300);
   window.addEventListener('beforeprint',function(){try{sync()}catch(e){}});
 })();
 try{pageSelfCheck()}catch(e){}
-setTimeout(function(){try{pageUpdate()}catch(e){}},4000);
+setTimeout(function(){try{
+  const _k='act5_updchk_v1',_last=+localStorage.getItem(_k)||0;
+  if(Date.now()-_last>300000){localStorage.setItem(_k,String(Date.now()));pageUpdate()}
+}catch(e){}},4000);
 setTimeout(function(){try{pageUpdate()}catch(e){}},25000);
 window.addEventListener('online',function(){try{pageUpdateSoon()}catch(e){}});
 try{applyChurch()}catch(e){}
