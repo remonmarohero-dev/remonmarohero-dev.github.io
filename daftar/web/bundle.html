@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261223a">
+<meta name="daftar-build" content="20261223b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -1912,7 +1912,7 @@ function carXls(){const V=carView();if(!V.sel.length&&!V.rsel.length){toast('ل�
  const mk=Object.keys(V.months).sort().reverse().map(k=>{const M=V.months[k];return`<tr><td>${esc(k)}</td>${CARCATS.map(c=>`<td>${M.c[c[0]]||0}</td>`).join('')}<td><b>${M.t}</b></td><td>${M.r||0}</td><td><b>${(M.r||0)-M.t}</b></td></tr>`}).join('');
  const rr=V.rsel.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.d)}</td><td>${esc(r.desc)}</td><td>${r.amt}</td></tr>`).join('');
  download('\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><h2>'+esc(snm('car'))+''+(i.plate?' - '+esc(i.plate):'')+'</h2><p>تاريخ الترخيص: '+esc(i.lic||'-')+' | انتهاء الترخيص: '+esc(i.exp||'-')+'</p><h3>السجلات '+(carAll?'(كل الشهور)':'- '+esc(carMonthLabel(carMonth)))+`</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>م</th><th>التاريخ</th><th>الوقت</th><th>العداد (كم)</th><th>النوع</th><th>اللترات / المتر</th><th>سعر الوحدة</th><th>الوصف</th><th>الفني / المكان</th><th>التكلفة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#e0e7ff;font-weight:bold"><td colspan="9">الإجمالي</td><td>${V.all}</td></tr></tfoot></table><h3>الإيرادات</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#166534;color:#fff"><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rr}</tbody><tfoot><tr style="background:#dcfce7;font-weight:bold"><td colspan="3">إجمالي الإيرادات</td><td>${V.rall}</td></tr></tfoot></table>${(function(){const F=carFuelData();if(!F.res.length)return '<h3>مقارنة البنزين والغاز</h3><p>محتاج 4 سجلات على الأقل (تعبئتين من كل نوع) عشان المقارنة تطلع.</p>';const rr2=F.res.map(r=>'<tr><td>'+esc(r.label)+'</td><td>'+Math.round(r.dist)+'</td><td>'+(+r.lit.toFixed(2))+'</td><td>'+(+r.per.toFixed(2))+'</td><td>'+(+r.cpk.toFixed(3))+'</td><td>'+(Math.round(r.cost*100)/100)+'</td></tr>').join('');return '<h3>مقارنة البنزين والغاز</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead><tr><th>النوع</th><th>المسافة (كم)</th><th>الكمية</th><th>الاستهلاك (كم/وحدة)</th><th>التكلفة لكل كم</th><th>التكلفة الكلية</th></tr></thead><tbody>'+rr2+'</tbody></table>'})()}<h3>الملخص الشهري (مصاريف حسب النوع، الإيرادات، الصافي)</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>الشهر</th>${CARCATS.map(c=>'<th>'+c[2]+'</th>').join('')}<th>إجمالي المصاريف</th><th>الإيرادات</th><th>الصافي</th></tr></thead><tbody>${mk}</tbody></table></body></html>`,'application/vnd.ms-excel;charset=utf-8','مصاريف_السيارة_'+today()+'.xls');toast('تم حفظ ملف Excel')}
-const SYK='daftar_sync_v1';let sy=ld(SYK,{});sy={h:{},t:{},dead:{},tok:null,last:0,fid:'',init:false,...sy,busy:false};
+const SYK='daftar_sync_v1';let sy=ld(SYK,{});sy={h:{},t:{},dead:{},deadH:{},tok:null,last:0,fid:'',init:false,...sy,busy:false};
 const DAF_DIRNAME='الدفتر', DAF_BKNAME='النسخ الاحتياطية', DAF_CODENAME='الكود والنسخة', DAF_OLDNAME='النسخ القديمة';
 const DAF_DIRS_K='daftar_dirs_v1', DAF_MIG_K='daftar_mig_v1';
 function dafDirs(){try{return JSON.parse(localStorage.getItem(DAF_DIRS_K)||'{}')||{}}catch(e){return {}}}
@@ -1991,6 +1991,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 const OWNER_EMAIL='remon.marohero@gmail.com';
 const canTheme=()=>!!(sy.tok&&sy.email&&sy.email.toLowerCase()===OWNER_EMAIL);
 async function syWho(at){try{const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+at}});if(!r.ok)return;const j=await r.json(),e=j&&j.user&&j.user.emailAddress;if(e&&e!==sy.email){sy.email=e;sySave();render();try{rgSync()}catch(x){}}}catch{}}
+function syNeedLogin(){try{var t=sy.tok;if(!t)return true;if(t.at&&t.exp>Date.now()+120000)return false;if(t.rt&&syncCred().sec)return false;return true}catch(e){return true}}
 const sySave=()=>{try{localStorage.setItem(SYK,JSON.stringify({...sy,busy:false}))}catch{}try{if(sy.tok)localStorage.setItem(SYT,JSON.stringify(sy.tok))}catch{}};
 function syHash(v){const t=JSON.stringify(v);if(typeof t!=='string')return 'u:'+String(v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length}
 const syHas=k=>{try{return localStorage.getItem(k)!==null}catch{return false}};
@@ -1999,7 +2000,7 @@ function sySnap(){const m={};ledger.entities.forEach(e=>m['e:'+e.id]=e);ledger.t
  bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{if(distLogAll().length)m.dlog=distLogAll()}catch(e){}return m}
 const syDel=k=>/^(e|t|h1|h2|c|r|bk):/.test(k);
 function syStamp(snap){const now=Date.now(),base=sy.init?now:1;for(const k in snap){const h=syHash(snap[k]);if(sy.h[k]!==h){sy.h[k]=h;sy.t[k]=base;delete sy.dead[k]}}
- for(const k in sy.h){if(!(k in snap)){delete sy.h[k];delete sy.t[k];if(syDel(k)&&sy.init)sy.dead[k]=now}}}
+ for(const k in sy.h){if(!(k in snap)){if(syDel(k)&&sy.init){sy.deadH=sy.deadH||{};sy.dead[k]=now;sy.deadH[k]=sy.h[k]}delete sy.h[k];delete sy.t[k]}}}
 function syApply(k,r){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),id=i<0?'':k.slice(i+1);const up=(a,x,key)=>{const j=a.findIndex(y=>String(y.id)===id);if(r.d){if(j>=0)a.splice(j,1)}else if(j>=0)a[j]=r.v;else a.push(r.v)};
  if(p==='e'){up(ledger.entities);ledger.entities.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')))}
  else if(p==='t'){up(ledger.transactions);ledger.transactions.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')))}
@@ -2022,12 +2023,14 @@ function sySaveAll(){saveCar();saveLedger();saveCash(1);saveCash(2);saveTheme();
 function gisReady(){try{return !!(window.google&&google.accounts&&google.accounts.oauth2&&google.accounts.oauth2.initTokenClient)}catch(e){return false}}
 function gisToken(silent){return new Promise(function(res,rej){
  if(!gisReady())return rej(new Error('nogis'));
+ var done=false,to=setTimeout(function(){if(!done){done=true;rej(new Error('gis_timeout'))}},silent?12000:120000);
  try{
   var c=google.accounts.oauth2.initTokenClient({client_id:GIS_CID,scope:SYSC,callback:function(r){
+   if(done)return;done=true;clearTimeout(to);
    if(r&&r.access_token){var t=sy.tok||{};t.at=r.access_token;t.exp=Date.now()+((+r.expires_in||3600)*1000);sy.tok=t;sySave();res(r.access_token)}
    else rej(new Error((r&&r.error)||'auth'))}});
   c.requestAccessToken(silent?{prompt:''}:{prompt:'consent'});
- }catch(e){rej(e)}})}
+ }catch(e){if(!done){done=true;clearTimeout(to);rej(e)}}})}
 async function syTok(){const t=sy.tok;if(!t)throw new Error('noauth');if(t.at&&t.exp>Date.now()+60000)return t.at;
  if(!t.rt||!syncCred().sec){try{const g=await gisToken(true);t.at=g;t.exp=Date.now()+3500000;try{sySave()}catch(e){}return g}catch(e){}throw new Error('noauth')}
  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:syncCred().id,client_secret:syncCred().sec,refresh_token:t.rt,grant_type:'refresh_token'})});
@@ -2985,19 +2988,25 @@ async function bkRestore(id,nm){
   for(const k in doc.records)syApply(k,{v:doc.records[k]});
   sySaveAll();syStamp(sySnap());sySave();S.bk=null;toast('تم استرجاع النسخة');render();syncNow(true)}
  catch(e){S.bk={st:'err',msg:'فشل الاسترجاع ('+e.message+')'};render()}}
-async function syncNow(manual){if(sy.busy||!sy.tok)return;if(!navigator.onLine){if(manual)toast('لا يوجد إنترنت الآن، هتتزامن تلقائياً لما يرجع');return}
+async function syncNow(manual){if(sy.busy)return;
+ if(!sy.tok){if(manual){toast('سجّل الدخول بجوجل الأول عشان المزامنة تشتغل');try{S.modal='sync';render()}catch(e){}}return}
+ if(!navigator.onLine){if(manual)toast('لا يوجد إنترنت الآن، هتتزامن تلقائياً لما يرجع');return}
  sy.busy=true;S.syMsg='جاري المزامنة...';if(S.modal==='sync')render();
  try{const at=await syTok();if(!sy.email)await syWho(at);const snap=sySnap();syStamp(snap);
   const fid=await syFind(at);let remote={records:{}};if(fid)remote=await syGet(at,fid);
   const out={},apply=[],keys=new Set([...Object.keys(remote.records),...Object.keys(snap),...Object.keys(sy.dead)]);let push=!fid;const cut=Date.now()-90*864e5;
   for(const k of keys){const r=remote.records[k],l=(k in snap)?{t:sy.t[k]||1,v:snap[k]}:(sy.dead[k]?{t:sy.dead[k],d:1}:null);
-   const w=!r?l:!l?r:(l.t>r.t?l:r);if(!w)continue;if(w.d&&w.t<cut)continue;out[k]=w;
+   let w=!r?l:!l?r:(l.t>r.t?l:r);
+   /* الحذف بيكسب لو الطرف التاني ما اتعدلش من آخر مزامنة — بيمنع رجوع المحذوف لو ساعة جهاز مقدّمة */
+   if(r&&r.d&&l&&!l.d&&sy.h[k]&&sy.h[k]===syHash(l.v))w=r;
+   else if(l&&l.d&&r&&!r.d&&sy.deadH&&sy.deadH[k]&&sy.deadH[k]===syHash(r.v))w=l;
+   if(!w)continue;if(w.d&&w.t<cut)continue;out[k]=w;
    if(w===r&&syDiff(l,r))apply.push([k,r]);else if(w===l&&syDiff(l,r))push=true}
-  if(apply.length){apply.forEach(([k,r])=>syApply(k,r));sySaveAll();const s2=sySnap();apply.forEach(([k,r])=>{if(r.d){delete sy.h[k];delete sy.t[k];sy.dead[k]=r.t}else{const nv=s2[k];if(nv===undefined){delete sy.h[k];delete sy.t[k];delete sy.dead[k]}else{sy.h[k]=syHash(nv);sy.t[k]=r.t;delete sy.dead[k]}}})}
+  if(apply.length){apply.forEach(([k,r])=>syApply(k,r));sySaveAll();const s2=sySnap();apply.forEach(([k,r])=>{if(r.d){if(sy.h[k]){sy.deadH=sy.deadH||{};sy.deadH[k]=sy.h[k]}delete sy.h[k];delete sy.t[k];sy.dead[k]=r.t}else{const nv=s2[k];if(nv===undefined){delete sy.h[k];delete sy.t[k];delete sy.dead[k]}else{sy.h[k]=syHash(nv);sy.t[k]=r.t;delete sy.dead[k]}}})}
   sy.init=true;for(const k in sy.dead)if(sy.dead[k]<cut)delete sy.dead[k];
   if(push)sy.fid=await syPut(at,fid,{v:1,records:out});else sy.fid=fid;
   sy.last=Date.now();updCheck(false);try{await dafEnsureDirs(at)}catch(e){};try{await syBackup(at)}catch{};try{await dafMigrate(at)}catch(e){};try{var _xr=await syXlsxRead(at);if(_xr&&_xr.ok&&(_xr.upd||_xr.add||_xr.del)){toast('تحديث من الشيت: تعديل '+_xr.upd+'، إضافة '+_xr.add+'، حذف '+_xr.del);bgRender()}}catch(e){};try{syXlsx(at)}catch(e){};try{await dafReadme(at)}catch(e){}S.syMsg='تمت المزامنة ✓';S.syErr='';sySave();if(manual)toast('تمت المزامنة'+(apply.length?` (${apply.length} تحديث من الجهاز الآخر)`:''));if(apply.length)bgRender()}
- catch(e){S.syErr=e.message==='retry'?'':e.message==='expired'?'انتهت صلاحية الدخول، سجّل الدخول من جديد':(e.message==='noauth'?'':'تعذرت المزامنة ('+e.message+')');S.syMsg='';if(manual&&S.syErr)toast(S.syErr)}
+ catch(e){S.syErr=e.message==='retry'?'':e.message==='expired'?'انتهت صلاحية الدخول، سجّل الدخول من جديد':(e.message==='noauth'?'الدخول بحساب جوجل محتاج يتجدّد — اضغط «تسجيل الدخول بجوجل»':(e.message==='gis_timeout'?'جوجل ماردش على طلب الدخول — اضغط «تسجيل الدخول بجوجل»':'تعذرت المزامنة ('+e.message+')'));S.syMsg='';if(manual&&S.syErr)toast(S.syErr)}
  finally{sy.busy=false;if(S.modal==='sync'||S.view==='chooser')bgRender();if(S.patchPending){S.patchPending=0;setTimeout(()=>{try{location.reload()}catch(e){patchRun()}},700)}}}
 function syncCred(){try{var c=(typeof CFG!=='undefined'&&CFG&&CFG.sync)||null;return{id:SYNC_CID||(c&&c.cid)||'',sec:SYNC_SEC||(c&&c.sec)||''}}catch(e){return{id:SYNC_CID||'',sec:SYNC_SEC||''}}}
 async function syLogin(){S.sy={st:'load'};render();
@@ -3032,6 +3041,7 @@ function syModal(){const c=S.sy;let b='';if(sy.tok&&!sy.email&&!sy.wh){sy.wh=1;s
   if(c&&c.st==='wait')b=`${sy.prev?`<p class="muted" style="font-size:.8rem;margin-bottom:.4rem">الحساب السابق: <span dir="ltr">${esc(sy.prev)}</span>. اختار الحساب الجديد في الصفحة. بيانات الجهاز هتتدمج مع بيانات الحساب الجديد.</p>`:''}<p style="font-size:.9rem;margin-bottom:.6rem">١) افتح الرابط ده على أي متصفح (ممكن من نفس الجهاز):</p><p dir="ltr" style="text-align:center;font-weight:800;margin-bottom:.4rem"><a href="#" data-act="syopen" style="color:var(--accent)">${esc(c.url)}</a></p><p style="font-size:.9rem;margin:.6rem 0 .3rem">٢) اكتب الكود ده واختار حسابك ووافق:</p><div dir="ltr" style="text-align:center;font-size:2rem;font-weight:800;letter-spacing:.2rem;padding:.6rem;border:2px dashed var(--accent);border-radius:1rem;margin-bottom:.6rem">${esc(c.code)}</div><p class="muted hint" style="text-align:center">بنستنى موافقتك... الصفحة هتتحدث لوحدها</p><button class="btn" style="width:100%;margin-top:.5rem" data-act="sycopy">نسخ الكود</button><button class="btn ghost" style="width:100%;margin-top:.5rem" data-act="syopen">فتح الرابط</button>`;
   else if(c&&c.st==='load')b='<p class="muted" style="text-align:center">لحظة...</p>';
   else b=`${c&&c.st==='err'?`<p style="color:#dc2626;margin-bottom:.5rem;font-size:.85rem">تعذر الدخول بجوجل (${esc(c.msg||'خطأ')}) — جرّب تاني.</p>`:''}${S.syErr?`<p style="color:#dc2626;margin-bottom:.5rem;font-size:.85rem">${esc(S.syErr)}</p>`:''}${sy.why&&!sy.tok?`<p class="muted" style="font-size:.75rem;margin-bottom:.5rem">سبب آخر فصل: ${esc(sy.why)}</p>`:''}<p style="font-size:.9rem;margin-bottom:.7rem">اربط الجهاز بحساب جوجل بتاعك عشان بياناتك تتزامن بين الموبايل واللابتوب. البيانات بتتخزن في ملف واحد على Google Drive بتاعك.</p><button class="btn" style="width:100%" data-act="sylogin">تسجيل الدخول بجوجل</button>`}
+ else if(syNeedLogin())b=`<p style="font-size:.9rem;margin-bottom:.4rem">الدخول بحساب جوجل محتاج يتجدّد عشان المزامنة تشتغل.</p>${sy.email?`<p class="muted" dir="ltr" style="font-size:.8rem;margin-bottom:.5rem">${esc(sy.email)}</p>`:''}${S.syErr?`<p style="color:#dc2626;font-size:.85rem;margin-bottom:.5rem">${esc(S.syErr)}</p>`:''}<button class="btn" style="width:100%;margin-bottom:.5rem" data-act="sylogin">تسجيل الدخول بجوجل</button><button class="btn ghost" style="width:100%" data-act="sylogout">تسجيل الخروج من المزامنة</button>`;
  else b=`<p style="font-size:.9rem;margin-bottom:.4rem">✅ الجهاز متصل بحساب جوجل.</p><div style="border:1px solid #cbd5e1;border-radius:.6rem;padding:.5rem .7rem;margin-bottom:.6rem"><span class="muted" style="font-size:.75rem;display:block">حساب المزامنة الحالي</span><b dir="ltr" style="font-size:1rem;word-break:break-all">${sy.email?esc(sy.email):'جاري التحميل...'}</b></div><p class="muted" style="font-size:.85rem;margin-bottom:.6rem">آخر مزامنة: ${sy.last?esc(new Date(sy.last).toLocaleString('ar-EG')):'لسه'}</p>${S.syMsg?`<p style="font-size:.85rem;margin-bottom:.4rem">${esc(S.syMsg)}</p>`:''}${S.syErr?`<p style="color:#dc2626;font-size:.85rem;margin-bottom:.4rem">${esc(S.syErr)}</p>`:''}<button class="btn" style="width:100%;margin-bottom:.5rem" data-act="synow">🔄 مزامنة الآن</button><button class="btn" style="width:100%;margin-bottom:.5rem" data-act="bknow">💾 نسخ احتياطي دلوقتي</button><button class="btn ghost" style="width:100%;margin-bottom:.5rem" data-act="bkopen">🕘 النسخ الاحتياطية واسترجاع</button><button class="btn ghost" style="width:100%;margin-bottom:.5rem" data-act="sychange">✏️ تغيير حساب المزامنة</button><button class="btn ghost" style="width:100%" data-act="sylogout">تسجيل الخروج من المزامنة</button>${dafReadLine()}<p class="muted hint" style="margin-top:.5rem">المزامنة تلقائية كل دقيقتين، ونسخة احتياطية تلقائية كل ساعة (لو في تغيير) على Google Drive بتاعك، وبتشتغل بدون نت وتتزامن أول ما يرجع.</p>`;
  if(sy.tok&&S.bk)b=bkView();return modalShell('☁️ المزامنة (Google Drive)',b)}
 setInterval(()=>{if(sy.tok&&!sy.busy&&S.view!=='lock')syncNow(false)},120000);
@@ -3055,7 +3065,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}try{window.scrollTo(0,_wy);_lastView=S.view}catch(e){}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261223a',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261223b',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -3386,7 +3396,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'sylogin':syLogin();break;
  case'wlogin':S.modal='sync';syLogin();break;
  case'wskip':try{localStorage.setItem(WELK,'1')}catch{}S.view='lock';S.modal=null;render();break;
- case'synow':syncNow(true);break;
+ case'synow':{if(syNeedLogin()){syLogin()}else{syncNow(true)}break}
  case'bkopen':bkOpen();break;
  case'bknow':bkNow();break;
  case'bkclose':S.bk=null;render();break;
