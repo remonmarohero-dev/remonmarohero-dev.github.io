@@ -5,7 +5,7 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>قيود محاسبية</title>
+<title>الأنشطة</title>
 <meta name="theme-color" content="#1e3a8a">
 <style>
 :root{--blue:#1e3a8a;--blue2:#2563eb;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--ok:#059669;--bad:#e11d48;--card:#fff;--r:1rem;--rb:.75rem}
@@ -592,7 +592,7 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
 <body>
 
 <div class="topbar">
-  <div style="flex:1"><h1 id="ttl">قيود محاسبية</h1><div class="sub" id="sub">إيراد ومصروف لكل نشاط</div></div>
+  <div style="flex:1"><h1 id="ttl">الأنشطة</h1><div class="sub" id="sub">إيراد ومصروف لكل نشاط</div></div>
   <button class="ibtn" id="btnHome" data-act="home">الرئيسية</button>
   <button class="ibtn" id="btnBack" data-act="home" style="display:none">رجوع</button>
   <button class="ibtn" data-act="settings" title="الإعدادات">⚙️</button>
@@ -879,7 +879,7 @@ function menuView(){
   const linkCard=(SY&&SY.tok)?'':`<div class="card" style="padding:.75rem"><b>المزامنة</b><p class="hint">البيانات بتتزامن على درايف. اربط حساب جوجل مرة واحدة بس، وبعدها المزامنة بتشتغل لوحدها.</p><button class="btn sm" style="margin-top:.4rem" data-act="syin">ربط جوجل مرة واحدة</button></div>`;
   return `<div class="mwrap">
     <div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
-      <h2>قيود محاسبية</h2><p>إيراد ومصروف لكل نشاط</p></div>
+      <h2>الأنشطة</h2><p>إيراد ومصروف لكل نشاط</p></div>
     ${linkCard}
     <div class="kpi3">
       <div><span>إيراد</span><b>${fmt(g.i)}</b></div>
@@ -1132,6 +1132,16 @@ function trashRestore(tid){
       const ac=Object.assign({},d.act,{u:Date.now()});
       if(!actById(ac.id))DATA.acts.push(ac);
       if(DATA.del)delete DATA.del[ac.id];
+    }else if(t.kind==='itemx'){
+      const kk=(d.list==='in')?'incItems':'items';
+      const L=((d.list==='in')?(DATA.incItems||[]).slice():(items()).slice());
+      if(L.indexOf(d.name)<0){const _ix=(d.idx===undefined||isNaN(+d.idx))?L.length:(+d.idx);L.splice(Math.max(0,Math.min(_ix,L.length)),0,d.name)}
+      DATA[kk]=L;
+      try{if(DATA.itemDel&&DATA.itemDel[d.list])delete DATA.itemDel[d.list][d.name]}catch(e){}
+    }else if(t.kind==='bg'){
+      if(d.img){try{localStorage.setItem(BGK,d.img)}catch(e){};applyBg()}
+    }else if(t.kind==='bhide'){
+      if(DATA.bDel)delete DATA.bDel[d.k];
     }else if(t.kind==='item'){
       const L=items().slice();if(L.indexOf(d.name)<0){L.splice(Math.max(0,Math.min(+d.idx||L.length,L.length)),0,d.name);DATA.items=L}
     }else if(t.kind==='debt'){
@@ -2879,7 +2889,7 @@ function knownEmail(){try{const a=String((SY&&SY.email)||'');if(a)return a;retur
 function acctGate(){try{return !(SY&&SY.tok)&&!ssoTok()&&!knownEmail()&&localStorage.getItem('act5_signed_v1')!=='1'&&SESS>1}catch(e){return false}}
 function gateHero(sub){
   return `<div class="hhero"><div class="hlogo"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 10.5h7"/></svg></div>
-    <h2>قيود محاسبية</h2><p>${sub}</p></div>`;
+    <h2>الأنشطة</h2><p>${sub}</p></div>`;
 }
 function gateLockIcon(){
   return `<div class="gicon" style="background:#eef2ff"><svg viewBox="0 0 24 24" style="stroke:var(--blue2)"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></div>`;
@@ -3876,7 +3886,9 @@ async function syBgPull(manual){
     return true;
   }catch(e){if(manual)toast('مش قادر أجيب الصورة: '+(e&&e.message||e));return false}
 }
-function clearBg(){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}try{localStorage.removeItem(BGK)}catch(e){}applyBg();render();toast('اتشالت صورة الخلفية')}
+function clearBg(){if(!isOwnerNow()){toast('الشكل لصاحب البرنامج بس');return}
+  try{const _im=localStorage.getItem(BGK);if(_im)trashAdd('bg','خلفية الميزانية','',{img:_im});localStorage.removeItem(BGK)}catch(e){}
+  applyBg();render();toast('اتشالت — الصورة في سلة المحذوفات')}
 
 /* ===== الحماية بالرقم السري على الجهاز ده ===== */
 function localPin(){try{const v=JSON.parse(localStorage.getItem(LPINK)||'null');return (v&&(v.off||(v.h&&v.s)))?v:null}catch(e){return null}}
@@ -4347,6 +4359,7 @@ document.addEventListener('click',ev=>{
       if(kind==='in'&&String(e.itype||'').trim()===old)n++})});
     if(kind==='out'&&l.length<=1){toast('لازم يفضل بند مصروف واحد على الأقل');return}
     if(!confirm('تحذف بند «'+old+'» من القايمة؟'+(n?(' فيه '+n+' قيد مسجل بيه — القيود هتفضل زي ما هي.'):'')))return;
+    trashAdd('itemx',(kind==='out'?'بنود المصاريف':'بنود الإيراد'),old,{list:kind,idx:idx,name:old});
     l.splice(idx,1);if(kind==='out')DATA.items=l;else DATA.incItems=l;
     try{DATA.itemDel=DATA.itemDel||{};const _t=(kind==='out'?'out':'in');DATA.itemDel[_t]=DATA.itemDel[_t]||{};DATA.itemDel[_t][old]=Date.now()}catch(e){}
     save();render();toast(n?('اتشال من القايمة — و'+n+' قيد زي ما هو'):'اتشال من القايمة')}
@@ -4533,7 +4546,7 @@ document.addEventListener('click',ev=>{
     [].forEach.call(document.querySelectorAll('[data-damt]'),function(i){const p=d.ppl.filter(x=>x.id===i.getAttribute('data-damt'))[0];if(p)p.amt=Math.max(0,+i.value||0)});
     save();FORM.distRes=distRun();render();toast('اتوزّع ✓');
   }
-  else if(a==='bdel'){const _k=t.dataset.k,_n=bl(_k);if(!confirm('تحذف بند «'+_n+'» من الميزانية؟ هيتشال من الميزانية ومن قايمة الأسماء.'))return;DATA.bDel=DATA.bDel||{};DATA.bDel[_k]=1;DATA.view=DATA.view||{};if(DATA.view.bHide)delete DATA.view.bHide[_k];tDraftSave();save();render();toast('البند اتشال من الميزانية')}
+  else if(a==='bdel'){const _k=t.dataset.k,_n=bl(_k);if(!confirm('تحذف بند «'+_n+'» من الميزانية؟ هيتشال من الميزانية ومن قايمة الأسماء.'))return;trashAdd('bhide','الميزانية',_n,{k:_k,nm:_n});DATA.bDel=DATA.bDel||{};DATA.bDel[_k]=1;DATA.view=DATA.view||{};if(DATA.view.bHide)delete DATA.view.bHide[_k];tDraftSave();save();render();toast('البند اتشال من الميزانية')}
   else if(a==='bdelback'){const _k=t.dataset.k;if(DATA.bDel)delete DATA.bDel[_k];save();render();toast('البند رجع')}
   else if(a==='bhide'){tDraftSave();DATA.view=DATA.view||{};DATA.view.bHide=DATA.view.bHide||{};const k=t.dataset.k;if(DATA.view.bHide[k]){delete DATA.view.bHide[k];toast('السطر رجع يظهر')}else{DATA.view.bHide[k]=1;toast('السطر اتخفى — المجاميع زي ما هي')}save();render()}
   else if(a==='vrow'){DATA.view=DATA.view||{};DATA.view.bHide=DATA.view.bHide||{};const k=t.dataset.k;if(t.checked)delete DATA.view.bHide[k];else DATA.view.bHide[k]=1;save();toast(t.checked?'ظهر':'اتخفى')}
