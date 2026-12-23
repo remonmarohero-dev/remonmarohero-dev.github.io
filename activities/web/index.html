@@ -511,6 +511,71 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
  .mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* ===== تنسيق الطباعة الموحد لكل التقارير ===== */
+@page{size:A4 portrait;margin:10mm 9mm}
+@media print{
+  html,body{background:#fff!important;color:#000!important;margin:0!important;padding:0!important;height:auto!important;font-size:10pt!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body::before{display:none!important}
+  .topbar,.tabs,.fab,.updbar,.toast,.noprint,.form,.seg,.btn,.ebtn,.del,.monthbar,.fltb,.elfpanel,.elfsum,.elfwrap,.elfrow,.hint,.muted,.sub,.chip,.saveerr{display:none!important}
+  .metin{display:inline!important;width:12mm!important;text-align:center!important}
+  div,table,section{overflow:visible!important}
+  .brow{display:flex!important;justify-content:space-between!important;gap:4mm!important;border-bottom:1px solid #e2e8f0!important;padding:.9mm 0!important;font-size:10pt!important;color:#111!important}
+  .brow span{font-weight:700!important}
+  .brow b{font-weight:900!important}
+  .wrap,#app{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
+  .card,.actcard,.bgcell,.bgtop{box-shadow:none!important;border:0!important;background:#fff!important;padding:0!important;margin:0 0 4mm!important;border-radius:0!important}
+  h1,h2{font-size:18pt!important;font-weight:900!important;color:#111!important;text-align:center!important;margin:0 0 3mm!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important;line-height:1.35}
+  h2 .em{display:none!important}
+  table{display:table!important;width:100%!important;max-width:100%!important;min-width:0!important;table-layout:auto!important;border-collapse:collapse!important;font-size:10pt!important;margin:0 0 3mm!important}
+  thead{display:table-header-group!important}
+  tbody{display:table-row-group!important}
+  tfoot{display:table-footer-group!important}
+  tr{display:table-row!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  th,td{display:table-cell!important;border:1px solid #cbd5e1!important;padding:1.3mm 1.8mm!important;font-size:10pt!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;vertical-align:middle!important;background-image:none!important}
+  thead th,thead td{background:#1e3a8a!important;color:#fff!important;font-size:10.5pt!important;font-weight:900!important;border-color:#1e3a8a!important;text-align:center!important}
+  thead th .flt,thead th span,thead td span{display:inline!important;color:#fff!important;font-size:10.5pt!important;font-weight:900!important;line-height:1.5!important;height:auto!important;overflow:visible!important}
+  thead th,thead td{line-height:1.5!important;height:9mm!important;min-height:9mm!important;padding:1.8mm 1.6mm!important;overflow:visible!important;white-space:nowrap!important}
+  tbody tr:nth-child(even)>td,tbody tr:nth-child(even)>th{background:#f1f5f9!important}
+  tfoot tr>td,tfoot tr>th,.totrow>td,.totrow>th{background:#dbeafe!important;font-weight:900!important;border-top:2px solid #1e3a8a!important}
+  td.num,th.num,.num{text-align:right!important;font-variant-numeric:tabular-nums}
+  #pwrap{display:table!important;width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0!important}
+  #pwrap>thead{display:table-header-group!important}
+  #pwrap>thead>tr{display:table-row!important}
+  #pwrap>tbody{display:table-row-group!important}
+  #pwrap>tbody>tr{display:table-row!important}
+  #pwrap>tbody>tr>td,#pbody{display:table-cell!important;width:100%!important;padding:0!important;border:0!important;vertical-align:top!important}
+  #phdr{display:table-cell!important;border:0!important;padding:0!important}
+  #phdr .church,#phdr .bgtop{display:block!important;text-align:center!important;font-size:9.5pt!important;font-weight:800!important;color:#111!important;margin:0 0 5mm!important;padding:0 0 2mm!important;background:#fff!important;border:0!important;border-bottom:1px solid #cbd5e1!important;border-radius:0!important;box-shadow:none!important}
+  .prdoc{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
+  .pdh{font-size:11pt!important;font-weight:900!important;text-align:center!important;color:#111!important;margin:0 0 1mm!important;line-height:1.5}
+  .pdh2,.pdh3{font-size:9pt!important;font-weight:700!important}
+  .pdname{font-size:18pt!important;font-weight:900!important;text-align:center!important;margin:3mm 0 1mm!important;color:#111!important}
+  .pdsub{font-size:11pt!important;font-weight:800!important;text-align:center!important;color:#1e3a8a!important;margin:0 0 1mm!important}
+  .pdrange{font-size:9pt!important;text-align:center!important;color:#334155!important;margin:0 0 3mm!important}
+  .pdsec{font-size:11pt!important;font-weight:900!important;color:#111!important;background:#eef2f7!important;border-right:3px solid #1e3a8a!important;padding:1.5mm 2mm!important;margin:4mm 0 1.5mm!important;border-radius:0!important}
+  .pdtafqitline{font-size:11pt!important;font-weight:900!important;text-align:center!important;background:#f8fafc!important;border:1px solid #94a3b8!important;padding:2mm 3mm!important;margin:3mm 0 2mm!important;border-radius:0!important}
+  .pdsig{display:flex!important;justify-content:space-between!important;font-size:10pt!important;font-weight:800!important;margin:8mm 0 3mm!important;color:#111!important}
+  .pdfoot{display:flex!important;justify-content:space-between!important;font-size:9pt!important;font-weight:800!important;color:#111!important;margin-top:4mm!important}
+  .pdqr{width:22mm!important;height:22mm!important}
+  .pdqrl,.pdcredit{font-size:8.5pt!important;color:#334155!important}
+  .printfoot{display:block!important;margin-top:6mm!important;padding-top:2mm!important;border-top:1px solid #cbd5e1!important;text-align:center!important;font-size:9pt!important;font-weight:800!important;color:#111!important;break-inside:avoid!important}
+  .printfoot .pfby{font-size:9pt!important;color:#000!important}
+  .printfoot .pfdesign{display:block!important;font-size:9pt!important;font-weight:900!important;color:#000!important}
+  .credit,.mfoot{display:none!important}
+  input,select,textarea{border:0!important;background:transparent!important;padding:0!important;margin:0!important;font:inherit!important;font-weight:900!important;color:#111!important;text-align:inherit!important;max-width:100%!important;-webkit-appearance:none!important;appearance:none!important;box-shadow:none!important}
+  input[type=number],input[type=text],input:not([type]){width:18mm!important;max-width:18mm!important;min-width:0!important}
+  select{width:auto!important;max-width:40mm!important}
+  input[type=checkbox],input[type=radio]{display:none!important}
+  body.printbudget .bgcell{border:1px solid #cbd5e1!important;padding:1.5mm!important;background:#fff!important}
+  body.printbudget .bgcell .nm{background:#1e3a8a!important;color:#fff!important;font-size:10pt!important;font-weight:900!important;padding:1mm 1.5mm!important;margin:-1.5mm -1.5mm 1mm!important}
+  body.printbudget .bgrow{font-size:10pt!important;min-height:0!important;height:auto!important;padding:.7mm 0!important;border-bottom:1px solid #e2e8f0!important}
+  body.printbudget .bgrow b{font-size:10pt!important}
+  body.printbudget .bgrow.tot{background:#dbeafe!important;font-weight:900!important;padding:1mm 0!important}
+  body.printbudget .achead{background:#e2e8f0!important;font-size:10.5pt!important;font-weight:900!important;padding:1mm 2mm!important;border:1px solid #cbd5e1!important}
+  body.printbudget .actcard{break-inside:avoid!important}
+  body{padding-bottom:0!important}
+  #app>:last-child,#pbody>:last-child{margin-bottom:0!important;break-after:auto!important;page-break-after:auto!important}
+}
 </style>
 <script src="https://accounts.google.com/gsi/client"></script>
 </head>
@@ -548,13 +613,14 @@ const $=s=>document.querySelector(s);
 function pfDateSet(){
   var D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],
       M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
-      d=new Date(), txt=D[d.getDay()]+' '+d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
+      d=new Date(), txt=D[d.getDay()]+' '+d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()
+        +' — '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   try{
     var el=document.getElementById('printfoot');
     if(!el){el=document.createElement('div');el.id='printfoot';el.className='printfoot';document.body.appendChild(el);}
     if(el.getAttribute('data-d')!==txt){
       el.setAttribute('data-d',txt);
-      el.innerHTML='<span>'+txt+'</span><span class="pfby">طباعة بواسطة <b class="pfwho">'+esc(printBy())+'</b></span>';
+      el.innerHTML='<span>'+txt+'</span><span class="pfby">طباعة بواسطة <b class="pfwho">'+esc(printBy())+'</b></span><span class="pfdesign">تصميم ريمون إبراهيم</span>';
     }
   }catch(e){}
   return txt;
@@ -1306,13 +1372,13 @@ function journalView(){
     <div style="overflow-x:auto">
     <table style="min-width:34rem">
       <thead>
-        <tr style="background:#dbeafe">
-          <td colspan="7" style="font-weight:900">رصيد مرحّل ${mon?'من الشهر اللي قبله':'من البداية'}</td>
-          <td class="num" style="font-weight:900">${fmt(carried)}</td>
-        </tr>
         <tr><th></th><th><span class="flt">التاريخ${fBtn('d')}</span></th><th>الإيصال</th><th><span class="flt">البيان${fBtn('n')}</span></th><th><span class="flt">النشاط${fBtn('a')}</span></th><th>وارد</th><th>منصرف</th><th>الرصيد</th></tr>
         ${fPanelRow(8)}
       </thead>
+      <tbody class="carriedrow"><tr style="background:#dbeafe">
+          <td colspan="7" style="font-weight:900">رصيد مرحّل ${mon?'من الشهر اللي قبله':'من البداية'}</td>
+          <td class="num" style="font-weight:900">${fmt(carried)}</td>
+        </tr></tbody>
       <tbody>
         ${shown?rows:(bndFiltered()?`<tr><td colspan="8" class="empty">مفيش قيود مطابقة للفلتر</td></tr>`:`<tr><td colspan="8" class="empty">مفيش قيود في الفترة دي — سجّل أول قيد من الفورم فوق</td></tr>`)}
       </tbody>
@@ -3921,11 +3987,19 @@ async function syName(){
   }catch(e){}
   return String(SY.name||'');
 }
-async function doPrint(){
+function printNow(wide){
+  try{
+    var st=document.getElementById('pgw');
+    if(!st){st=document.createElement('style');st.id='pgw';document.head.appendChild(st)}
+    st.textContent='@page{size:A4 '+(wide?'landscape':'portrait')+';margin:10mm 9mm}';
+  }catch(e){}
+  try{window.print()}catch(e){}
+}
+async function doPrint(wide){
   try{if(!printBy())await syName()}catch(e){}
   try{render()}catch(e){}
   await new Promise(r=>setTimeout(r,60));
-  window.print();
+  printNow(wide!==false);
 }
 function fillPrintBy(){try{document.querySelectorAll('.pfwho').forEach(function(el){el.textContent=printBy()})}catch(e){}}
 function isOwnerNow(){try{if(PERM&&PERM.owner)return true;if(isOwnerDevice())return true}catch(e){}return false}
@@ -4178,12 +4252,12 @@ document.addEventListener('click',ev=>{
   else if(a==='add'){addEntry()}
   else if(a==='saveact'){saveActSettings()}
   else if(a==='del'){delEntry(t.dataset.eid)}
-  else if(a==='print'){pfDateSet();window.print()}
+  else if(a==='print'){pfDateSet();printNow(true)}
   else if(a==='details'){VIEW={v:'details',id:null,month:VIEW.month,bAll:VIEW.bAll};render();window.scrollTo(0,0)}
   else if(a==='printelec'||a==='printprofit'){
     var _pv=(a==='printelec')?'elec':'profit';
     try{ if(window.self!==window.top){ var _pw=window.open(location.origin+location.pathname+'?print='+_pv,'_act5print'); if(_pw){try{_pw.focus()}catch(e){};return} } }catch(e){}
-    VIEW={v:_pv,id:null,month:VIEW.month};render();pfDateSet();setTimeout(function(){try{window.print()}catch(e){}},120)
+    VIEW={v:_pv,id:null,month:VIEW.month};render();pfDateSet();setTimeout(function(){try{printNow(_pv!=='elec')}catch(e){}},120)
   }
   else if(a==='bgfs'){const d=+t.dataset.d||0;BGF=Math.max(0.7,Math.min(1.8,Math.round((BGF+d*0.1)*10)/10));try{localStorage.setItem('act5_bgfs',String(BGF))}catch(e){};render()}
   else if(a==='bgbg'){BGC=t.dataset.c||'#ffffff';try{localStorage.setItem('act5_bgbg',BGC)}catch(e){};render();toast('اتغير لون خلفية الميزانية ✓')}
@@ -4222,7 +4296,7 @@ document.addEventListener('click',ev=>{
     save();render();toast(n?('اتشال من القايمة — و'+n+' قيد زي ما هو'):'اتشال من القايمة')}
   else if(a==='btog'){DATA.view=DATA.view||{};DATA.view.bHide=DATA.view.bHide||{};const k=t.dataset.k;if(t.checked)delete DATA.view.bHide[k];else DATA.view.bHide[k]=1;save();render();toast(t.checked?'ظهر في الميزانية':'اتخفى من الميزانية')}
   else if(a==='bgxls'){budgetXls()}
-  else if(a==='bgpdf'){document.body.classList.add('printbudget');setTimeout(function(){try{window.print()}catch(e){};document.body.classList.remove('printbudget')},120)}
+  else if(a==='bgpdf'){document.body.classList.add('printbudget');setTimeout(function(){try{printNow(true)}catch(e){};document.body.classList.remove('printbudget')},120)}
   else if(a==='printbudget'){
     pfDateSet();
     /* جوّه دفتر (iframe) الطباعة بتحصل على صفحة دفتر نفسها = أول ورقة فاضية + لينك الموقع.
@@ -4235,11 +4309,11 @@ document.addEventListener('click',ev=>{
       }
     }catch(e){}
     try{document.body.classList.add('printbudget')}catch(e){}
-    setTimeout(function(){try{window.print()}catch(e){}},80);
+    setTimeout(function(){try{printNow(true)}catch(e){}},80);
     setTimeout(function(){try{document.body.classList.remove('printbudget')}catch(e){}},2500)
   }
   else if(a==='rpt'){VIEW={v:'rpt',id:null,month:VIEW.month,scope:t.dataset.scope||'journal',from:'',to:''};render();window.scrollTo(0,0)}
-  else if(a==='rptprint'){pfDateSet();window.print()}
+  else if(a==='rptprint'){pfDateSet();printNow(true)}
   else if(a==='rptxls'){rptXls()}
   else if(a==='fixapp'){try{['act5_bundle_v1','act5_bundle_prev_v1','act5_bundle_ok_v1','act5_bundle_ver_v1','act5_bad_codes_v1'].forEach(function(k){localStorage.removeItem(k)})}catch(e){};try{location.reload()}catch(e){}}
   else if(a==='ftopen'){ftOpen(t.dataset.d||'d')}
@@ -4311,15 +4385,15 @@ document.addEventListener('click',ev=>{
   else if(a==='dkind'){setEntKind(t.dataset.id,String(t.dataset.k||''))}
   else if(a==='dreport'){DRWHO='both';VIEW={v:'dreport',id:null,month:''};render();window.scrollTo(0,0)}
   else if(a==='drwho'){DRWHO=String(t.dataset.w||'both');render()}
-  else if(a==='dreportprint'){window.print()}
+  else if(a==='dreportprint'){printNow(false)}
   else if(a==='dreportxls'){dreportXls()}
-  else if(a==='dprint'){window.print()}
+  else if(a==='dprint'){printNow(false)}
   else if(a==='entopen'){FORM.entMenu=null;VIEW={v:'stmt',id:t.dataset.id,month:''};FORM.dt=null;render();window.scrollTo(0,0)}
   else if(a==='entmenu'){const id=t.dataset.id;FORM.entMenu=(FORM.entMenu===id?null:id);render()}
   else if(a==='entdel'){delEnt(t.dataset.id)}
   else if(a==='stxls'){stmtXls(t.dataset.id||VIEW.id)}
-  else if(a==='stprint'){doPrint()}
-  else if(a==='rprint'){doPrint()}
+  else if(a==='stprint'){doPrint(true)}
+  else if(a==='rprint'){doPrint(false)}
   else if(a==='rxls'){receiptXls()}
   else if(a==='recopen'){
     const rr=(DATA.dtx||[]).filter(function(x){return x.id===String(t.dataset.id)})[0];
@@ -4696,7 +4770,7 @@ setTimeout(gateBoot,300);
       try{GATE='ok'}catch(e){}
       VIEW={v:PV,id:null,month:mm};render();pfDateSet();
       document.body.classList.add(PV==='budget'?'printbudget':'printone');
-      setTimeout(function(){try{window.print()}catch(e){}},400);
+      setTimeout(function(){try{printNow(PV!=='elec')}catch(e){}},400);
     }catch(e){if(tries<45)setTimeout(go,100)}
   })();
 }catch(e){}})();
