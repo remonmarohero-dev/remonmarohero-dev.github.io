@@ -1228,15 +1228,9 @@ function trashRowTitle(t){
 /* سلة المحذوفات: صاحب البرنامج يشوف الكل، والمستخدم يشوف اللي هو شاله بس،
    واللي الصلاحية مقفولة عنده السلة بتتشال من الذاكرة خالص مش بتتخفي بصريًا بس */
 function filterTrashForUser(){
-  try{
-    if(isOwnerNow())return;
-    if(!ACC)return; /* صلاحيات اللوحة لسه ما وصلتش — منلمسش حاجة */
-    if(!PERM||!PERM.who)return;
-    const mh=meHash();
-    const ok=canSeeTrash();
-    DATA.trash=(ok&&mh)?(DATA.trash||[]).filter(function(t){return t&&t.byh===mh}):[];
-    if(!ok){DATA.delT={}}
-  }catch(e){}
+  /* ممنوع نفضّي السلة من الذاكرة: الفلترة بتحصل وقت العرض — لو فضّيناها هنا،
+     أول حفظ بيمسح السلة من الجهاز والمزامنة بترفعها فاضية */
+  try{if(!Array.isArray(DATA.trash))DATA.trash=[]}catch(e){}
 }
 function canSeeTrash(){try{return isOwnerNow()}catch(e){return false}}
 function trashMine(t){const mh=meHash();return !!(mh&&t&&t.byh===mh)}
@@ -3710,10 +3704,29 @@ async function pageUpdate(tries){
   }
   return last;
 }
-const APPCODE=166;
+const APPCODE=167;
 async function pageUpdateOnce(){
   try{
-    if(/remonmarohero-dev\.github\.io$/.test(location.hostname))return 'current'; /* نسخة الويب دايماً الأحدث */
+    if(/remonmarohero-dev\.github\.io$/.test(location.hostname)){
+      /* نسخة الويب: بنسأل رقم الكود، ولو فيه أحدث بنعيد الفتح بلينك جديد (?v=) عشان نتخطى كاش 10 دقايق */
+      try{
+        const _r=await tmo(fetch('https://remonmarohero-dev.github.io/activities/version.json?h='+Date.now(),{cache:'no-store'}),8000,'فحص النسخة');
+        if(_r.ok){
+          const _j=await _r.json().catch(function(){return null});
+          const _v=+((_j||{}).code)||0;
+          if(_v>APPCODE){
+            const _tried=+localStorage.getItem('act5_breload_v1')||0;
+            if(Date.now()-_tried>600000){
+              localStorage.setItem('act5_breload_v1',String(Date.now()));
+              const _q=new URLSearchParams(location.search);_q.set('v',String(_v));
+              location.replace(location.pathname+'?'+_q.toString());
+              return 'updated';
+            }
+          }
+        }
+      }catch(e){}
+      return 'current';
+    }
     const r=await fetch('https://remonmarohero-dev.github.io/activities/version.json?h='+Math.floor(Date.now()/600000),{cache:'no-store'});
     if(!r.ok)return false;
     const j=await r.json();
