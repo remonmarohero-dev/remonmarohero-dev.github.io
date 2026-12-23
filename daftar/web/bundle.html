@@ -2303,6 +2303,24 @@ function carXls(){const V=carView();if(!V.sel.length&&!V.rsel.length){toast('ل�
  const rr=V.rsel.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.d)}</td><td>${esc(r.desc)}</td><td>${r.amt}</td></tr>`).join('');
  download('\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><h2>'+esc(snm('car'))+''+(i.plate?' - '+esc(i.plate):'')+'</h2><p>تاريخ الترخيص: '+esc(i.lic||'-')+' | انتهاء الترخيص: '+esc(i.exp||'-')+'</p><h3>السجلات '+(carAll?'(كل الشهور)':'- '+esc(carMonthLabel(carMonth)))+`</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>م</th><th>التاريخ</th><th>الوقت</th><th>العداد (كم)</th><th>النوع</th><th>اللترات / المتر</th><th>سعر الوحدة</th><th>الوصف</th><th>الفني / المكان</th><th>التكلفة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#e0e7ff;font-weight:bold"><td colspan="9">الإجمالي</td><td>${V.all}</td></tr></tfoot></table><h3>الإيرادات</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#166534;color:#fff"><tr><th>م</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rr}</tbody><tfoot><tr style="background:#dcfce7;font-weight:bold"><td colspan="3">إجمالي الإيرادات</td><td>${V.rall}</td></tr></tfoot></table>${(function(){const F=carFuelData();if(!F.res.length)return '<h3>مقارنة البنزين والغاز</h3><p>محتاج 4 سجلات على الأقل (تعبئتين من كل نوع) عشان المقارنة تطلع.</p>';const rr2=F.res.map(r=>'<tr><td>'+esc(r.label)+'</td><td>'+Math.round(r.dist)+'</td><td>'+(+r.lit.toFixed(2))+'</td><td>'+(+r.per.toFixed(2))+'</td><td>'+(+r.cpk.toFixed(3))+'</td><td>'+(Math.round(r.cost*100)/100)+'</td></tr>').join('');return '<h3>مقارنة البنزين والغاز</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead><tr><th>النوع</th><th>المسافة (كم)</th><th>الكمية</th><th>الاستهلاك (كم/وحدة)</th><th>التكلفة لكل كم</th><th>التكلفة الكلية</th></tr></thead><tbody>'+rr2+'</tbody></table>'})()}<h3>الملخص الشهري (مصاريف حسب النوع، الإيرادات، الصافي)</h3><table border="1" style="border-collapse:collapse;text-align:center"><thead style="background:#1e3a8a;color:#fff"><tr><th>الشهر</th>${CARCATS.map(c=>'<th>'+c[2]+'</th>').join('')}<th>إجمالي المصاريف</th><th>الإيرادات</th><th>الصافي</th></tr></thead><tbody>${mk}</tbody></table></body></html>`,'application/vnd.ms-excel;charset=utf-8','مصاريف_السيارة_'+today()+'.xls');toast('تم حفظ ملف Excel')}
 const SYK='daftar_sync_v1';let sy=ld(SYK,{});sy={h:{},t:{},dead:{},deadH:{},tok:null,last:0,fid:'',init:false,...sy,busy:false};
+/* ===== إرجاع حركات اتمسحت بالغلط: بتتشال من بصمات الحذف مرة واحدة على كل جهاز ===== */
+const DAF_REVIVE_TAG='daftar_revive_20261224_car';
+const DAF_REVIVE_IDS=['car_1796303950525_hvamy','car_1796622918024_ec0bo','car_1796918460782_rbxem','car_1797179270391_ckevl','car_1797362237241_s4sf7','car_1797524733302_81pgz','rev_1797490458839_9z8v2','rev_1797401862638_94gs7','rev_1797257220261_lc3tp','rev_1797247185105_ebtr5','rev_1797163641167_ub14w','rev_1796622934170_snazj','rev_1796280031114_4ia5x','rev_1796219109072_89uq5','rev_1796192190005_7a6kd','rev_1796159534232_hlhnk','rev_1796219093229_6d617','rev_1796219068443_98py7','rev_1796219050103_tafx9'];
+function dafReviveOnce(){
+ try{
+  if(localStorage.getItem(DAF_REVIVE_TAG)==='1')return;
+  DAF_REVIVE_IDS.forEach(function(id){
+   try{delUnmark(id)}catch(e){}
+   ['dead','deadH','h','t'].forEach(function(m){
+    try{var o=sy[m]||{};Object.keys(o).forEach(function(k){if(String(k).slice(String(k).indexOf(':')+1)===id)delete o[k]})}catch(e){}
+   });
+  });
+  _delSet=null;
+  try{sySave()}catch(e){}
+  localStorage.setItem(DAF_REVIVE_TAG,'1');
+ }catch(e){}
+}
+dafReviveOnce();
 const DAF_DIRNAME='الدفتر', DAF_BKNAME='النسخ الاحتياطية', DAF_CODENAME='الكود والنسخة', DAF_OLDNAME='النسخ القديمة';
 const DAF_DIRS_K='daftar_dirs_v1', DAF_MIG_K='daftar_mig_v1';
 function dafDirs(){try{return JSON.parse(localStorage.getItem(DAF_DIRS_K)||'{}')||{}}catch(e){return {}}}
