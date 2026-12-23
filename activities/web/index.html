@@ -229,6 +229,9 @@ body.on-stmt .prdoc,body.on-receipt .prdoc{display:block;background:#fff;color:#
 .pdtbl .pdtot td{background:#e2e8f0;font-weight:900}
 .pdtbl2 th{width:36%;background:#f1f5f9}
 .pdtbl .pdcur th,.pdtbl .pdcur td{background:#e2e8f0;font-weight:900}
+.pdsec{font-weight:900;font-size:.86rem;margin:.7rem 0 .25rem;padding:.3rem .55rem;background:#eef2f7;border-right:3px solid #1e3a8a;border-radius:6px;color:#111}
+.pdtbl .pdchip{font-size:.7rem;font-weight:800;color:#334155;white-space:nowrap}
+.pdnote{font-size:.72rem;font-weight:800;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:.45rem .6rem;margin:.5rem 0 .1rem;line-height:1.7}
 .pdcnt{font-size:.85em;color:#334155;font-weight:800}
 .srow.tap{cursor:pointer}
 .srow.tap:active{background:#eef2ff}
@@ -1773,7 +1776,7 @@ function debtsView(){
       <input id="dSearch" placeholder="ابحث بالاسم أو رقم الهاتف…" value="${esc(dq)}" style="margin-bottom:.5rem">
       <div class="seg" style="gap:.35rem;margin-bottom:.6rem;flex-wrap:wrap">
         ${fbtn('all','الكل')}${fbtn('due','عليهم رصيد')}${fbtn('debt','مديونية')}${fbtn('zero','حاصل (صفر)')}
-        <button class="btn ghost sm" data-act="dprint">تقرير PDF</button>
+        <button class="btn ghost sm" data-act="dreport">تقرير المديونية</button>
       </div>
       <select id="dActF" onchange="setDv(this.value)" style="margin-bottom:.6rem;font-weight:800">
         <option value="" ${dv===''?'selected':''}>كل الأنشطة</option>
@@ -1788,6 +1791,83 @@ function debtsView(){
     </div>`;
 }
 
+/* ===== تقرير إجمالي المديونية (طباعة + إكسل) ===== */
+function dreportRows(){
+  const dv=String(DATA.dv||''), txF=dtxFilter(dv);
+  const mk=function(kind){
+    return ents().filter(function(e){return entKind(e)===kind})
+      .map(function(e){return {e:e,v:balIn(txF,e.id)}})
+      .filter(function(x){return Math.abs(x.v)>0.005})
+      .sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v)});
+  };
+  const cust=mk('cust'), sup=mk('sup');
+  const tC=bucketTotals('cust',txF), tS=bucketTotals('sup',txF);
+  const dueToUs=Math.round((tC.in+tS.in)*100)/100;
+  const dueByUs=Math.round((tC.out+tS.out)*100)/100;
+  const net=Math.round((dueToUs-dueByUs)*100)/100;
+  const ids={};ents().forEach(function(e){ids[e.id]=1});
+  const orph=txF.filter(function(t){return t&&t.entId&&!ids[t.entId]});
+  const oNet=Math.round(orph.reduce(function(s,t){return s+(t.type==='inv'?1:-1)*(+t.amt||0)},0)*100)/100;
+  return {cust:cust,sup:sup,tC:tC,tS:tS,dueToUs:dueToUs,dueByUs:dueByUs,net:net,dv:dv,orphN:orph.length,oNet:oNet};
+}
+function dreportView(){
+  const R=dreportRows();
+  const scope=R.dv?(R.dv==='none'?'بدون نشاط':((actById(R.dv)||{}).name||'نشاط محذوف')):'كل الأنشطة';
+  const netLbl=R.net>0.005?'لنا':(R.net<-0.005?'علينا':'متصفّي');
+  const one=function(title,rows,out){
+    const inner=rows.length?rows.map(function(x){
+      return '<tr><td>'+esc(x.e.name)+'</td><td class="pdchip">'+esc(balLbl(x.e,x.v))+'</td><td>'+fmt(Math.abs(x.v))+' ج.م</td></tr>';
+    }).join('')
+      :'<tr><td colspan="3">مفيش أسماء عليهم رصيد</td></tr>';
+    const tot=Math.round(rows.reduce(function(s,x){return s+x.v},0)*100)/100;
+    const totLbl=Math.abs(tot)<0.005?'متصفّي':(out?(tot>0?'علينا':'لنا'):(tot>0?'لنا':'علينا'));
+    return '<div class="pdsec">'+title+'</div>'
+      +'<table class="pdtbl"><thead><tr><th>الاسم</th><th>الحالة</th><th>الرصيد</th></tr></thead><tbody>'+inner+'</tbody>'
+      +'<tfoot><tr class="totrow"><td>الإجمالي ('+rows.length+' اسم)</td><td>'+esc(totLbl)+'</td><td>'+fmt(Math.abs(tot))+' ج.م</td></tr></tfoot></table>';
+  };
+  const doc=pdHead()
+    +'<div class="pdname">تقرير إجمالي المديونية</div>'
+    +'<div class="pdsub">المديونية الحالية — على مين</div>'
+    +'<div class="pdrange">التاريخ: '+esc(pdDate(today()))+' — النطاق: '+esc(scope)+'</div>'
+    +'<table class="pdtbl"><tbody>'
+    +'<tr><th>مستحقات لنا</th><td>'+fmt(R.dueToUs)+' ج.م</td></tr>'
+    +'<tr><th>مستحقات علينا</th><td>'+fmt(R.dueByUs)+' ج.م</td></tr>'
+    +'<tr class="pdcur"><th>صافي المديونية ('+netLbl+')</th><td>'+fmt(Math.abs(R.net))+' ج.م</td></tr>'
+    +'</tbody></table>'
+    +'<div class="pdtafqitline">'+esc(tafqit(Math.abs(R.net)))+'</div>'
+    +one('العملاء — المديونية على كل عميل',R.cust,false)
+    +one('الموردين — المديونية على كل مورد',R.sup,true)
+    +(R.orphN?'<div class="pdnote">فيه '+R.orphN+' حركة بإجمالي '+fmt(Math.abs(R.oNet))+' ج.م مسجّلة على اسم مش موجود في القائمة — مش محسوبة في الإجماليات فوق. رجّع الاسم من السلة، أو سجّل الحركة على الاسم الصح.</div>':'')
+    +'<div class="pdsig"><span>المستلم: ..............................</span><span>أمين الخزينة: ..............................</span></div>'
+    +pdFoot();
+  return `<div class="card noprint">
+      <h2>تقرير إجمالي المديونية</h2>
+      <p class="hint">النطاق: ${esc(scope)} — ${R.cust.length} عميل و${R.sup.length} مورد عليهم رصيد.</p>
+      ${R.orphN?`<p class="hint" style="color:#b45309;font-weight:800">فيه ${R.orphN} حركة بإجمالي ${fmt(Math.abs(R.oNet))} ج.م على اسم محذوف — مش داخلة في التقرير.</p>`:''}
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
+        <button class="btn" data-act="dreportprint" style="flex:1 1 7rem">طباعة / PDF</button>
+        <button class="btn ghost" data-act="dreportxls" style="flex:1 1 7rem">تصدير إكسل</button>
+        <button class="btn ghost" data-act="tab:debts" style="flex:0 0 auto">رجوع</button>
+      </div>
+    </div>
+    <div class="prdoc">${doc}</div>`;
+}
+function dreportXls(){
+  const R=dreportRows();
+  const r2=function(n){return Math.round(n*100)/100};
+  const rows=[];
+  R.cust.forEach(function(x){rows.push([x.e.name,'عميل',balLbl(x.e,x.v),r2(Math.abs(x.v))])});
+  rows.push(['إجمالي العملاء','','',r2(Math.abs(R.tC.in-R.tC.out))]);
+  R.sup.forEach(function(x){rows.push([x.e.name,'مورد',balLbl(x.e,x.v),r2(Math.abs(x.v))])});
+  rows.push(['إجمالي الموردين','','',r2(Math.abs(R.tS.out-R.tS.in))]);
+  rows.push(['مستحقات لنا','','',r2(R.dueToUs)]);
+  rows.push(['مستحقات علينا','','',r2(R.dueByUs)]);
+  rows.push(['صافي المديونية',R.net>0.005?'لنا':(R.net<-0.005?'علينا':'متصفّي'),'',r2(Math.abs(R.net))]);
+  if(R.orphN)rows.push(['حركات على اسم محذوف (مش في الإجماليات)','','',r2(Math.abs(R.oNet))]);
+  rows.push(['تصميم ريمون إبراهيم','','','']);
+  xlsxSimple('تقرير-مديونية-'+today()+'.xlsx','تقرير إجمالي المديونية — '+pdDate(today()),['الاسم','النوع','الحالة','الرصيد'],rows);
+  try{toast('اتنزل التقرير إكسل ✓')}catch(e){}
+}
 /* كشف الحساب: تصدير إكسل وطباعة — نفس أرقام الشاشة */
 function stmtData(id){
   const e=entById(id);if(!e)return null;
@@ -3966,19 +4046,19 @@ function render(){
   try{document.body.classList.remove('gate-only')}catch(e){}
   try{document.body.classList.add('home-bg')}catch(e){}
   try{document.body.classList.toggle('on-budget',VIEW.v==='budget')}catch(e){}
-  try{document.body.classList.toggle('on-stmt',VIEW.v==='stmt')}catch(e){}
+  try{document.body.classList.toggle('on-stmt',VIEW.v==='stmt'||VIEW.v==='dreport')}catch(e){}
   try{document.body.classList.toggle('on-receipt',VIEW.v==='receipt')}catch(e){}
   if(tb0)tb0.style.display='';
   const a=VIEW.v==='act'?actById(VIEW.id):null;
   const stt=VIEW.v==='stmt'?entById(VIEW.id):null;
-  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='elec'?'الكهرباء':VIEW.v==='settings'?'الإعدادات':VIEW.v==='trash'?'سلة المحذوفات':VIEW.v==='trashpin'?'سلة المحذوفات':VIEW.v==='details'?'التفاصيل':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='receipt'?'إيصال سداد':VIEW.v==='budget'?'الميزانية':VIEW.v==='items'?'بنود المصاريف':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':'الأنشطة'));
+  $('#ttl').textContent=stt?stt.name:(a?a.name:(VIEW.v==='home'?'الرئيسية':VIEW.v==='acts'?'الأنشطة':VIEW.v==='elec'?'الكهرباء':VIEW.v==='settings'?'الإعدادات':VIEW.v==='trash'?'سلة المحذوفات':VIEW.v==='trashpin'?'سلة المحذوفات':VIEW.v==='details'?'التفاصيل':VIEW.v==='manage'?'إدارة الأنشطة':VIEW.v==='look'?'الشكل والألوان':VIEW.v==='pinv'?'الرقم السري':VIEW.v==='sync'?'المزامنة':VIEW.v==='rpt'?'تقرير':VIEW.v==='new'?'نشاط جديد':VIEW.v==='journal'?'قيود يومية':VIEW.v==='debts'?'متابعة المدينية':VIEW.v==='receipt'?'إيصال سداد':VIEW.v==='budget'?'الميزانية':VIEW.v==='items'?'بنود المصاريف':VIEW.v==='profit'?'نسبة الأرباح':VIEW.v==='dist'?'توزيع مال':VIEW.v==='report'?'الملخص':VIEW.v==='dreport'?'تقرير المديونية':'الأنشطة'));
   try{if(!stt&&!a&&VIEW.v&&/^scr:/.test('scr:'+VIEW.v))$('#ttl').textContent=titleOf('scr:'+VIEW.v)}catch(e){}
   $('#sub').textContent=a?'إيراد ومصروف — '+a.name:VIEW.v==='home'?'اختار من القائمة':VIEW.v==='journal'?'القيد بيترحّل تلقائي على النشاط':VIEW.v==='debts'?'حساب منفصل عن الأنشطة':VIEW.v==='receipt'?'إيصال سداد قابل للطباعة':VIEW.v==='dist'?'توزيع الأوراق على الأشخاص':'إيراد ومصروف لكل نشاط';
   const _br=$('#btnReport');if(_br)_br.style.display='none';
   $('#btnBack').style.display=(VIEW.v==='act'||VIEW.v==='new')?'':'none';
   const _bh=$('#btnHome');if(_bh)_bh.style.display='';
   let _vh='';
-  try{ _vh=(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='elec'?elecView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='receipt'?receiptView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='trashpin'?trashPinView():VIEW.v==='details'?detailsView():VIEW.v==='rpt'?rptView():menuView()); }
+  try{ _vh=(VIEW.v==='home'?menuView():VIEW.v==='acts'?homeView():VIEW.v==='elec'?elecView():VIEW.v==='manage'?manageView():VIEW.v==='look'?lookView():VIEW.v==='pinv'?pinView():VIEW.v==='act'?actView():VIEW.v==='new'?newActView():VIEW.v==='kzn'?kznView():VIEW.v==='journal'?journalView():VIEW.v==='debts'?debtsView():VIEW.v==='stmt'?stmtView():VIEW.v==='receipt'?receiptView():VIEW.v==='budget'?budgetView():VIEW.v==='items'?itemsView():VIEW.v==='profit'?profitView():VIEW.v==='sync'?syncView():VIEW.v==='settings'?settingsView():VIEW.v==='trash'?trashView():VIEW.v==='trashpin'?trashPinView():VIEW.v==='details'?detailsView():VIEW.v==='rpt'?rptView():VIEW.v==='dreport'?dreportView():menuView()); }
   catch(e){ _vh=renderErrCard(e); }
   setApp(_vh);
   const tb=$('#tabs');if(tb){const cur=(VIEW.v==='act'||VIEW.v==='new')?'home':(VIEW.v==='rpt'?(VIEW.scope&&VIEW.scope!=='journal'?'home':'journal'):VIEW.v);tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.act==='tab:'+cur))}
@@ -4155,6 +4235,9 @@ document.addEventListener('click',ev=>{
   else if(a==='dfilter'){FORM.df=t.dataset.f;render()}
   else if(a==='dbucket'){setDk(t.dataset.k)}
   else if(a==='dkind'){setEntKind(t.dataset.id,String(t.dataset.k||''))}
+  else if(a==='dreport'){VIEW={v:'dreport',id:null,month:''};render();window.scrollTo(0,0)}
+  else if(a==='dreportprint'){window.print()}
+  else if(a==='dreportxls'){dreportXls()}
   else if(a==='dprint'){window.print()}
   else if(a==='entopen'){FORM.entMenu=null;VIEW={v:'stmt',id:t.dataset.id,month:''};FORM.dt=null;render();window.scrollTo(0,0)}
   else if(a==='entmenu'){const id=t.dataset.id;FORM.entMenu=(FORM.entMenu===id?null:id);render()}
