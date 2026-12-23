@@ -428,7 +428,7 @@ async function shareBackup(content,name){
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
 const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
-const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'المديونية',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'قيود محاسبة',dist:'توزيع المال'};
+const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'المديونية',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة',dist:'توزيع المال'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme()&&!S.cfgPrev;
 const cfgGuest=()=>!isOwner()||!!S.cfgPrev;
@@ -582,7 +582,7 @@ function vGate(k){const note='<p style="font-size:.88rem;line-height:1.9;margin:
  else if(k===3)b='<h2 style="margin-top:.8rem">موافقة على التسجيل</h2>'+note+'<div style="margin-top:1rem"><button class="btn" data-act="rgagree">موافق</button> <button class="btn ghost" data-act="sylogout">غير موافق</button></div>';
  else b='<h2 style="margin-top:.8rem">قبل ما تبدأ</h2><p style="font-size:.9rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="polopen" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><button class="btn" style="margin-top:1rem;width:100%" data-act="rglogin">تسجيل الدخول بجوجل</button>';
  return '<div class="pin" role="dialog"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">'+ic('book',32)+'</div>'+b+'</div></div>'}
-const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&v==='الأنشطة الخمسة')v='قيود محاسبة';if(k==='ledger'&&v==='دفتر الحسابات')v='المديونية';return v};
+const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&(v==='قيود محاسبة'||v==='قيود محاسبية'||v==='الأنشطة الخمسة'))v='الأنشطة';if(k==='ledger'&&v==='دفتر الحسابات')v='المديونية';return v};
 const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','المديونية'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
 const BGDEF={mode:'none',c1:'#1e3a8a',c2:'#2563eb',angle:180,img:'',op:100,ca:100};
 const bgOf=v=>({...BGDEF,...(bgs[v]||{})});
@@ -3180,7 +3180,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}try{window.scrollTo(0,_wy);_lastView=S.view}catch(e){}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261223e',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261223f',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
