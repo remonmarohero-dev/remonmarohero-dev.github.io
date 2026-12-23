@@ -1,7 +1,7 @@
 {
- "code": 179,
+ "code": 180,
  "file": "web/act5.html",
- "src_sha256": "e1f5846bdaa5890727b3cb2e504ed9c7a2448228fea7c62ad4fe5d949f8366bb",
- "note": "Daftar's own copy of the activities program (code 179) - byte-identical; adds the running serial column in the journal",
- "at": "2026-12-23T22:18:45+02:00"
+ "src_sha256": "7bc255e5a34cb0ba6dcf3b7dd16cd7f0285d78adbe5e90d7e088ed220ae863d4",
+ "note": "Daftar's own copy of the activities program (code 180) - byte-identical; percentages set only on the electricity screen",
+ "at": "2026-12-23T22:42:18+02:00"
 }
