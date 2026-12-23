@@ -141,7 +141,7 @@ function sha256hex(str){
 }
 function isOwn(e){return sha256hex(String(e||"").trim().toLowerCase())===OWNER_H}
 const SYT="daftar_sync_tok_v1", CFGK="daftar_cfg_v1";
-const SCREENS=[["ledger","دفتر الحسابات"],["cash1","عداد الخزينة"],["bank","عداد الإيداع البنكي"],["calc","الآلة الحاسبة"],["sheet","جدول الحساب"],["car","مصاريف السيارة"]];
+const SCREENS=[["ledger","المديونية"],["cash1","عداد الخزينة"],["bank","عداد الإيداع البنكي"],["calc","الآلة الحاسبة"],["sheet","جدول الحساب"],["car","مصاريف السيارة"]];
 const $=s=>document.querySelector(s);
 let TOK=null, EMAIL="", CFG={}, SETTINGS=null, SETTINGS_ID="";
 const msg=(el,txt,ok)=>{el.textContent=txt||"";el.className="msg "+(ok===true?"ok":ok===false?"err":"")};
