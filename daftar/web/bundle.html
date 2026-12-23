@@ -428,7 +428,7 @@ async function shareBackup(content,name){
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
 const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
-const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'المديونية',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة',dist:'توزيع المال'};
+const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'المديونية',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'قيود محاسبة',dist:'توزيع المال'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme()&&!S.cfgPrev;
 const cfgGuest=()=>!isOwner()||!!S.cfgPrev;
@@ -582,7 +582,7 @@ function vGate(k){const note='<p style="font-size:.88rem;line-height:1.9;margin:
  else if(k===3)b='<h2 style="margin-top:.8rem">موافقة على التسجيل</h2>'+note+'<div style="margin-top:1rem"><button class="btn" data-act="rgagree">موافق</button> <button class="btn ghost" data-act="sylogout">غير موافق</button></div>';
  else b='<h2 style="margin-top:.8rem">قبل ما تبدأ</h2><p style="font-size:.9rem;line-height:1.9;margin:.7rem 1rem 0;text-align:right">لا يستطيع المبرمج الوصول إلى بياناتك. اللي بيوصله إيميلك واسم حسابك ووقت آخر فتح، لإدارة الوصول، والضغط على الزرار موافقة.</p><p style="font-size:.88rem;line-height:1.9;margin:.35rem 1rem 0;text-align:right"><button data-act="polopen" style="font-size:.88rem;font-weight:800;text-decoration:underline;background:none;border:0;color:#bfdbfe;cursor:pointer;padding:0">سياسة الخصوصية</button></p><button class="btn" style="margin-top:1rem;width:100%" data-act="rglogin">تسجيل الدخول بجوجل</button>';
  return '<div class="pin" role="dialog"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">'+ic('book',32)+'</div>'+b+'</div></div>'}
-const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&(v==='الأنشطة الخمسة'||v==='قيود محاسبة'||v==='قيود محاسبية'))v='الأنشطة';if(k==='ledger'&&v==='دفتر الحسابات')v='المديونية';return v};
+const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&v==='الأنشطة الخمسة')v='قيود محاسبة';if(k==='ledger'&&v==='دفتر الحسابات')v='المديونية';return v};
 const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','المديونية'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
 const BGDEF={mode:'none',c1:'#1e3a8a',c2:'#2563eb',angle:180,img:'',op:100,ca:100};
 const bgOf=v=>({...BGDEF,...(bgs[v]||{})});
@@ -1032,7 +1032,7 @@ function distLogExport(id){
  lines.push(['"المتبقي في الدرج"',(r.left||0)].join(','));
  download('\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8','توزيع_'+new Date(r.at).toISOString().slice(0,10)+'.csv');
 }
-function distLogDel(id){distLogSave(distLogAll().filter(x=>x.id!==id));if(S.dlog===id)S.dlog=null;distPaint();toast('اتشال من السجل')}
+function distLogDel(id){const _r=distLogAll().filter(function(x){return x.id===id})[0];confirmDlg('نقل سجل التوزيع لسلة المحذوفات','السجل هيتشال من سجل المرتبات وتقدر ترجّعه من السلة.',function(){if(_r)trashAdd('distlog','سجل المرتبات',(_r.kind==='zero'?'تصفير رصيد مرحّل':'توزيع '+(+_r.total||0)),{rec:_r});distLogSave(distLogAll().filter(function(x){return x.id!==id}));if(S.dlog===id)S.dlog=null;distPaint();toast('في سلة المحذوفات')})}
 function distData(){
  let d=null;try{d=ld(DISTK,null)}catch(e){}
  if(!d||typeof d!=='object')d={};
@@ -1605,36 +1605,53 @@ function privacyModal(){
 
 /* ===== سلة المحذوفات — أي حذف بيانات بينتقل هنا ويقدر يرجع ===== */
 const TRK='daftar_trash_v1',TRDK='daftar_trash_del_v1',TRMAX=200;
+const DELK='daftar_dead_ids_v1';
+let delIdx=(function(){try{const o=JSON.parse(localStorage.getItem(DELK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}})();
+let _delSet=null;
+function delSave(){try{const cut=Date.now()-120*864e5;for(const k in delIdx){if((+delIdx[k]||0)<cut)delete delIdx[k]}localStorage.setItem(DELK,JSON.stringify(delIdx))}catch(e){}}
+function delMark(id){if(!id)return;delIdx[String(id)]=Date.now();_delSet=null;delSave()}
+function delUnmark(id){if(!id)return;if(delIdx[String(id)]){delete delIdx[String(id)];delSave()}_delSet=null}
+function delSetBuild(){const o={};try{for(const k in delIdx)o[k]=1}catch(e){}trashArr.forEach(function(t){const d=(t&&t.d)||{};[d.rec,d.tx,d.ent].forEach(function(x){if(x&&x.id)o[String(x.id)]=1});(d.txs||[]).forEach(function(x){if(x&&x.id)o[String(x.id)]=1})});_delSet=o}
+function delHas(id){if(!id)return false;if(!_delSet)delSetBuild();return !!_delSet[String(id)]}
+function syUnkill(id){try{const s=String(id);for(const k in sy.dead){if(k.slice(k.indexOf(':')+1)===s)delete sy.dead[k]}}catch(e){}}
 let trashArr=(function(){try{const a=JSON.parse(localStorage.getItem(TRK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}})();
 let trashDel=(function(){try{const o=JSON.parse(localStorage.getItem(TRDK)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}})();
-function trashSave(){sv(TRK,trashArr);sv(TRDK,trashDel)}
+function trashSave(){sv(TRK,trashArr);sv(TRDK,trashDel);_delSet=null}
 function trashMe(){try{const r=rgRec()||{};return String(r.email||sy.email||'').toLowerCase()}catch(e){return ''}}
 function trashMeH(){try{const e=trashMe();return e?sha256(e):''}catch(e){return ''}}
 function canSeeTrash(){try{if(isOwner())return true;const r=CR()||{};return !!r.tr}catch(e){return false}}
 function trashAdd(kind,where,label,d){
   const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:kind,where:String(where||''),label:String(label||''),at:Date.now(),by:trashMe(),byh:trashMeH(),d:d||{}};
+  try{const dd=t.d||{};[dd.rec,dd.tx,dd.ent].forEach(function(x){if(x&&x.id)delMark(x.id)});(dd.txs||[]).forEach(function(x){if(x&&x.id)delMark(x.id)})}catch(e){}
   trashArr.unshift(t);if(trashArr.length>TRMAX)trashArr=trashArr.slice(0,TRMAX);trashSave();return t;
 }
-function trashVisible(){const own=isOwner(),mh=trashMeH();return trashArr.filter(function(t){return own?true:(mh&&t.byh===mh)}).sort(function(a,b){return (+b.at||0)-(+a.at||0)})}
-function trashCanTouch(t){return isOwner()||(t&&t.byh&&t.byh===trashMeH())}
+function trashVisible(){const own=isOwner(),mh=trashMeH();return trashArr.filter(function(t){if(own)return true;if(!mh||!t||!t.byh)return true;return t.byh===mh}).sort(function(a,b){return (+b.at||0)-(+a.at||0)})}
+function trashCanTouch(t){if(isOwner())return true;const mh=trashMeH();if(!t||!t.byh||!mh)return true;return t.byh===mh}
 function trashPurge(id){const i=trashArr.findIndex(function(t){return t.id===id});if(i<0)return false;trashDel[trashArr[i].id]=Date.now();trashArr.splice(i,1);trashSave();return true}
 function trashEmpty(){trashVisible().forEach(function(t){trashDel[t.id]=Date.now()});const mh=trashMeH(),own=isOwner();trashArr=trashArr.filter(function(t){return own?false:!(mh&&t.byh===mh)});trashSave()}
 function trashRestore(id){
   const i=trashArr.findIndex(function(t){return t.id===id});if(i<0)return false;
-  const t=trashArr[i],d=t.d||{};
+  const t=trashArr[i],d=t.d||{},okIds=[];
   if(!trashCanTouch(t)){toast('السطر ده مش بتاعك');return false}
   try{
-    if(t.kind==='ledgertx'){ledger.transactions=ledger.transactions||[];if(d.tx&&!ledger.transactions.some(function(x){return x.id===d.tx.id}))ledger.transactions.push(d.tx);saveLedger()}
-    else if(t.kind==='ledgerent'){ledger.entities=ledger.entities||[];ledger.transactions=ledger.transactions||[];if(d.ent&&!ledger.entities.some(function(x){return x.id===d.ent.id}))ledger.entities.push(d.ent);(d.txs||[]).forEach(function(x){if(x&&!ledger.transactions.some(function(y){return y.id===x.id}))ledger.transactions.push(x)});saveLedger()}
-    else if(t.kind==='cashh'){const n=d.n===2?2:1;cash[n].h=cash[n].h||[];if(d.rec&&!cash[n].h.some(function(x){return String(x.id)===String(d.rec.id)}))cash[n].h.push(d.rec);saveCash(n)}
+    if(t.kind==='ledgertx'){ledger.transactions=ledger.transactions||[];ledger.entities=ledger.entities||[];
+      if(d.ent&&d.ent.id&&!ledger.entities.some(function(x){return x.id===d.ent.id})){ledger.entities.push(d.ent);okIds.push(d.ent.id)}
+      if(d.tx&&!ledger.transactions.some(function(x){return x.id===d.tx.id})){ledger.transactions.push(d.tx);okIds.push(d.tx.id)};saveLedger()}
+    else if(t.kind==='ledgerent'){ledger.entities=ledger.entities||[];ledger.transactions=ledger.transactions||[];if(d.ent&&!ledger.entities.some(function(x){return x.id===d.ent.id})){ledger.entities.push(d.ent);okIds.push(d.ent.id)}(d.txs||[]).forEach(function(x){if(x&&!ledger.transactions.some(function(y){return y.id===x.id})){ledger.transactions.push(x);okIds.push(x.id)}});saveLedger()}
+    else if(t.kind==='cashh'){const n=d.n===2?2:1;cash[n].h=cash[n].h||[];if(d.rec&&!cash[n].h.some(function(x){return String(x.id)===String(d.rec.id)})){cash[n].h.push(d.rec);okIds.push(d.rec.id)};saveCash(n)}
     else if(t.kind==='cashact'){const n=d.n===2?2:1;cash[n].s.activities=cash[n].s.activities||[];if(d.name&&cash[n].s.activities.indexOf(d.name)<0)cash[n].s.activities.push(d.name);saveCash(n)}
-    else if(t.kind==='bankh'){bank.h=bank.h||[];if(d.rec&&!bank.h.some(function(x){return String(x.id)===String(d.rec.id)}))bank.h.push(d.rec);saveBank()}
-    else if(t.kind==='carlog'){carData.logs=carData.logs||[];if(d.rec&&!carData.logs.some(function(x){return x.id===d.rec.id}))carData.logs.push(d.rec);saveCar()}
-    else if(t.kind==='carrev'){carData.rev=carData.rev||[];if(d.rec&&!carData.rev.some(function(x){return x.id===d.rec.id}))carData.rev.push(d.rec);saveCar()}
+    else if(t.kind==='bankh'){bank.h=bank.h||[];if(d.rec&&!bank.h.some(function(x){return String(x.id)===String(d.rec.id)})){bank.h.push(d.rec);okIds.push(d.rec.id)};saveBank()}
+    else if(t.kind==='carlog'){carData.logs=carData.logs||[];if(d.rec&&!carData.logs.some(function(x){return x.id===d.rec.id})){carData.logs.push(d.rec);okIds.push(d.rec.id)};saveCar()}
+    else if(t.kind==='carrev'){carData.rev=carData.rev||[];if(d.rec&&!carData.rev.some(function(x){return x.id===d.rec.id})){carData.rev.push(d.rec);okIds.push(d.rec.id)};saveCar()}
+    else if(t.kind==='distlog'){const L=distLogAll();if(d.rec&&!L.some(function(x){return x.id===d.rec.id})){L.push(d.rec);okIds.push(d.rec.id)};distLogSave(L);try{distPaint()}catch(e){}}
     else if(t.kind==='sheetline'){const L=sheet.lines||[];const at=Math.max(0,Math.min(+d.idx||0,L.length));if(d.line)L.splice(at,0,d.line);shRecalc();shSave()}
+    else if(t.kind==='sheetall'){if(d.lines&&d.lines.length){sheet.lines=d.lines.slice();shRecalc();shSave()}}
     else{toast('النوع ده مش معروف');return false}
   }catch(e){toast('مش قادر أرجّعه');return false}
-  trashArr.splice(i,1);trashSave();S.modal=null;render();toast('رجع مكانه ✓');return true;
+  okIds.forEach(function(x){delUnmark(x);syUnkill(x)});
+  trashArr.splice(i,1);trashSave();S.modal=null;render();toast('رجع مكانه ✓');
+  try{if(sy.tok)setTimeout(function(){try{syncNow(false)}catch(e){}},1200)}catch(e){}
+  return true;
 }
 function trashPinModal(){
  return modalShell('سلة المحذوفات',`<p class="muted hint" style="margin-bottom:.6rem;line-height:1.7">اكتب الرقم السري الأول عشان تفتح السلة.</p>
@@ -2111,9 +2128,10 @@ function syHash(v){const t=JSON.stringify(v);if(typeof t!=='string')return 'u:'+
 const syHas=k=>{try{return localStorage.getItem(k)!==null}catch{return false}};
 function sySnap(){const m={};ledger.entities.forEach(e=>m['e:'+e.id]=e);ledger.transactions.forEach(x=>m['t:'+x.id]=x);
  [1,2].forEach(n=>{cash[n].h.forEach(r=>m['h'+n+':'+r.id]=r);if(syHas(n==1?K.s1:K.s2))m['cs'+n]=cash[n].s});
- bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{if(distLogAll().length)m.dlog=distLogAll()}catch(e){}return m}
-const syDel=k=>/^(e|t|h1|h2|c|r|bk):/.test(k);
-function syStamp(snap){const now=Date.now(),base=sy.init?now:1;for(const k in snap){const h=syHash(snap[k]);if(sy.h[k]!==h){sy.h[k]=h;sy.t[k]=base;delete sy.dead[k]}}
+ bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{if(distLogAll().length)m.dlog=distLogAll()}catch(e){}try{trashArr.forEach(function(t){if(t&&t.id)m['tr:'+t.id]=t})}catch(e){}return m}
+const syDel=k=>/^(e|t|h1|h2|c|r|bk|tr):/.test(k);
+let SYCHG={};
+function syStamp(snap){SYCHG={};const now=Date.now(),base=sy.init?now:1;for(const k in snap){const h=syHash(snap[k]);if(sy.h[k]!==h){SYCHG[k]=1;sy.h[k]=h;sy.t[k]=base;delete sy.dead[k]}}
  for(const k in sy.h){if(!(k in snap)){if(syDel(k)&&sy.init){sy.deadH=sy.deadH||{};sy.dead[k]=now;sy.deadH[k]=sy.h[k]}delete sy.h[k];delete sy.t[k]}}}
 function syApply(k,r){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),id=i<0?'':k.slice(i+1);const up=(a,x,key)=>{const j=a.findIndex(y=>String(y.id)===id);if(r.d){if(j>=0)a.splice(j,1)}else if(j>=0)a[j]=r.v;else a.push(r.v)};
  if(p==='e'){up(ledger.entities);ledger.entities.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')))}
@@ -2122,6 +2140,7 @@ function syApply(k,r){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),id=i<0?'':k.sl
  else if(p==='bk'){up(bank.h);bank.h.sort((a,b)=>String(b.date+(b.time||'')).localeCompare(String(a.date+(a.time||''))))}
  else if(p==='c'){up(carData.logs);carSort()}
  else if(p==='r'){up(carData.rev);carSort()}
+ else if(p==='tr'){up(trashArr);trashArr.sort(function(a,b){return (+b.at||0)-(+a.at||0)});if(trashArr.length>TRMAX)trashArr=trashArr.slice(0,TRMAX);try{trashSave()}catch(e){}}
  else if(r.d)return;
  else if(p==='patch'){patchRemote(r.v&&r.v.code||'')}
  else if(p==='dlog'){if(!r.d)distLogSave(r.v||[])}
@@ -2166,6 +2185,12 @@ async function syPut(at,id,doc){const body=JSON.stringify(doc);let r;
  else{const b='daftarb'+Date.now();r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{...syH(at),'Content-Type':'multipart/related; boundary='+b},body:'--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:SYNAME,mimeType:'application/json',parents:(dafDirs().dir?[dafDirs().dir]:undefined)})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--'});}
  if(!r.ok)throw new Error('drive '+r.status);const j=await r.json().catch(()=>({}));return j.id||id}
 const syDiff=(l,r)=>!l||!r||l.t!==r.t||!!l.d!==!!r.d||(!l.d&&syHash(l.v)!==syHash(r.v));
+function syPick(k,r,l){
+ let w=!r?l:!l?r:(l.t>r.t?l:r);
+ /* الحذف بيكسب لو الطرف التاني ما اتعدلش من آخر مزامنة — بيمنع رجوع المحذوف لو ساعة جهاز مقدّمة */
+ if(r&&r.d&&l&&!l.d&&!SYCHG[k]&&sy.h[k]&&sy.h[k]===syHash(l.v))w=r;
+ else if(l&&l.d&&r&&!r.d&&sy.deadH&&sy.deadH[k]&&sy.deadH[k]===syHash(r.v))w=l;
+ return w}
 
 /* ---------- hourly auto backup to the user's own Drive (drive.file) ---------- */
 const BKP='daftar-backup-',bkStamp=(d,x)=>{const z=n=>String(n).padStart(2,'0');return BKP+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+(x||'')};
@@ -2778,7 +2803,7 @@ function dafMergePeople(rows,cut){
   var cur=ledger.entities||[];
   list.forEach(function(rec){
     var e=dafFind(cur,rec.id);
-    if(!e){cur.push({id:rec.id,name:rec.name,type:rec.type,phone:rec.phone,notes:rec.notes,createdAt:new Date().toISOString()});res.add++;return}
+    if(!e){if(delHas(rec.id)){res.skip++;return}cur.push({id:rec.id,name:rec.name,type:rec.type,phone:rec.phone,notes:rec.notes,createdAt:new Date().toISOString()});res.add++;return}
     var ch=0;
     if(e.name!==rec.name){e.name=rec.name;ch=1}
     if(e.type!==rec.type){e.type=rec.type;ch=1}
@@ -2793,6 +2818,7 @@ function dafPrunePeople(ids,cut){
   var res={del:0,skip:0,blocked:0};
   var cur=ledger.entities||[],tx=ledger.transactions||[];
   var keep=cur.filter(function(e){
+    if(delHas(e.id))return false;
     if(ids[e.id])return true;if(dafNewerThan(e,cut))return true;
     for(var k=0;k<tx.length;k++){if(tx[k].entityId===e.id){res.skip++;return true}}
     return false;
@@ -2821,7 +2847,7 @@ function dafMergeTx(rows,cut){
   var cur=ledger.transactions||[];
   list.forEach(function(rec){
     var t=dafFind(cur,rec.id);
-    if(!t){cur.push({id:rec.id,entityId:rec.entityId,type:rec.type,amount:rec.amount,date:rec.date,note:rec.note,createdAt:new Date().toISOString()});res.add++;return}
+    if(!t){if(delHas(rec.id)){res.skip++;return}cur.push({id:rec.id,entityId:rec.entityId,type:rec.type,amount:rec.amount,date:rec.date,note:rec.note,createdAt:new Date().toISOString()});res.add++;return}
     var ch=0;
     if(t.entityId!==rec.entityId){t.entityId=rec.entityId;ch=1}
     if(t.type!==rec.type){t.type=rec.type;ch=1}
@@ -2830,7 +2856,7 @@ function dafMergeTx(rows,cut){
     if(String(t.note||'')!==rec.note){t.note=rec.note;ch=1}
     if(ch)res.upd++;
   });
-  var keep=cur.filter(function(t){return seen[t.id]||dafNewerThan(t,cut)});
+  var keep=cur.filter(function(t){return delHas(t.id)?false:(seen[t.id]||dafNewerThan(t,cut))});
   var delN=cur.length-keep.length;
   if(delN>0){if(dafDelTooMuch(delN,cur.length)){res.blocked++;res.skip+=delN}else{ledger.transactions=keep;res.del=delN}}
   return res;
@@ -2865,7 +2891,7 @@ function dafMergeCar(rows,cut){
   function sync(list,seen,tgt){
     list.forEach(function(rec){
       var e=dafFind(tgt,rec.id);
-      if(!e){tgt.push(rec);res.add++;return}
+      if(!e){if(delHas(rec.id)){res.skip++;return}tgt.push(rec);res.add++;return}
       var ch=0;
       Object.keys(rec).forEach(function(k){
         if(k==='id')return;
@@ -2875,7 +2901,7 @@ function dafMergeCar(rows,cut){
       });
       if(ch)res.upd++;
     });
-    var keep=tgt.filter(function(x){return seen[x.id]||dafNewerThan(x,cut)});
+    var keep=tgt.filter(function(x){return delHas(x.id)?false:(seen[x.id]||dafNewerThan(x,cut))});
     var delN=tgt.length-keep.length;
     if(delN>0){if(dafDelTooMuch(delN,tgt.length)){res.blocked++;res.skip+=delN;return null}else{res.del+=delN;return keep}}
     return null;
@@ -2914,7 +2940,7 @@ function dafMergeDist(rows,cut){
   if(!list.length&&(cur||[]).length){res.skip=-1;return res}
   list.forEach(function(rec){
     var e=dafFind(cur,rec.id);
-    if(!e){cur.push(rec);res.add++;return}
+    if(!e){if(delHas(rec.id)){res.skip++;return}cur.push(rec);res.add++;return}
     var ch=0;
     if((+e.total||0)!==rec.total){e.total=rec.total;ch=1}
     var key=(e.rows&&e.rows.length)||e.rows?'rows':'ppl';
@@ -2923,7 +2949,7 @@ function dafMergeDist(rows,cut){
     if(rec.left!==undefined&&(+e.left||0)!==rec.left){e.left=rec.left;ch=1}
     if(ch)res.upd++;
   });
-  var keep=cur.filter(function(x){return seen[x.id]||dafNewerThan(x,cut)});
+  var keep=cur.filter(function(x){return delHas(x.id)?false:(seen[x.id]||dafNewerThan(x,cut))});
   var delN=cur.length-keep.length;
   if(delN>0){if(dafDelTooMuch(delN,cur.length)){res.blocked++;res.skip+=delN}else{cur=keep;res.del=delN}}
   res.list=cur;
@@ -3119,10 +3145,7 @@ async function syncNow(manual){if(sy.busy)return;
   const fid=await syFind(at);let remote={records:{}};if(fid)remote=await syGet(at,fid);
   const out={},apply=[],keys=new Set([...Object.keys(remote.records),...Object.keys(snap),...Object.keys(sy.dead)]);let push=!fid;const cut=Date.now()-90*864e5;
   for(const k of keys){const r=remote.records[k],l=(k in snap)?{t:sy.t[k]||1,v:snap[k]}:(sy.dead[k]?{t:sy.dead[k],d:1}:null);
-   let w=!r?l:!l?r:(l.t>r.t?l:r);
-   /* الحذف بيكسب لو الطرف التاني ما اتعدلش من آخر مزامنة — بيمنع رجوع المحذوف لو ساعة جهاز مقدّمة */
-   if(r&&r.d&&l&&!l.d&&sy.h[k]&&sy.h[k]===syHash(l.v))w=r;
-   else if(l&&l.d&&r&&!r.d&&sy.deadH&&sy.deadH[k]&&sy.deadH[k]===syHash(r.v))w=l;
+   let w=syPick(k,r,l);
    if(!w)continue;if(w.d&&w.t<cut)continue;out[k]=w;
    if(w===r&&syDiff(l,r))apply.push([k,r]);else if(w===l&&syDiff(l,r))push=true}
   if(apply.length){apply.forEach(([k,r])=>syApply(k,r));sySaveAll();const s2=sySnap();apply.forEach(([k,r])=>{if(r.d){if(sy.h[k]){sy.deadH=sy.deadH||{};sy.deadH[k]=sy.h[k]}delete sy.h[k];delete sy.t[k];sy.dead[k]=r.t}else{const nv=s2[k];if(nv===undefined){delete sy.h[k];delete sy.t[k];delete sy.dead[k]}else{sy.h[k]=syHash(nv);sy.t[k]=r.t;delete sy.dead[k]}}})}
@@ -3406,7 +3429,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'delent':{const e=ledger.entities.find(x=>x.id===S.openEnt);confirmDlg('نقل الحساب لسلة المحذوفات','الحساب "'+String((e&&e.name)||'')+'" وكل حركاته هيتنقلوا لسلة المحذوفات، وتقدر ترجّعهم من الإعدادات.',()=>{const id=e.id;const _txs=(ledger.transactions||[]).filter(t=>t.entityId===id);ledger.entities=ledger.entities.filter(x=>x.id!==id);ledger.transactions=ledger.transactions.filter(t=>t.entityId!==id);trashAdd('ledgerent','المديونية',(e.name||'حساب')+' + '+_txs.length+' حركة',{ent:e,txs:_txs});saveLedger();S.openEnt=null;toast('في سلة المحذوفات')});break}
  case'newtx':S.form={id:'',type:v,amount:'',date:today(),note:''};S.modal='tx';render();$('#f-amt')?.focus();break;
  case'edittx':{const t=ledger.transactions.find(x=>x.id===v);S.form={id:t.id,type:t.type,amount:String(t.amount),date:t.date,note:t.note||''};S.modal='tx';render();break}
- case'deltx':{const _tx=ledger.transactions.find(t=>t.id===v);confirmDlg('نقل الحركة لسلة المحذوفات','الحركة هتتشال من كشف الحساب وتتحفظ في سلة المحذوفات، وتقدر ترجّعها من الإعدادات.',()=>{ledger.transactions=ledger.transactions.filter(t=>t.id!==v);if(_tx)trashAdd('ledgertx','كشف الحساب',(_tx.note||'حركة مالية'),{tx:_tx});saveLedger();toast('في سلة المحذوفات')});break}
+ case'deltx':{const _tx=ledger.transactions.find(t=>t.id===v);confirmDlg('نقل الحركة لسلة المحذوفات','الحركة هتتشال من كشف الحساب وتتحفظ في سلة المحذوفات، وتقدر ترجّعها من الإعدادات.',()=>{ledger.transactions=ledger.transactions.filter(t=>t.id!==v);if(_tx)trashAdd('ledgertx','كشف الحساب',(_tx.note||'حركة مالية'),{tx:_tx,ent:((ledger.entities||[]).filter(function(e){return e.id===_tx.entityId})[0]||null)});saveLedger();toast('في سلة المحذوفات')});break}
  case'confirmok':{const f=S.confirm.fn;S.modal=null;S.confirm=null;f();render();break}
  case'mclose':S.modal=null;render();break;
  case'wa':{if(!navigator.onLine){toast('أنت غير متصل بالإنترنت حالياً! اتصل بالشبكة لإرسال واتساب');break}const e=ledger.entities.find(x=>x.id===S.openEnt);(window.AndroidBridge?AndroidBridge.openUrl(waUrl(e)):window.open(waUrl(e),'_blank','noopener,noreferrer'));break}
@@ -3530,7 +3553,7 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'syopen':{const u=S.sy&&S.sy.url||'https://www.google.com/device';if(window.AndroidBridge)AndroidBridge.openUrl(u);else window.open(u,'_blank','noopener');break}
  case'shop':{const l=sheet.lines[+el.dataset.i];l.op={'+':'-','-':'*','*':'/','/':'+'}[l.op];shRecalc();shSave();render();break}
  case'shdel':{const i=+el.dataset.i;const L=sheet.lines;const _ln=L[i]?JSON.parse(JSON.stringify(L[i])):null;if(_ln)trashAdd('sheetline','جدول الحساب',String(_ln.t||_ln.n||'سطر'),{idx:i,line:_ln});L.splice(i,1);while(L.length&&L[0].k==='s')L.shift();for(let j=L.length-1;j>0;j--){if(L[j].k==='s'&&L[j-1].k==='s')L.splice(j,1)}shRecalc();shSave();render();break}
- case'shclear':confirmDlg('مسح الجدول','هل تريد مسح كل الأسطر؟',()=>{sheet.lines=[];sheet.cur='';sheet.op='+';shSave()});break;
+ case'shclear':confirmDlg('مسح الجدول','هل تريد مسح كل الأسطر؟',()=>{const _L=sheet.lines||[];if(_L.length)trashAdd('sheetall','جدول الحساب','كل أسطر الجدول ('+_L.length+' سطر)',{lines:JSON.parse(JSON.stringify(_L))});sheet.lines=[];sheet.cur='';sheet.op='+';shSave()});break;
  case'shxls':shXls();break;
  case'carmon':{const [y,m]=carMonth.split('-').map(Number),d=new Date(y,m-1+Number(v),1);carMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();break}
  case'carall':carAll=!carAll;render();break;
