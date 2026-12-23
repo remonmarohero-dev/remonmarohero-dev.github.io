@@ -2372,6 +2372,68 @@ function savePf(){
   });
   save();render();toast('تم الحفظ ✓'+(n?' ('+n+')':''));
 }
+/* ===== ترحيل فاتورة الكهرباء على الأنشطة ===== */
+function elMonCur(){try{const v=String(DATA.elMon||'');if(/^\d{4}-\d{2}$/.test(v))return v}catch(e){}return String(today()).slice(0,7)}
+function setElMon(v){try{if(/^\d{4}-\d{2}$/.test(String(v||''))){DATA.elMon=String(v);save();render()}}catch(e){}}
+function elPosted(m){const out=[];(DATA.acts||[]).forEach(function(a){(a.entries||[]).forEach(function(e){if(e&&String(e.elbill||'')===m)out.push({a:a,e:e})})});return out}
+function elPostedSum(m){return elPosted(m).reduce(function(s,x){return s+(+x.e.exp||0)},0)}
+function elPostStatus(){
+  const m=elMonCur(),list=elPosted(m);
+  if(!list.length)return 'الشهر ده مش مترحّل — اضغط «ترحيل على الأنشطة» وهيحسب نصيب كل نشاط ويكتبه مصروف «كهرباء» جواه.';
+  return 'مترحّل لشهر '+arMonth(m)+' على '+list.length+' نشاط بإجمالي '+fmt(elPostedSum(m))+'. الضغط تاني بيحدّث المبالغ بدل ما يكررها.';
+}
+function elPost(){
+  if(!canEdit()){toast('مش مسموح');return}
+  const total=+DATA.elTotal||0;
+  if(!(total>0)){toast('اكتب إجمالي فاتورة الكهرباء الأول');return}
+  const m=elMonCur();
+  const rows=(DATA.acts||[]).map(function(a){return {a:a,amt:elShare(a)}});
+  if(!rows.length){toast('مفيش أنشطة');return}
+  const posted={};elPosted(m).forEach(function(x){posted[x.a.id]=x.e});
+  let added=0,updated=0,removed=0,tot=0;
+  const dd=(m===String(today()).slice(0,7))?today():(m+'-01');
+  rows.forEach(function(r){
+    const a=r.a,e=posted[a.id],amt=Math.round((+r.amt||0)*100)/100;
+    if(amt>0){
+      delete posted[a.id];
+      tot+=amt;
+      if(e){ if((+e.exp||0)!==amt||String(e.item||'')!=='كهرباء'){e.exp=amt;e.item='كهرباء';e.u=Date.now();updated++} }
+      else{
+        a.entries=a.entries||[];
+        a.entries.push({id:newEntId(),date:dd,inc:0,add:0,settle:0,exp:amt,item:'كهرباء',note:'ترحيل فاتورة الكهرباء — '+arMonth(m),elbill:m,at:Date.now()});
+        added++;
+      }
+      a.u=Date.now();
+    }
+  });
+  Object.keys(posted).forEach(function(aid){
+    const e=posted[aid],a=actById(aid);if(!a||!e)return;
+    const i=(a.entries||[]).findIndex(function(x){return x&&x.id===e.id});if(i<0)return;
+    const snap=Object.assign({},a.entries[i]);
+    a.entries.splice(i,1);a.u=Date.now();
+    DATA.delE=DATA.delE||{};DATA.delE[snap.id]=Date.now();
+    trashAdd('entry','ترحيل الكهرباء — '+a.name,'',{aid:a.id,e:snap});
+    removed++;
+  });
+  save();render();
+  toast('اترحّل لشهر '+arMonth(m)+' — '+added+' جديد و'+updated+' محدّث'+(removed?' و'+removed+' اتشال (في السلة)':'')+' بإجمالي '+fmt(tot));
+}
+function elUnPost(){
+  if(!canEdit()){toast('مش مسموح');return}
+  const m=elMonCur(),list=elPosted(m);
+  if(!list.length){toast('مفيش ترحيل لشهر '+arMonth(m));return}
+  if(!confirm('ألغي ترحيل شهر '+arMonth(m)+'؟ السطور هتتشال من الأنشطة وتتحط في سلة المحذوفات.'))return;
+  list.forEach(function(x){
+    const a=x.a,e=x.e;
+    const i=(a.entries||[]).findIndex(function(y){return y&&y.id===e.id});if(i<0)return;
+    const snap=Object.assign({},a.entries[i]);
+    a.entries.splice(i,1);a.u=Date.now();
+    DATA.delE=DATA.delE||{};DATA.delE[snap.id]=Date.now();
+    trashAdd('entry','ترحيل الكهرباء — '+a.name,'',{aid:a.id,e:snap});
+  });
+  save();render();
+  toast('اتلغى ترحيل '+arMonth(m)+' — السطور في السلة');
+}
 function elecSec(){
   const total=+DATA.elTotal||0;
   const sp=DATA.acts.reduce((s,a)=>s+elPct(a),0);
@@ -2386,6 +2448,12 @@ function elecSec(){
     ${canEdit()?'':'<div class="brow"><span>اجمالي فاتورة الكهرباء</span><b>'+fmt(total)+'</b></div>'}
     <div class="form entryForm"><div><label>اجمالي فاتورة الكهرباء</label><input type="number" id="elTotal" value="${total||''}" inputmode="decimal" placeholder="0"></div>
     <div style="align-self:end"><button class="btn" data-act="saveel">حفظ</button></div></div>
+    ${canEdit()?`<div class="noprint" style="display:flex;gap:.45rem;flex-wrap:wrap;align-items:end;margin:.55rem 0">
+      <div><label>شهر الفاتورة</label><input type="month" id="elMon" value="${elMonCur()}" onchange="setElMon(this.value)" style="width:auto;padding:.35rem"></div>
+      <button class="btn" data-act="elpost">ترحيل على الأنشطة</button>
+      <button class="btn ghost" data-act="elunpost">إلغاء ترحيل الشهر</button>
+    </div>
+    <div class="hint" style="margin:0 0 .4rem">${esc(elPostStatus())}</div>`:''}
     ${sp>100?`<div class="elnote">مجموع النسب ${fmt(sp)}% — لازم 100% أو أقل. المبالغ بتتحسب على 100% بالتناسب لحد ما تظبطها.</div>`:''}
     ${fltSum(ELF)}
     <div style="overflow-x:auto"><table class="t6" style="margin-top:.6rem"><thead><tr><th><span class="flt">النشاط${fltBtn(ELF,'act')}</span></th><th class="pctcol"><span class="flt">النسبة %${fltBtn(ELF,'pct')}</span></th><th>نصيبه من الفاتورة</th><th>صافي بعد الكهرباء</th></tr></thead><thead>${panelRow('act')}${panelRow('pct')}</thead><tbody>
@@ -3704,7 +3772,7 @@ async function pageUpdate(tries){
   }
   return last;
 }
-const APPCODE=167;
+const APPCODE=168;
 async function pageUpdateOnce(){
   try{
     if(/remonmarohero-dev\.github\.io$/.test(location.hostname)){
@@ -4482,6 +4550,8 @@ document.addEventListener('click',ev=>{
   else if(a==='savepf'){savePf()}
   else if(a==='pfrowauto'){const x=actById(t.dataset.id);if(x){x.pf={inc:0,el:0,exp:0,pct:(+x.pct||0)};save();render();toast('رجع تلقائي ✓')}}
   else if(a==='pfauto'){let n=0;(DATA.acts||[]).forEach(function(x){if(x.pf&&x.pf.man){x.pf={inc:0,el:0,exp:0,pct:(+x.pct||0)};n++}});save();render();toast(n?'رجعت لأرقام الميزانية والكهرباء ✓':'كل الأنشطة أرقامها من الميزانية خلاص')}
+  else if(a==='elpost'){elPost()}
+  else if(a==='elunpost'){elUnPost()}
   else if(a==='saveel'){saveElTotal()}
   else if(a==='itemadd'){itemAdd()}
   else if(a==='itemren'){itemRen(+t.dataset.i)}
