@@ -698,7 +698,20 @@ function saveErrShow(msg,ok){
   try{const b=$('#saveErr'),t=$('#saveErrTxt');if(b&&t){t.textContent=window.SAVEERR;b.style.display='';b.classList.toggle('ok',!!ok)}}catch(e){}
 }
 function saveErrClear(){window.SAVEERR='';try{const b=$('#saveErr');if(b)b.style.display='none'}catch(e){}}
+const _FATK=['titles','view','dist','distLog','kzn','bg','cards','theme','migSettle','elTotal','dv','dk'];
+let _FATSNAP=null;
+function _fatStamp(){
+  try{
+    const cur={};_FATK.forEach(function(k){cur[k]=JSON.stringify(DATA[k]===undefined?null:DATA[k])});
+    if(_FATSNAP){
+      DATA.fat=DATA.fat||{};
+      _FATK.forEach(function(k){if(cur[k]!==_FATSNAP[k])DATA.fat[k]=Date.now()});
+    }
+    _FATSNAP=cur;
+  }catch(e){}
+}
 function save(){
+  try{_fatStamp()}catch(e){}
   let why='';
   if(window.ACT5_RO&&!amOwnerNow())why='البرنامج فاتح لحسابك بوضع «مشاهدة فقط» فمفيش صلاحية حفظ.';
   if(!why){
@@ -992,7 +1005,7 @@ function actView(){
       <td class="num">${v.settle?fmt(v.settle):''}</td>
       <td class="num out">${v.exp?fmt(v.exp):''}</td>
       <td class="num" style="font-weight:900">${fmt(n)}</td>
-      <td><button class="del" data-act="del" data-eid="${esc(e.id)}">✕</button></td>
+      <td><button class="del${FORM.confirmDel===e.id?' arm':''}" data-act="del" data-eid="${esc(e.id)}"${FORM.confirmDel===e.id?' style="width:auto;padding:0 .45rem;font-size:.7rem"':''}>${FORM.confirmDel===e.id?'تأكيد؟':'✕'}</button></td>
     </tr>`}).join(''):`<tr><td colspan="9" class="empty">${(allList.length&&bndFiltered())?'مفيش حركات مطابقة للفلتر':'مفيش حركات لسه — ابدأ من الفورم فوق'}</td></tr>`}
     </tbody>
     <tfoot><tr class="totrow"><td colspan="3">الإجمالي</td><td class="num in">${fmt(t.inc)}</td><td class="num">${fmt(t.add)}</td><td class="num">${fmt(t.settle)}</td><td class="num out">${fmt(t.exp)}</td><td class="num">${fmt(t.net)}</td><td></td></tr>
@@ -1324,7 +1337,7 @@ function journalView(){
     if(!fPass(r))return '';
     shown++;
     return `<tr>
-      <td style="white-space:nowrap"><button class="del" data-act="jedit" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}" title="تعديل القيد">✎</button> <button class="del" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}">✕</button></td>
+      <td style="white-space:nowrap"><button class="del" data-act="jedit" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}" title="تعديل القيد">✎</button> <button class="del${FORM.confirmDel===r.e.id?' arm':''}" data-act="jdel" data-aid="${esc(r.actId)}" data-eid="${esc(r.e.id)}"${FORM.confirmDel===r.e.id?' style="width:auto;padding:0 .45rem;font-size:.7rem"':''}>${FORM.confirmDel===r.e.id?'تأكيد؟':'✕'}</button></td>
       <td style="white-space:nowrap">${esc(r.e.date||'')}</td>
       <td style="white-space:nowrap">${r.e.rec?esc(r.e.rec):''}</td>
       <td>${r.e.note?esc(r.e.note):'<span style="color:var(--muted)">—</span>'}${bndOf(r.e)?`<span class="itype">${esc(bndOf(r.e))}</span>`:''}</td>
@@ -3110,7 +3123,11 @@ function mergeDoc(local,remote){
     map[a.id]=merged;};
   (remote.acts||[]).forEach(a=>put(a));
   (local.acts||[]).forEach(a=>put(a));
-  const acts=Object.keys(map).map(k=>map[k]).filter(a=>!(del[a.id]>0)).sort((x,y)=>(+x.u||0)-(+y.u||0));
+  const _keepAct=function(a){const dm=+del[a.id]||0;if(!(dm>0))return true;
+    const newer=(a.entries||[]).some(function(e){return (+e.at||0)>dm||(+e.up||0)>dm});
+    if(newer)delete del[a.id];
+    return newer;};
+  const acts=Object.keys(map).map(k=>map[k]).filter(_keepAct).sort((x,y)=>(+x.u||0)-(+y.u||0));
   const dm={};
   const putD=(d)=>{const ex=dm[d.id];if(!ex||(+d.at||0)>(+ex.at||0))dm[d.id]={id:d.id,name:d.name,dir:d.dir,amt:+d.amt||0,date:d.date,note:d.note,at:+d.at||0,settled:!!d.settled};};
   ((remote.debts)||[]).forEach(putD);((local.debts)||[]).forEach(putD);
@@ -3132,9 +3149,16 @@ function mergeDoc(local,remote){
   const _out=dedupeActs({acts:acts,debts:debts,ents:entsO,dtx:dtxO,delE:delE,trash:trashO,delT:delT,tseq:Math.max(+local.tseq||0,+remote.tseq||0),mig:Math.max(+local.mig||0,+remote.mig||0),opening:Math.max(+local.opening||0,+remote.opening||0),seq:Math.max(local.seq||1,remote.seq||1),t:Math.max(local.t||0,remote.t||0),del:del});
   /* الإعدادات اللي مش قوايم: العناوين والهيدر وبنود المصاريف والتوزيع والعداد — الأحدث هو اللي يكسب، مش تتحذف في الدمج */
   try{pruneDeleted(_out)}catch(e){}
-  const _newer=((+local.t||0)>=(+remote.t||0))?local:remote;
   const _pass=['titles','view','dist','distLog','kzn','bg','cards','theme','migSettle','elTotal','dv','dk'];
-  _pass.forEach(function(k){if(_newer&&_newer[k]!==undefined)_out[k]=_newer[k]});
+  const _lf=local.fat||{},_rf=remote.fat||{};
+  _pass.forEach(function(k){
+    if(local[k]===undefined&&remote[k]===undefined)return;
+    const tl=(_lf[k]!==undefined)?+_lf[k]:(+local.t||0),tr=(_rf[k]!==undefined)?+_rf[k]:(+remote.t||0);
+    const src=(tl>=tr)?local:remote;
+    if(src&&src[k]!==undefined)_out[k]=src[k];
+  });
+  _out.fat=Object.assign({},_lf);
+  Object.keys(_rf).forEach(function(k){_out.fat[k]=Math.max(+_out.fat[k]||0,+_rf[k]||0)});
   /* بنود الإيراد والمصروف: بتتجمع من الجهازين عشان مفيش بند يضيع، والحذف بيتسجل عشان المحذوف ميرجعش */
   try{
     const _dl={};
@@ -3161,14 +3185,14 @@ function setScr(u,k){try{localStorage.setItem(SCRU,String(u||'').trim());localSt
 function clearScr(){try{localStorage.removeItem(SCRU);localStorage.removeItem(SCRK)}catch(e){}}
 async function scrGet(){
   const c=scrCfg();
-  const r=await fetch(c.u+'?k='+encodeURIComponent(c.k),{cache:'no-store'});
+  const r=await tmo(fetch(c.u+'?k='+encodeURIComponent(c.k),{cache:'no-store'}),25000,'قراءة السكربت');
   const j=await r.json().catch(()=>null);
   if(!j||!j.ok)throw new Error(j&&j.err==='auth'?'المفتاح مش مظبوط':'فشل القراءة من السكربت');
   return j.doc;
 }
 async function scrPut(doc){
   const c=scrCfg();
-  const r=await fetch(c.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.k,doc:doc})});
+  const r=await tmo(fetch(c.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.k,doc:doc})}),30000,'كتابة السكربت');
   const j=await r.json().catch(()=>null);
   if(!j||!j.ok)throw new Error(j&&j.err==='auth'?'المفتاح مش مظبوط':'فشل الحفظ على السكربت');
   return true;
@@ -3187,6 +3211,8 @@ async function sySyncScript(silent){
     const remote=await scrGet();
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
+      const _gone=lostLocal(merged,DATA);
+      if(_gone>0)throw new Error('الدمج كان هيضيّع '+_gone+' قيد من عندك — مرفوض، بياناتك زي ما هي');
       if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;filterTrashForUser();save()}
       const _lost=lostEntries(merged,remote);
       if(_lost>0)throw new Error('النسخة السحابية فيها '+_lost+' حركة مش موجودة عندك ومش متشالة — مش هكتب فوقها');
@@ -3215,6 +3241,8 @@ async function sySync(silent){
     const _cnt=d=>((d&&d.acts)||[]).reduce((n,a)=>n+((a.entries||[]).length),0);
     if(remote&&Array.isArray(remote.acts)){
       const merged=mergeDoc(DATA,remote);
+      const _gone2=lostLocal(merged,DATA);
+      if(_gone2>0){throw new Error('الدمج كان هيضيّع '+_gone2+' قيد من عندك — مرفوض، بياناتك زي ما هي')}
       if(JSON.stringify(merged)!==JSON.stringify(DATA)){DATA=merged;filterTrashForUser();save()}
       const _lost2=lostEntries(merged,remote);
       if(_lost2>0){throw new Error('النسخة السحابية فيها '+_lost2+' حركة مش موجودة عندك ومش متشالة — مش هكتب فوقها')}
@@ -3253,6 +3281,21 @@ function isOwnerDevice(){
 let PULLDOC=null,PULLINFO='';
 function localBks(){try{return Object.keys(localStorage).filter(k=>k.indexOf('act5_bk_')===0).map(k=>({k:k,at:+k.slice(8)||0})).sort((a,b)=>b.at-a.at)}catch(e){return []}}
 /* الحركات اللي في السحابة وضاعت من غير ما تتشال بعلامة حذف — دي بس اللي تمنع الكتابة فوق السحابة */
+function lostLocal(merged,local){
+  try{
+    const have={};(merged.acts||[]).forEach(a=>(a.entries||[]).forEach(e=>{have[e.id]=1}));
+    const delE=(merged&&merged.delE)||{};
+    let n=0;
+    (local.acts||[]).forEach(a=>{
+      (a.entries||[]).forEach(e=>{
+        if(have[e.id])return;
+        if((+delE[e.id]||0)>=(+e.at||0))return;
+        n++;
+      });
+    });
+    return n;
+  }catch(e){return 0}
+}
 function lostEntries(merged,remote){
   try{
     const have={};(merged.acts||[]).forEach(a=>(a.entries||[]).forEach(e=>{have[e.id]=1}));
@@ -4262,7 +4305,9 @@ document.addEventListener('click',ev=>{
   else if(a==='type'){FORM.type=t.dataset.t;render()}
   else if(a==='add'){addEntry()}
   else if(a==='saveact'){saveActSettings()}
-  else if(a==='del'){delEntry(t.dataset.eid)}
+  else if(a==='del'){if(FORM.confirmDel!==t.dataset.eid){FORM.confirmDel=t.dataset.eid;render();
+      setTimeout(function(){if(FORM.confirmDel===t.dataset.eid){FORM.confirmDel=null;try{render()}catch(e){}}},5000);
+      toast('اضغط تاني على نفس الزرار عشان تتأكد');}else{FORM.confirmDel=null;delEntry(t.dataset.eid,true)}}
   else if(a==='print'){pfDateSet();printNow(true)}
   else if(a==='details'){VIEW={v:'details',id:null,month:VIEW.month,bAll:VIEW.bAll};render();window.scrollTo(0,0)}
   else if(a==='printelec'||a==='printprofit'){
@@ -4370,7 +4415,9 @@ document.addEventListener('click',ev=>{
   else if(a==='qclose'){FORM.qopen=null;render()}
   else if(a==='jtype'){jCapture();FORM.type=t.dataset.t;render()}
   else if(a==='jadd'){addJournal()}
-  else if(a==='jdel'){delJournal(t.dataset.aid,t.dataset.eid)}
+  else if(a==='jdel'){if(FORM.confirmDel!==t.dataset.eid){FORM.confirmDel=t.dataset.eid;render();
+      setTimeout(function(){if(FORM.confirmDel===t.dataset.eid){FORM.confirmDel=null;try{render()}catch(e){}}},5000);
+      toast('اضغط تاني على نفس الزرار عشان تتأكد');}else{FORM.confirmDel=null;delJournal(t.dataset.aid,t.dataset.eid,true)}}
   else if(a==='jedit'){EDITE={aid:t.dataset.aid,eid:t.dataset.eid};if(VIEW.v!=='journal'&&VIEW.v!=='act'){VIEW={v:'journal',id:null,month:VIEW.month}};render();window.scrollTo(0,0)}
   else if(a==='jeditcancel'){EDITE=null;render()}
   else if(a==='jeditsave'){jeditSave()}
@@ -4605,10 +4652,10 @@ function saveActSettings(){
   if(ob){const ov=parseFloat(String(ob.value||'').replace(',','.'));a.open=isFinite(ov)?Math.round(ov*100)/100:0}
   a.u=Date.now();save();render();toast('اتحفظت إعدادات النشاط ✓');
 }
-function delEntry(eid){
+function delEntry(eid,okDel){
   const a=actById(VIEW.id);if(!a)return;
   const i=(a.entries||[]).findIndex(e=>e.id===eid);if(i<0)return;
-  if(!confirm('أنقل الحركة دي لسلة المحذوفات؟ تقدر ترجّعها من السلة في أي وقت.'))return;
+  if(!okDel&&!confirm('أنقل الحركة دي لسلة المحذوفات؟ تقدر ترجّعها من السلة في أي وقت.'))return;
   const e=Object.assign({},a.entries[i]);
   a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();
   trashAdd('entry','حركات نشاط '+a.name,'',{aid:a.id,e:e});
@@ -4652,10 +4699,10 @@ function jeditSave(){
   }else{a.entries[i]=upd}
   a.u=Date.now();EDITE=null;save();render();toast('اتعدل القيد ✓');
 }
-function delJournal(aid,eid){
+function delJournal(aid,eid,okDel){
   const a=actById(aid);if(!a)return;
   const i=(a.entries||[]).findIndex(e=>e.id===eid);if(i<0)return;
-  if(!confirm('أنقل القيد ده من '+a.name+' لسلة المحذوفات؟ تقدر ترجّعه من السلة.'))return;
+  if(!okDel&&!confirm('أنقل القيد ده من '+a.name+' لسلة المحذوفات؟ تقدر ترجّعه من السلة.'))return;
   const e=Object.assign({},a.entries[i]);
   a.entries.splice(i,1);a.u=Date.now();DATA.delE=DATA.delE||{};DATA.delE[eid]=Date.now();
   trashAdd('entry','قيود يومية — '+a.name,'',{aid:a.id,e:e});
