@@ -723,8 +723,11 @@ async function a5ClearViaFile(at,tag){
    await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:Object.assign({},syH(at),{'Content-Type':'multipart/related; boundary=act5bk'}),body:'--act5bk\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:nm,mimeType:'application/json'})+'\r\n--act5bk\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--act5bk--'});
   }catch(e){}
   const now=Date.now();
+  /* كل حركة موجودة في الملف بتتختم في delE — عشان أي جهاز لسه معاه نسخة قديمة ميرجعهاش */
+  const delE={};
+  (Array.isArray(cur.acts)?cur.acts:[]).forEach(function(a){(Array.isArray(a.entries)?a.entries:[]).forEach(function(e){if(e&&e.id)delE[e.id]=now})});
   const acts=(Array.isArray(cur.acts)?cur.acts:[]).map(function(a){return {id:a.id,name:a.name,c:a.c,entries:[],pf:{inc:0,el:0,exp:0,pct:0},pct:0,elecPct:0,u:now}});
-  const doc={acts:acts,debts:[],ents:[],dtx:[],mig:0,opening:0,seq:1,t:now,del:{},delE:{},delT:{},trash:[],elTotal:0,
+  const doc={acts:acts,debts:[],ents:[],dtx:[],mig:0,opening:0,seq:1,t:now,del:{},delE:delE,delT:{},trash:[],elTotal:0,
    items:[],incItems:[],distLog:[],dist:null,titles:{},tseq:0,itemDel:{},bDel:{},pfmig:0,pfu:0,migSettle:0,rcptNo:0,fat:0,
    elMon:'',dv:'',dk:'cust',view:{},resetAt:now+1000};
   const p=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:Object.assign({},syH(at),{'Content-Type':'application/json'}),body:JSON.stringify(doc)});
