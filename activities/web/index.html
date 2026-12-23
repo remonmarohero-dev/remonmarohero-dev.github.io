@@ -2397,10 +2397,17 @@ function elPost(){
     if(amt>0){
       delete posted[a.id];
       tot+=amt;
-      if(e){ if((+e.exp||0)!==amt||String(e.item||'')!=='كهرباء'){e.exp=amt;e.item='كهرباء';e.u=Date.now();updated++} }
+      const pid='el_'+a.id+'_'+m;
+      if(e){
+        /* السطر المترحّل هويته ثابتة (نشاط + شهر): لو جاي من نسخة قديمة برقم عشوائي بنحوّله للثابت
+           من غير ما نمسح حاجة، ولو فيه أكتر من سطر قديم بنسيب الباقي زي ما هو */
+        try{if(e.id!==pid&&!(a.entries||[]).some(function(x){return x&&x!==e&&x.id===pid}))e.id=pid}catch(e2){}
+        if((+e.exp||0)!==amt||String(e.item||'')!=='كهرباء'){e.exp=amt;e.item='كهرباء';updated++}
+        e.up=Date.now();
+      }
       else{
         a.entries=a.entries||[];
-        a.entries.push({id:newEntId(),date:dd,inc:0,add:0,settle:0,exp:amt,item:'كهرباء',note:'ترحيل فاتورة الكهرباء — '+arMonth(m),elbill:m,at:Date.now()});
+        a.entries.push({id:pid,date:dd,inc:0,add:0,settle:0,exp:amt,item:'كهرباء',note:'ترحيل فاتورة الكهرباء — '+arMonth(m),elbill:m,at:Date.now(),up:Date.now()});
         added++;
       }
       a.u=Date.now();
@@ -3772,7 +3779,7 @@ async function pageUpdate(tries){
   }
   return last;
 }
-const APPCODE=168;
+const APPCODE=169;
 async function pageUpdateOnce(){
   try{
     if(/remonmarohero-dev\.github\.io$/.test(location.hostname)){
