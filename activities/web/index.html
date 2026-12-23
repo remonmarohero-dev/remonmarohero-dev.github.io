@@ -658,10 +658,23 @@ function seed(){
   const names=['كانتين','مكتبة','تسالى','مطعم','عصارة'];
   return {acts:names.map((n,i)=>({id:'a'+(i+1),name:n,c:PAL[i],u:Date.now(),entries:[],pct:0,elec:0})),debts:[],kzn:{hist:[]},opening:0,seq:1,t:Date.now(),del:{}};
 }
+function _normNums(d){
+  try{
+    const F=function(o,k){if(o&&typeof o[k]==='string'){const w=wd(o[k]).replace(',','.');const n=parseFloat(w);if(isFinite(n))o[k]=n}};
+    (d.acts||[]).forEach(function(a){
+      ['pct','elecPct','elec'].forEach(function(k){F(a,k)});
+      (a.entries||[]).forEach(function(e){['inc','add','settle','exp','amt','total'].forEach(function(k){F(e,k)});if(typeof e.date==='string')e.date=wd(e.date)});
+    });
+    (d.debts||[]).forEach(function(x){['amt'].forEach(function(k){F(x,k)});if(typeof x.date==='string')x.date=wd(x.date)});
+    (d.dtx||[]).forEach(function(x){['amt'].forEach(function(k){F(x,k)});if(typeof x.date==='string')x.date=wd(x.date)});
+    ['elTotal','opening'].forEach(function(k){F(d,k)});
+  }catch(e){}
+  return d;
+}
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(K)||'null');
-    if(j&&Array.isArray(j.acts)){j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(!Array.isArray(j.ents))j.ents=[];if(!Array.isArray(j.dtx))j.dtx=[];if(!j.mig)j.mig=0;if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={hist:[]};if(!Array.isArray(j.kzn.hist))j.kzn.hist=[];const _n0=j.acts.length;dedupeActs(j);pruneDeleted(j);if(j.acts.length!==_n0){DEDUPED=_n0-j.acts.length;}try{localStorage.setItem(K,JSON.stringify(j))}catch(e){}return j}
+    if(j&&Array.isArray(j.acts)){_normNums(j);j.del=j.del||{};j.seq=j.seq||1;if(!Array.isArray(j.debts))j.debts=[];if(!Array.isArray(j.ents))j.ents=[];if(!Array.isArray(j.dtx))j.dtx=[];if(!j.mig)j.mig=0;if(j.opening===undefined)j.opening=0;if(!j.kzn||typeof j.kzn!=='object')j.kzn={hist:[]};if(!Array.isArray(j.kzn.hist))j.kzn.hist=[];const _n0=j.acts.length;dedupeActs(j);pruneDeleted(j);if(j.acts.length!==_n0){DEDUPED=_n0-j.acts.length;}try{localStorage.setItem(K,JSON.stringify(j))}catch(e){}return j}
     // ترحيل من النسخة القديمة (أنشطة ثابتة ككائن)
     const old=JSON.parse(localStorage.getItem('act5_data_v1')||'null');
     if(old&&old.acts&&!Array.isArray(old.acts)){
@@ -759,8 +772,16 @@ async function saveRetry(){
   }
   if(save()){try{render()}catch(e){};toast('اتحفظ ✓')}
 }
-function fmt(n){const v=Math.round((+n||0)*100)/100;return v.toLocaleString('en-US',{maximumFractionDigits:2})}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(n){const v=Math.round((+wd(n)||0)*100)/100;return v.toLocaleString('en-US',{maximumFractionDigits:2})}
+function wd(v){
+  try{
+    return String(v==null?'':v)
+      .replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)})
+      .replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})
+      .replace(/\u066B/g,'.').replace(/\u066C/g,'');
+  }catch(e){return String(v==null?'':v)}
+}
+function esc(s){return wd(String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let OPENAC={};
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('acard')&&d.dataset.ac)OPENAC[d.dataset.ac]=!!d.open},true);
 function bdg(a){return '<span class="em" style="background:'+(a.c||PAL[0])+'">'+esc((a.name||'?').slice(0,1))+'</span>'}
@@ -2144,10 +2165,10 @@ function kcHistDel(id){const h=kznHist(),i=h.findIndex(r=>r.id===id);if(i<0)retu
   trashAdd('kch','الخزينة','',{r:r,e:ent});
   save();render();toast('في سلة المحذوفات')}
 let PCTSHOW=(function(){try{return localStorage.getItem('act5_pctcol_v1')!=='0'}catch(e){return true}})();
-function csvDL(name,rows){try{const csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');const b=new Blob([csv],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b),a2=document.createElement('a');a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500);toast('اتصدّر ملف إكسل ✓')}catch(e){toast('تعذر التصدير')}}
+function csvDL(name,rows){try{const csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+wd(String(c)).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');const b=new Blob([csv],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b),a2=document.createElement('a');a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500);toast('اتصدّر ملف إكسل ✓')}catch(e){toast('تعذر التصدير')}}
 function xlsDL(name,rows,title){
   try{
-    const esc2=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const esc2=v=>wd(String(v==null?'':v)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     let html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:12pt}td,th{border:1px solid #999;padding:4px 8px;text-align:right}th{background:#dbeafe;font-weight:bold}.t{font-size:14pt;font-weight:bold;border:none}</style></head><body dir="rtl">';
     if(title)html+='<table><tr><td class="t">'+esc2(title)+'</td></tr></table>';
     html+='<table>';
@@ -2632,7 +2653,7 @@ function xlsxDownload(name,sheetRows,opts){
       var ref=_xcol(ci)+(ri+1),st=c.s||0;
       if(c.v===''||c.v==null)return st?'<c r="'+ref+'" s="'+st+'"/>':'';
       if(c.n){return '<c r="'+ref+'" s="'+st+'"><v>'+c.v+'</v></c>'}
-      return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+_xesc(c.v)+'</t></is></c>';
+      return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+_xesc(wd(c.v))+'</t></is></c>';
     }).join('');
     var h=r.h?' ht="'+r.h+'" customHeight="1"':'';
     return '<row r="'+(ri+1)+'"'+h+'>'+cells+'</row>';
@@ -4287,6 +4308,19 @@ function markScrolled(){try{document.body.classList.toggle('scrolled',window.scr
 window.addEventListener('resize',syncTbh);
 window.addEventListener('scroll',()=>{syncTbhSoon();markScrolled()},{passive:true});
 window.addEventListener('orientationchange',()=>setTimeout(syncTbh,120));
+document.addEventListener('input',function(ev){
+  try{
+    const t=ev&&ev.target;if(!t)return;
+    const tg=String(t.tagName||'').toUpperCase();
+    if(tg!=='INPUT'&&tg!=='TEXTAREA')return;
+    const v=t.value;if(!v)return;
+    const w=wd(v);if(w===v)return;
+    const pos=(t.selectionStart===undefined?null:t.selectionStart);
+    const delta=v.length-w.length;
+    t.value=w;
+    if(pos!==null){try{t.setSelectionRange(Math.max(0,pos-delta),Math.max(0,pos-delta))}catch(e){}}
+  }catch(e){}
+},true);
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act;
@@ -4499,7 +4533,7 @@ document.addEventListener('click',ev=>{
       const rows=[['النشاط','إيراد','مصروف','الصافي']];
       (DATA.acts||[]).forEach(function(x){const t=totalsFor(x);rows.push([x.name,String(t.i),String(t.o),String(t.n)])});
       const g=grand();rows.push(['الإجمالي',String(g.i),String(g.o),String(g.n)]);
-      const csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+      const csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+wd(String(c)).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
       const b=new Blob([csv],{type:'text/csv;charset=utf-8'});
       const u=URL.createObjectURL(b),a2=document.createElement('a');a2.href=u;a2.download='ملخص_الأنشطة.csv';document.body.appendChild(a2);a2.click();a2.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500);
       toast('اتصدّر ملف إكسل ✓');
