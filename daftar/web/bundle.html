@@ -250,7 +250,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}table.bden th{font-si
  .rpttb tfoot td{font-size:10pt}
  .rptsec{font-size:11pt;margin:8pt 0 2pt}
  .rptfinal{font-size:11pt}.rptfinal b{font-size:13pt}.rptfinal span{font-size:10pt}
- .rptfoot{position:fixed;bottom:0;left:0;right:0;margin:0;padding-top:2.4pt;background:#fff;font-size:9pt}
+ .rptfoot{margin:.6rem 0 0;padding-top:2.4pt;background:#fff;font-size:9pt;break-inside:avoid}
 }
 @media print{.hdr,.fab,.noprint,.toast{display:none!important}}
 @media(max-width:480px){.hb span{display:none}.sv{font-size:.95rem}.sc{padding:.6rem .5rem}}
@@ -361,7 +361,7 @@ body.pvbar{padding-bottom:3.4rem}
   .pdtafqitline{font-size:11pt;padding:3mm 4mm;margin:3mm 0 2mm}
   .pdbaqi{font-size:11pt}
   .pdsig{font-size:9pt}
-  .pdfoot{position:fixed;bottom:0;left:0;right:0;background:#fff;font-size:9pt;margin:0;padding-top:2.4pt}
+  .pdfoot{background:#fff;font-size:9pt;margin:.6rem 0 0;padding-top:2.4pt;break-inside:avoid}
   .pdby,.pdcredit{font-size:9pt}
   .pdqrw{display:block}
 }
@@ -984,7 +984,7 @@ function prCss(wide){
  'table.prt thead{display:table-header-group}table.prt tfoot{display:table-row-group}'+
  'table.prt.sm{max-width:62%}'+
  'td.ok{color:#166534;font-weight:800}td.bad{color:#991b1b;font-weight:800}'+
- '.prfoot{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;gap:6pt;border-top:1pt solid #94a3b8;padding-top:3pt;font-size:9pt;background:#fff}'
+ '.prfoot{display:flex;justify-content:space-between;gap:6pt;border-top:1pt solid #94a3b8;padding-top:3pt;font-size:9pt;background:#fff}'
 }
 function prChip(l,v){return '<div class="prchip"><span>'+esc(l)+'</span><b>'+v+'</b></div>'}
 function prTable(heads,rows,foot,cls){
