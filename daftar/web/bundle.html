@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261222b">
+<meta name="daftar-build" content="20261222c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -365,7 +365,7 @@ async function shareBackup(content,name){
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
 const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
-const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',ledger:'دفتر الحسابات',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'قيود محاسبة',dist:'توزيع المال'};
+const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'دفتر الحسابات',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'قيود محاسبة',dist:'توزيع المال'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme()&&!S.cfgPrev;
 const cfgGuest=()=>!isOwner()||!!S.cfgPrev;
@@ -688,7 +688,7 @@ function dsecWrap(html){
 }
 function act5OpenSec(sec){S.modal=null;go('act5');setTimeout(function(){try{if(ACT5F&&ACT5F.contentWindow)ACT5F.contentWindow.postMessage({t:'act5_nav',v:'settings',sec:sec||''},'*')}catch(e){}},1400)}
 function vChooser(){const _tb=canSeeTrash()?('<button data-act="trashgo">'+ic("trash",34)+" "+esc((names&&names.trash)||"سلة المحذوفات")+'</button>'):"";return `<div class="pin chooserpin"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">${ic('book',32)}</div><h2 style="margin-top:.8rem">${esc(names.chooser||'اختر البرنامج')}</h2><p style="opacity:.85;font-size:.8rem;margin-top:.3rem">تقدر ترجع وتختار التاني في أي وقت</p></div>
- <div class="chooser">${[["cash1","cash",snm("cash1")],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book",snm("act5")],["dist","cash",snm("dist")]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}${_tb}</div>
+ <div class="chooser">${[["cash1","cash",snm("cash1")],["bank","bank",snm("bank")],["ledger","book",snm("ledger")],["calc","calc",snm("calc")],["sheet","book",snm("sheet")],["car","car",snm("car")],["act5","book",snm("act5")],["dist","cash",snm("dist")]].filter(a=>vis(a[0])).map(a=>`<button data-act="go" data-v="${a[0]}">${ic(a[1],34)} ${esc(a[2])}</button>`).join("")}${vis('debt')?'<button data-act="debtrep">'+ic('book',34)+' '+esc(snm('debt'))+'</button>':''}${_tb}</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.1rem"><button class="hb" style="justify-content:center" data-act="modal" data-v="theme">${ic('palette',16)} المظهر والخلفية</button><button class="hb" style="justify-content:center" data-act="modal" data-v="settings">${ic('gear',16)} الإعدادات</button><button class="hb" style="justify-content:center" data-act="modal" data-v="sync">☁️ المزامنة</button><button class="hb" style="justify-content:center" data-act="lock">${ic('lock')} قفل التطبيق</button></div>
  <div style="text-align:center;margin-top:1.1rem">
   <div style="display:inline-block;background:rgba(255,255,255,.96);border:1px solid rgba(15,23,42,.14);box-shadow:0 3px 14px rgba(0,0,0,.18);border-radius:16px;padding:.8rem 1.1rem">
@@ -1290,7 +1290,7 @@ function l2listView(){
     '<button class="l2tab '+(!isC?'on':'')+'" data-act="l2:tab" data-k="supplier">الموردين <span class="pill">'+T.s+'</span></button>'+
    '</div>'+
    '<input type="search" id="q" data-box="ledger.search" value="'+esc(S.q||'')+'" placeholder="ابحث بالاسم أو رقم الهاتف..." aria-label="البحث في الحسابات" style="margin-bottom:.5rem">'+
-   '<div class="filters" data-box="ledger.search">'+[['all','الكل'],['indebted','عليهم رصيد'],['debt','مديونية'],['settled','حاصل (صفر)']].map(function(p){return '<button class="flt '+(S.filter===p[0]?'on':'')+'" data-act="l2:flt" data-k="'+p[0]+'">'+p[1]+'</button>'}).join('')+'<button class="flt noprint" data-act="rptledger">📄 تقرير PDF</button></div>'+
+   '<div class="filters" data-box="ledger.search">'+[['all','الكل'],['indebted','عليهم رصيد'],['debt','مديونية'],['settled','حاصل (صفر)']].map(function(p){return '<button class="flt '+(S.filter===p[0]?'on':'')+'" data-act="l2:flt" data-k="'+p[0]+'">'+p[1]+'</button>'}).join('')+'<button class="flt noprint" data-act="debtrep">📊 إجمالي المديونية</button><button class="flt noprint" data-act="rptledger">📄 تقرير PDF</button></div>'+
   '</section>'+
   (S.l2entry?l2form(null,S.l2type):'')+
   '<section id="list" data-box="ledger.list" aria-live="polite">'+(list||empty)+'</section></main>'+
@@ -1429,7 +1429,7 @@ function updModal(){const u=updLatest()||{},plat=window.AndroidBridge?'أندر�
  ${row(u.html||UPD_BASE+'app.html','🌐 نسخة المتصفح (HTML)')}
  <div class="card" style="padding:.7rem;margin-top:.6rem;font-size:.82rem;line-height:1.7"><b>خطوات التثبيت:</b><br>١) اضغط زر التحميل فوق.<br>٢) لو ظهرت صفحة من جوجل درايف فيها تحذير، اضغط <b>«تنزيل على أي حال» / Download anyway</b>.<br>٣) لما الملف ينزل افتحه واضغط <b>تثبيت</b> (ولو سألك اسمح بالتثبيت من هذا المصدر).<br>٤) بياناتك كلها هتفضل زي ما هي.</div>
  <div class="row2" style="margin-top:.7rem"><button class="btn ghost" data-act="updcopy">نسخ الرابط</button><button class="btn" data-act="updcheck">تحقق من التحديث</button></div>`)}
-const CFGSCREENS=[['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
+const CFGSCREENS=[['debt','إجمالي المديونية'],['ledger','دفتر الحسابات'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['calc','الآلة الحاسبة'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال']];
 const ACT5TITLES=[['scr:home','الرئيسية'],['scr:acts','الأنشطة'],['scr:journal','القيود'],['scr:kzn','العداد'],['scr:budget','الميزانية'],['scr:items','بنود المصاريف'],['scr:profit','نسبة الأرباح'],['scr:dist','توزيع مال'],['scr:report','الملخص'],['scr:debts','المدينية'],['scr:settings','الإعدادات']];
 function act5Titles(){try{const d=JSON.parse(localStorage.getItem('act5_data_v1')||'null');return (d&&d.titles)||{}}catch(e){return {}}}
 function anm(k,def){const n=(CFG&&CFG.names)||{};if(n[k])return n[k];const t=act5Titles();if(t[k])return t[k];return def||''}
@@ -3049,7 +3049,7 @@ function render(){const a=$('#app');if(S.modal==='theme'&&!canTheme())S.modal=nu
  if(keep){const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}try{window.scrollTo(0,_wy);_lastView=S.view}catch(e){}}
 
 /* ---------- in-app update notice (v1.18) ---------- */
-const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261222b',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
+const GIS_CID='845109101568-sc3bluvt2tichvctqj81v3musklj8nij.apps.googleusercontent.com';const BUILD_ID='20261222c',APP_VC=99,DISP_VER=1,APP_VN='1',UPD_BASE='https://remonmarohero-dev.github.io/daftar/';
 let updLast=0;
 const updPage=()=>UPD_BASE+(window.AndroidBridge?'apk.html':(/Windows/i.test(navigator.userAgent)?'windows.html':'app.html'));
 /* ---------- live code patch: paste code, applies without reinstalling (v1.28) ---------- */
@@ -3111,14 +3111,65 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)cfgA
 /* ---------- PDF / print reports (v1.17) ---------- */
 const rptDt=d=>d?String(d):'—';
 function rptStamp(){const d=new Date(),D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],p=n=>String(n).padStart(2,'0');let h=d.getHours();const ap=h>=12?'م':'ص';h=h%12||12;return D[d.getDay()]+' '+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+'، '+h+':'+p(d.getMinutes())+' '+ap}
-function rptShell(title,sub,meta,body){
- return `<div class="rpt"><div class="rptbar noprint"><button class="btn ghost sm" data-act="rptclose">${ic('back',16)} رجوع</button><button class="btn sm" data-act="rptprint">🖨️ طباعة / حفظ PDF</button></div>
+function rptShell(title,sub,meta,body,extra){
+ return `<div class="rpt"><div class="rptbar noprint"><button class="btn ghost sm" data-act="rptclose">${ic('back',16)} رجوع</button><button class="btn sm" data-act="rptprint">🖨️ طباعة / حفظ PDF</button>${extra||''}</div>
  <div class="rptpage"><div class="rpthead"><div><div class="rpttitle">${esc(title)}</div><div class="rptsub">${esc(sub)}</div></div><div class="rptbrand"><span>دفتر<br>الحسابات</span></div></div>
  <div class="rptmeta">${meta}</div>${body}
  <div class="rptfoot"><span>تاريخ إصدار التقرير: <b>${esc(rptStamp())}</b></span><span>${esc(snm('ledger'))} · الحاسبة والحساب</span></div></div></div>`}
 const rptBox=(l,v,c)=>`<div class="rptbox"><span>${l}</span><b dir="ltr" ${c?`style="color:${c}"`:''}>${v}</b></div>`;
 const rptRange=(f,t)=>f&&t?`من ${f} إلى ${t}`:f?`من ${f}`:t?`حتى ${t}`:'كل الفترات';
+function debtData(){
+ const c=[],p=[];let tC=0,tS=0;
+ ledger.entities.forEach(function(e){
+  const v=l2bal(e.id);if(Math.abs(v)<0.005)return;
+  const it={name:e.name||'',phone:e.phone||'',v:v};
+  if(e.type==='customer'){c.push(it);tC+=v}else{p.push(it);tS+=v}
+ });
+ c.sort(function(a,b){return b.v-a.v});p.sort(function(a,b){return b.v-a.v});
+ tC=Math.round(tC*100)/100;tS=Math.round(tS*100)/100;
+ return {cust:c,sup:p,tC:tC,tS:tS,net:Math.round((tC-tS)*100)/100};
+}
+function debtXls(){
+ try{
+  const D=debtData();
+  const h=function(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+  const head='<tr style="background:#e2e8f0"><th>م</th><th>الاسم</th><th>الهاتف</th><th>المبلغ</th><th>الحالة</th></tr>';
+  const sect=function(list,isC){
+   const tot=Math.round(list.reduce(function(s,x){return s+x.v},0)*100)/100;
+   const body=list.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+h(x.name)+'</td><td>'+h(x.phone)+'</td><td>'+Math.abs(x.v)+'</td><td>'+(x.v>.009?(isC?'عليه (لنا)':'له (علينا)'):(x.v<-.009?'رصيد دائن':'خالص'))+'</td></tr>'}).join('');
+   return '<table border="1" cellspacing="0" cellpadding="4">'+head+
+    '<tr><td colspan="5" style="background:#f1f5f9;font-weight:bold">'+(isC?'العملاء (لنا)':'الموردين (علينا)')+' — العدد '+list.length+' — الإجمالي '+Math.abs(tot)+'</td></tr>'+
+    body+'</table>';
+  };
+  const html='<html dir="rtl"><head><meta charset="utf-8"></head><body>'+
+   '<h3>إجمالي المديونية الحالي — حتى '+today()+'</h3>'+
+   '<table border="1" cellspacing="0" cellpadding="4">'+
+    '<tr><td>مديونية العملاء (لنا)</td><td>'+D.tC+'</td></tr>'+
+    '<tr><td>مديونية الموردين (علينا)</td><td>'+D.tS+'</td></tr>'+
+    '<tr><td style="font-weight:bold">صافي المديونية</td><td style="font-weight:bold">'+Math.abs(D.net)+'</td></tr>'+
+   '</table><br>'+sect(D.cust,true)+'<br>'+sect(D.sup,false)+
+   '</body></html>';
+  download(html,'application/vnd.ms-excel;charset=utf-8','اجمالي_المديونية_'+today()+'.xls');
+  toast('تم حفظ ملف Excel');
+ }catch(e){toast('مش قادر يعمل ملف الإكسل')}
+}
 function vReport(){const r=S.rpt;if(!r)return'';
+ if(r.kind==='debt'){
+  const D=debtData();
+  const tbl=function(list,isC){
+   const rows=list.map(function(x,i){return `<tr><td>${i+1}</td><td class="l"><b>${esc(x.name)}</b></td><td dir="ltr">${esc(x.phone||'—')}</td><td dir="ltr" class="n"><b>${fmt(Math.abs(x.v))}</b></td><td>${x.v>.009?(isC?'عليه (لنا)':'له (علينا)'):(x.v<-.009?'رصيد دائن':'خالص')}</td></tr>`}).join('');
+   const tot=Math.round(list.reduce(function(s,x){return s+x.v},0)*100)/100;
+   return `<div class="rptsec">${isC?'العملاء (لنا)':'الموردين (علينا)'} — ${list.length} حساب</div>
+    <table class="rpttb"><thead><tr><th>م</th><th>الاسم</th><th>الهاتف</th><th>${isC?'المستحق لنا':'المستحق علينا'}</th><th>الحالة</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="5" class="empty">مفيش أرصدة</td></tr>'}</tbody>
+    <tfoot><tr><td colspan="3">الإجمالي</td><td dir="ltr" class="n">${fmt(Math.abs(tot))}</td><td></td></tr></tfoot></table>`;
+  };
+  const meta=`<div class="rptinfo"><div><span>حتى تاريخ</span><b>${esc(today())}</b></div><div><span>عدد الحسابات</span><b>${D.cust.length+D.sup.length}</b></div></div>
+   <div class="rptboxes">${rptBox('مديونية العملاء (لنا)',fmt(D.tC),'#b91c1c')}${rptBox('مديونية الموردين (علينا)',fmt(D.tS),'#15803d')}${rptBox('صافي المديونية',fmt(Math.abs(D.net)),'var(--primary)')}</div>`;
+  const body=`<div class="rptfinal"><span>إجمالي المديونية الحالي</span> <b dir="ltr">${fmt(Math.abs(D.net))}</b> ج.م <span>${D.net>0?'صافي لصالحنا':D.net<0?'صافي علينا':'متوازن'}</span></div>`+tbl(D.cust,true)+tbl(D.sup,false);
+  return rptShell('إجمالي المديونية الحالي','أرصدة العملاء والموردين حتى الآن',meta,body,`<button class="btn ghost sm" data-act="debtxls">⬇️ تصدير إكسل</button>`)}
+
+ if(r.kind==='ledger')
  if(r.kind==='ent'){const e=ledger.entities.find(x=>x.id===r.id);if(!e)return rptShell('كشف حساب','','','<p>الحساب غير موجود</p>');
   const isC=e.type==='customer',all=statement(e.id),f=r.from||'',t=r.to||'';
   const opening=all.filter(x=>f&&x.date<f).reduce((s,x)=>s+(x.type==='add_debt'?x.amount:-x.amount),0);
@@ -3317,6 +3368,8 @@ document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.close
  case'cfgprevoff':S.cfgPrev=false;S.cfgPrevEm='';S.modal='cfgusers';S.view='chooser';render();break;
  case'cfgpub':cfgPub();break;case'cfgcopy':{const t=JSON.stringify(CFG);try{navigator.clipboard.writeText(t);toast('تم نسخ الإعدادات')}catch(e){toast('انسخ من الشاشة: '+t.slice(0,60))}break}
  case'rptclose':S.rpt=null;render();break;
+ case'debtrep':{S.view='ledger';S.openEnt=null;S.l2rec=null;S.modal=null;S.rpt={kind:'debt'};render();try{window.scrollTo(0,0)}catch(e){}break}
+ case'debtxls':{debtXls();break}
  case'rptprint':(window.AndroidBridge?AndroidBridge.printPage():window.print());break;
  case'cxls':cashXls(n);break;
  case'delact':trashAdd('cashact','أنشطة الخزينة',v,{n:n,name:v});cash[n].s.activities=cash[n].s.activities.filter(x=>x!==v);saveCash(n);render();toast('في سلة المحذوفات');break
