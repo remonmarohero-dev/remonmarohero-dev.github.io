@@ -575,6 +575,7 @@ body.act5ro [data-act="add"],body.act5ro [data-act="newact"],body.act5ro [data-a
   body.printbudget .achead{background:#e2e8f0!important;font-size:10.5pt!important;font-weight:900!important;padding:1mm 2mm!important;border:1px solid #cbd5e1!important}
   body.printbudget .actcard{break-inside:avoid!important}
   body{padding-bottom:0!important}
+  .card h2{display:block!important}
   .card h2,#app h2,#app .card>b{text-align:center!important;font-size:18pt!important;font-weight:900!important;color:#111!important;margin:0 0 3mm!important;padding:0!important;background:none!important;border:0!important;line-height:1.35!important}
   .ahd{display:flex!important;justify-content:space-between!important;align-items:center!important;font-size:11pt!important;font-weight:900!important;background:#e2e8f0!important;color:#111!important;padding:1mm 2mm!important;border:1px solid #cbd5e1!important;margin:2mm 0 1mm!important;gap:3mm!important}
   .ahd .em{display:none!important}
@@ -895,6 +896,9 @@ function renderErrCard(e){
 function homeView(){
   const g=grand();
   return kpis(g)+
+  (canSeeTrash()?`<div class="card"><h2>سلة المحذوفات <span class="chip">${trashVisible().length}</span></h2>
+     <p class="hint">أي حاجة تتشال من أي شاشة بتروح هنا، وتقدر ترجّعها بأرقامها.</p>
+     <button class="btn sm" style="margin-top:.4rem" data-act="trashgo">فتح السلة</button></div>`:'')+
   `<div class="card"><h2>الأنشطة <span class="chip">${DATA.acts.length}</span><span style="flex:1"></span>
      <button class="btn ghost sm" data-act="newact">+ نشاط جديد</button></h2>
    ${DATA.acts.length?DATA.acts.map(a=>{const t=totalsFor(a);return `<button class="aitem" data-act="open" data-id="${a.id}">
@@ -3534,8 +3538,6 @@ function settingsView(){
   ${lookSec()}
   ${isOwnerNow()?secHead('٥','الرقم السري','قفل البرنامج'):''}
   ${isOwnerNow()?pinSec():''}
-  ${canSeeTrash()?`<!--S7--><div class="card"><b>سلة المحذوفات</b><p class="hint">أي حاجة اتشالت من أي شاشة بتتحط هنا، وجنبها زرار «رجوع» يرجّعها بأرقامها. ${trashVisible().length?'فيها '+trashVisible().length+' سطر.':'فاضية دلوقتي.'}</p>
-    <button class="btn sm" style="margin-top:.4rem" data-act="trashopen">فتح السلة</button></div>`:''}
   <!--S6-->${pinOk?`<div class="card"><b>المزامنة عبر سكربت (بدون جوجل)</b>
     <p class="hint">لو عندك لينك سكربت جاهز، الصقه هنا مرة واحدة، وبعدها المزامنة بتشتغل من غير أي تسجيل دخول جوجل.</p>
     <input id="scrU" class="loginp" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(scrCfg().u)}">
