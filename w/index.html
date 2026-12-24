@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>دفتر</title>
+<script>
+(function(){
+  var done=false;
+  function go(){if(done)return;done=true;location.replace("/daftar/web/bundle.html")}
+  var t=setTimeout(go,500);
+  try{
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.register('/w-sw.js',{scope:'/'}).then(function(){clearTimeout(t);go()},function(){clearTimeout(t);go()});
+    } else go();
+  }catch(e){clearTimeout(t);go()}
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=/daftar/web/bundle.html"></noscript>
+<style>body{font-family:system-ui;background:#f5f7fb;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#1b2a5b}</style></head><body><div>بيفتح…</div></body></html>
