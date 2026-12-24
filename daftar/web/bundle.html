@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="20261224k3">
+<meta name="daftar-build" content="20261224k4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -420,8 +420,46 @@ const uid=p=>p+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const AD='٠١٢٣٤٥٦٧٨٩';
 let toastT;function toast(m){let t=$('#toast-host');t.innerHTML='<div class="toast" role="status">'+esc(m)+'</div>';clearTimeout(toastT);toastT=setTimeout(()=>t.innerHTML='',2600)}
-function download(content,type,name){if(window.AndroidBridge){try{AndroidBridge.save(name,type,btoa(unescape(encodeURIComponent(content))));return}catch(e){}}
- const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),500)}
+var DAF_SAVEFAIL=null;
+function dafSaveFail(name,type,content,err){
+ DAF_SAVEFAIL={name:name,type:type,content:content,err:err};
+ var old=document.getElementById('daf-savefail');if(old)old.remove();
+ var canShare=!!(window.AndroidBridge&&typeof AndroidBridge.share==='function');
+ var d=document.createElement('div');d.id='daf-savefail';
+ d.innerHTML='<div style="position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem">'+
+  '<div class="card" role="dialog" aria-modal="true" aria-label="حفظ الملف" style="max-width:26rem;width:100%;padding:1rem">'+
+  '<h3 style="margin:0 0 .4rem">حفظ الملف</h3>'+
+  '<p style="font-weight:800;color:#b91c1c;margin:.2rem 0 .5rem">الملف مااتحفظش على التليفون</p>'+
+  '<p class="muted hint" style="line-height:1.7">جهّزت الملف <b dir="ltr">'+esc(name)+'</b> لكن الحفظ فشل'+(err?' ('+esc(err)+')':'')+'. مفيش أي ملف اتخزن، ومفيش حاجة ضاعت من غير ما تعرف.</p>'+
+  (canShare?'<button class="btn" data-dafsave="share" style="width:100%;margin-top:.6rem">حفظ عن طريق المشاركة</button>':'')+
+  '<button class="btn ghost" data-dafsave="retry" style="width:100%;margin-top:.4rem">إعادة المحاولة</button>'+
+  '<button class="btn ghost" data-dafsave="close" style="width:100%;margin-top:.4rem">إغلاق</button>'+
+  '</div></div>';
+ try{document.body.appendChild(d)}catch(e){}
+}
+function dafSaveShare(){
+ if(!DAF_SAVEFAIL)return;
+ if(!(window.AndroidBridge&&typeof AndroidBridge.share==='function')){toast('المشاركة مش متاحة على الجهاز ده');return}
+ try{AndroidBridge.share(DAF_SAVEFAIL.name,DAF_SAVEFAIL.type,btoa(unescape(encodeURIComponent(DAF_SAVEFAIL.content))));toast('اختار مكان الحفظ من قائمة المشاركة');var o=document.getElementById('daf-savefail');if(o)o.remove()}
+ catch(e){toast('المشاركة فشلت: '+((e&&e.message)||e))}
+}
+function dafSaveRetry(){if(!DAF_SAVEFAIL)return;var f=DAF_SAVEFAIL;DAF_SAVEFAIL=null;var o=document.getElementById('daf-savefail');if(o)o.remove();download(f.content,f.type,f.name)}
+document.addEventListener('click',function(ev){
+ var t=ev.target&&ev.target.closest?ev.target.closest('[data-dafsave]'):null;if(!t)return;
+ var a=t.getAttribute('data-dafsave');
+ if(a==='share')dafSaveShare();else if(a==='retry')dafSaveRetry();else{var o=document.getElementById('daf-savefail');if(o)o.remove()}
+});
+function download(content,type,name){
+ var b64=null;try{b64=btoa(unescape(encodeURIComponent(content)))}catch(e){}
+ if(window.AndroidBridge&&typeof AndroidBridge.save==='function'&&b64!=null){
+   var ok=false,err='';
+   try{var _r=AndroidBridge.save(name,type,b64);ok=(_r===undefined||_r===null||_r===true||_r===1||_r==='1'||_r==='ok'||_r==='true')}catch(e){err=String((e&&e.message)||e)}
+   if(ok){toast('اتحفظ الملف: '+name);return true}
+   dafSaveFail(name,type,content,err||'البرنامج رد إن الحفظ ماحصلش');return false;
+ }
+ try{const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),500);toast('اتنزّل الملف: '+name);return true}
+ catch(e){dafSaveFail(name,type,content,String((e&&e.message)||e));return false}
+}
 async function shareBackup(content,name){
  if(window.AndroidBridge&&AndroidBridge.share){try{AndroidBridge.share(name,'application/json',btoa(unescape(encodeURIComponent(content))));return}catch(e){}}
  try{const f=new File([content],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
