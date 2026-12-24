@@ -705,40 +705,95 @@ function dafWipeAdopt(ts){
 }
 
 /* ===== مسح بيانات الأنشطة عن طريق ملف المزامنة نفسه (المسار اللي بيشتغل) ===== */
+/* ===== كتابة ملف جديد على درايف + إثبات إنه اتخزن فعلًا (فشل مقفول) ===== */
+async function dafPutNewFile(at,name,body){
+ if(!at)return {ok:false,err:'no-token'};
+ const b='dafbk'+Date.now();
+ const mp=function(par){
+  return '--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+
+   JSON.stringify(par?{name:name,mimeType:'application/json',parents:[par]}:{name:name,mimeType:'application/json'})+
+   '\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+ };
+ const u='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
+ const hdr=function(){return Object.assign({},syH(at),{'Content-Type':'multipart/related; boundary='+b})};
+ let r=null;
+ try{
+  let par='';try{par=dafDirs().bk||''}catch(e){}
+  r=await fetch(u,{method:'POST',headers:hdr(),body:mp(par)});
+  if((!r||!r.ok)&&par)r=await fetch(u,{method:'POST',headers:hdr(),body:mp('')});
+ }catch(e){return {ok:false,err:String((e&&e.message)||e)}}
+ if(!r||!r.ok)return {ok:false,err:'drive '+((r&&r.status)||'no-response')};
+ let j2=null;try{j2=await r.json()}catch(e){return {ok:false,err:'bad-json'}}
+ if(!j2||!j2.id)return {ok:false,err:'no-id'};
+ return {ok:true,id:j2.id,name:name};
+}
+async function dafVerifyFile(at,id,body){
+ try{
+  const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:syH(at)});
+  if(!r||!r.ok)return {ok:false,err:'verify '+((r&&r.status)||'no-response')};
+  const t=await r.text();
+  if(typeof t!=='string'||!t.length)return {ok:false,err:'verify-empty'};
+  let a=null,b2=null;
+  try{a=JSON.parse(t);b2=JSON.parse(body)}catch(e){return {ok:false,err:'verify-json'}}
+  if(syHash(a)!==syHash(b2))return {ok:false,err:'verify-mismatch'};
+  return {ok:true,bytes:t.length};
+ }catch(e){return {ok:false,err:String((e&&e.message)||e)}}
+}
+async function dafVerifySnap(at,id,snap){
+ try{
+  const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:syH(at)});
+  if(!r||!r.ok)return {ok:false,err:'verify '+((r&&r.status)||'no-response')};
+  const t=await r.text();
+  if(typeof t!=='string'||!t.length)return {ok:false,err:'verify-empty'};
+  let d=null;try{d=JSON.parse(t)}catch(e){return {ok:false,err:'verify-json'}}
+  if(!d||!d.records||typeof d.records!=='object')return {ok:false,err:'verify-norecords'};
+  if(syHash(d.records)!==syHash(snap))return {ok:false,err:'verify-mismatch'};
+  return {ok:true,bytes:t.length};
+ }catch(e){return {ok:false,err:String((e&&e.message)||e)}}
+}
+
+/* ===== مسح بيانات الأنشطة عن طريق ملف المزامنة نفسه — بيفشل مقفول: مفيش مسح قبل نسخة متأكدة ===== */
 async function a5ClearViaFile(at,tag){
  try{
-  if(!at)return {ok:false,err:'no-token'};
+  if(!at)return {ok:false,step:'auth',err:'no-token'};
   const q="name='act5-sync.json' and trashed=false";
   const f=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&q='+encodeURIComponent(q),{headers:syH(at)});
-  if(!f.ok)return {ok:false,err:'drive '+f.status};
-  const fj=await f.json();
-  const id=(fj.files&&fj.files[0])?fj.files[0].id:'';
-  if(!id)return {ok:false,err:'no-file'};
-  let cur={};try{const g=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:syH(at)});if(g.ok)cur=await g.json()}catch(e){}
-  /* نسخة احتياطية من ملف الأنشطة قبل المسح */
+  if(!f||!f.ok)return {ok:false,step:'find',err:'drive '+((f&&f.status)||'no-response')};
+  let fj=null;try{fj=await f.json()}catch(e){return {ok:false,step:'find',err:'bad-json'}}
+  const id=(fj&&fj.files&&fj.files[0])?fj.files[0].id:'';
+  if(!id)return {ok:false,step:'find',err:'no-file'};
+  /* 1) قراءة الملف الحالي والتحقق منه — لو القراءة فشلت مفيش أي بديل فاضي */
+  let cur=null;
   try{
-   const d=new Date(),z=function(n){return String(n).padStart(2,'0')};
-   const nm='act5-backup-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+(tag||'')+'.json';
-   const body=JSON.stringify(cur||{});
-   await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:Object.assign({},syH(at),{'Content-Type':'multipart/related; boundary=act5bk'}),body:'--act5bk\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:nm,mimeType:'application/json'})+'\r\n--act5bk\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--act5bk--'});
-  }catch(e){}
+   const g=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:syH(at)});
+   if(!g||!g.ok)return {ok:false,step:'read',err:'drive '+((g&&g.status)||'no-response')};
+   cur=await g.json();
+  }catch(e){return {ok:false,step:'read',err:'bad-json'}}
+  if(!cur||typeof cur!=='object'||!Array.isArray(cur.acts))return {ok:false,step:'read',err:'bad-doc'};
+  /* 2) نسخة احتياطية + إثبات إنها اتخزنت (بنقراها تاني ونقارن) قبل أي مسح */
+  const d=new Date(),z=function(n){return String(n).padStart(2,'0')};
+  const nm='act5-backup-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+(tag||'')+'.json';
+  const body=JSON.stringify(cur);
+  const bk=await dafPutNewFile(at,nm,body);
+  if(!bk.ok)return {ok:false,step:'backup',err:bk.err};
+  const chk=await dafVerifyFile(at,bk.id,body);
+  if(!chk.ok)return {ok:false,step:'backup-verify',err:chk.err};
+  /* 3) المسح نفسه — بس بعد ما النسخة اتأكدت */
   const now=Date.now();
-  /* كل حركة موجودة في الملف بتتختم في delE — عشان أي جهاز لسه معاه نسخة قديمة ميرجعهاش */
   const delE={};
-  (Array.isArray(cur.acts)?cur.acts:[]).forEach(function(a){(Array.isArray(a.entries)?a.entries:[]).forEach(function(e){if(e&&e.id)delE[e.id]=now})});
-  /* النسب بترجع للافتراضي بتاع البرنامج مش صفر: نسبة النشاط 30%، ونسبة الكهرباء من جدول البرنامج نفسه */
-  const acts=(Array.isArray(cur.acts)?cur.acts:[]).map(function(a){return {id:a.id,name:a.name,c:a.c,entries:[],pf:{inc:0,el:0,exp:0,pct:30},pct:30,elecPct:dafElPct({name:a.name}),u:now}});
+  (cur.acts||[]).forEach(function(a){(Array.isArray(a.entries)?a.entries:[]).forEach(function(e){if(e&&e.id)delE[e.id]=now})});
+  const acts=(cur.acts||[]).map(function(a){return {id:a.id,name:a.name,c:a.c,entries:[],pf:{inc:0,el:0,exp:0,pct:30},pct:30,elecPct:dafElPct({name:a.name}),u:now}});
   const doc={acts:acts,debts:[],ents:[],dtx:[],mig:0,opening:0,seq:1,t:now,del:{},delE:delE,delT:{},trash:[],elTotal:0,
    items:[],incItems:[],distLog:[],dist:null,titles:{},tseq:0,itemDel:{},bDel:{},pfmig:0,pfu:0,migSettle:0,rcptNo:0,fat:0,
    elMon:'',dv:'',dk:'cust',view:{},resetAt:now+1000};
   const p=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:Object.assign({},syH(at),{'Content-Type':'application/json'}),body:JSON.stringify(doc)});
-  if(!p.ok)return {ok:false,err:'put '+p.status};
+  if(!p||!p.ok)return {ok:false,step:'write',err:'put '+((p&&p.status)||'no-response')};
   try{localStorage.setItem('act5_data_v2',JSON.stringify(doc))}catch(e){}
   try{localStorage.removeItem('act5_data_v1')}catch(e){}
   try{localStorage.removeItem('act5_bgfs');localStorage.removeItem('act5_bgbg');localStorage.removeItem('act5_pctcol_v1')}catch(e){}
   try{var f5=document.getElementById('act5f');if(f5)f5.src='about:blank'}catch(e){}
-  return {ok:true,fileId:id,resetAt:doc.resetAt};
- }catch(e){return {ok:false,err:String((e&&e.message)||e)}}
+  return {ok:true,fileId:id,resetAt:doc.resetAt,backup:{id:bk.id,name:nm,bytes:chk.bytes}};
+ }catch(e){return {ok:false,step:'unknown',err:String((e&&e.message)||e)}}
 }
 
 /* ===== استعادة آخر نسخة ===== */
@@ -759,13 +814,17 @@ async function doRestore(at,f){
   if(!r.ok)throw new Error('drive '+r.status);
   const doc=await r.json();
   if(!doc||!doc.records)throw new Error('bad file');
-  try{await syBackup(at,true,'-pre')}catch(e){}
+  let preres=null;
+  try{preres=await syBackup(at,true,'-pre')}catch(e){preres={ok:false,err:String((e&&e.message)||e)}}
+  if(!preres||!preres.ok||!preres.id){toast('وقفت الاسترجاع — نسخة الأمان قبل الاسترجاع ما اتخزنتش ('+((preres&&preres.err)||'?')+'). مفيش أي حاجة اتغيرت.');S.nsMsg='';render();return}
+  const prechk=await dafVerifySnap(at,preres.id,sySnap());
+  if(!prechk.ok){toast('وقفت الاسترجاع — مش قادر أتأكد من نسخة الأمان ('+prechk.err+'). مفيش أي حاجة اتغيرت.');S.nsMsg='';render();return}
   const cur=sySnap();
   for(const k in cur){if(!(k in doc.records)&&syDel(k)){try{syApply(k,{d:1})}catch(e){}}}
   for(const k in doc.records){try{syApply(k,{v:doc.records[k]})}catch(e){}}
   sySaveAll();syStamp(sySnap());sy.ra=0;sySave();
   /* ملف الأنشطة: نرجّع أحدث نسخة أنشطة ونخلي كل جهاز يتبنّاها */
-  let a5ok=false;
+  let a5ok=false,a5why='مفيش نسخة أنشطة';
   try{
    const af=await bkFiles(at,'act5-backup-');
    if(af.length){
@@ -779,15 +838,20 @@ async function doRestore(at,f){
      if(aid){
       adoc.resetAt=Date.now();
       const pr=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+aid+'?uploadType=media',{method:'PATCH',headers:Object.assign({},syH(at),{'Content-Type':'application/json'}),body:JSON.stringify(adoc)});
-      if(pr.ok){a5ok=true;try{localStorage.setItem('act5_data_v2',JSON.stringify(adoc))}catch(e){}}
+      if(pr.ok){
+       const vrf=await dafVerifyFile(at,aid,JSON.stringify(adoc));
+       if(vrf.ok){a5ok=true;try{localStorage.setItem('act5_data_v2',JSON.stringify(adoc))}catch(e){}}
+       else a5why='الملف اترفع بس مش قادر أتأكد إنه اتخزن ('+vrf.err+')';
+      }else a5why='رفع ملف الأنشطة فشل (put '+pr.status+')';
      }
     }
    }
   }catch(e){}
   S.nsMsg='بنرفع الحالة المستعادة...';render();
   try{await syncNow(true)}catch(e){}
-  toast('تم استرجاع النسخة ✓'+(a5ok?' — وبيانات الأنشطة كمان':''));
-  S.nsMsg='';setTimeout(function(){try{location.reload()}catch(e){}},1200);
+  if(a5ok)toast('تم استرجاع النسخة ✓ — الدفتر والإعدادات وبيانات الأنشطة');
+  else toast('رجعت نسخة الدفتر والإعدادات ✓ — لكن بيانات الأنشطة مارجعتش: '+a5why);
+  S.nsMsg='';setTimeout(function(){try{location.reload()}catch(e){}},1800);
  }catch(e){toast('فشل الاسترجاع: '+(e&&e.message?e.message:e));S.nsMsg='';render()}
 }
 async function lastRestore(){
@@ -813,13 +877,30 @@ async function newStart(){
   S.nsMsg='بنأخد نسخة احتياطية على درايف...';render();
   try{localStorage.setItem('daftar_newstart_backup_v1',JSON.stringify({at:Date.now(),snap:sySnap()}))}catch(e){}
   const bkName=(typeof bkStamp==='function')?bkStamp(new Date(),'-newstart'):'';
-  await syBackup(at,true,'-newstart');
+  let bkres=null;
+  try{bkres=await syBackup(at,true,'-newstart')}catch(e){bkres={ok:false,err:String((e&&e.message)||e)}}
+  if(!bkres||!bkres.ok||!bkres.id){
+   S.nsMsg='';render();
+   toast('وقفت المسح — نسخة الدفتر الاحتياطية ما اتخزنتش ('+((bkres&&bkres.err)||'?')+'). مفيش أي حاجة اتمسحت.');
+   return;
+  }
+  const bkchk=await dafVerifySnap(at,bkres.id,sySnap());
+  if(!bkchk.ok){
+   S.nsMsg='';render();
+   toast('وقفت المسح — مش قادر أتأكد إن نسخة الدفتر اتخزنت على درايف ('+bkchk.err+'). مفيش أي حاجة اتمسحت.');
+   return;
+  }
   /* ===== بيانات برنامج الأنشطة: نسخة محلية أولاً، وبعدين نطلب منه يمسح ويرفع نسخة نضيفة ===== */
   try{var a5raw=localStorage.getItem('act5_data_v2');if(a5raw)localStorage.setItem('daftar_newstart_act5_backup_v1',a5raw)}catch(e){}
   S.nsMsg='بنمسح بيانات الأنشطة...';render();
   var a5res={ok:false,err:'not-run'};
   try{a5res=await a5ClearViaFile(at,'-newstart')}catch(e){a5res={ok:false,err:String((e&&e.message)||e)}}
   window.__nsAct5=a5res;
+  if(!a5res||!a5res.ok){
+   S.nsMsg='';render();
+   toast('وقفت المسح — نسخة/مسح الأنشطة فشل ('+((a5res&&a5res.step)?a5res.step+': ':'')+((a5res&&a5res.err)||'?')+'). مفيش أي حاجة اتمسحت في الدفتر ولا على الجهاز.');
+   return;
+  }
   try{var f5=document.getElementById('act5f');if(f5)f5.src='about:blank'}catch(e){}
   try{
    var a5d=JSON.parse(localStorage.getItem('act5_data_v2')||'null');var a5e={};
@@ -858,9 +939,11 @@ async function newStart(){
   /* نكتب ملف الإكسل فاضي (عناوين بس) عشان القراءة اللي بعد كده ماترجّعش الصفوف القديمة */
   try{S.nsMsg='بنفضّي ملف الإكسل...';render();DAFXLSXLAST=0;if(at)await syXlsx(at)}catch(e){}
   S.nsMsg='بنرفع الحالة النضيفة...';render();
-  try{await syncNow(true)}catch(e){}
+  let pushOk=true,pushErr='';
+  try{await syncNow(true)}catch(e){pushOk=false;pushErr=String((e&&e.message)||e)}
+  if(S.syErr){pushOk=false;pushErr=S.syErr}
   try{distLogSave([]);localStorage.removeItem(DISTK);delete sy.dlogForce;sySave()}catch(e){}
-  toast('بداية جديدة تمت ✓'+(a5res&&a5res.ok?' — بيانات الأنشطة اتمسحت من السحابة كمان':' — بيانات الأنشطة اتمسحت على الجهاز بس، السحابة مردّتش')+' — النسخة الاحتياطية: '+bkName);
+  toast('بداية جديدة تمت ✓ — النسخة الاحتياطية للدفتر: '+bkres.name+' (اتأكدنا إنها اتخزنت) — ونسخة الأنشطة: '+((a5res.backup&&a5res.backup.name)||'?')+(pushOk?'':' — ⚠️ الرفع للسحابة فشل ('+(pushErr||'?')+') — البيانات القديمة لسه على درايف، جرّب «مزامنة» لما النت يرجع'));
   S.nsMsg='';setTimeout(function(){try{location.reload()}catch(e){}},1500);
  }catch(e){toast('تعذرت البداية الجديدة: '+(e&&e.message?e.message:e));S.nsMsg='';render()}
  finally{window.__nsRun=0}
@@ -2477,7 +2560,10 @@ async function syNewFile(at,name,doc){const b='daftarb'+Date.now();
  const u='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
  let r=await fetch(u,{method:'POST',headers:{...syH(at),'Content-Type':'multipart/related; boundary='+b},body:mk({name:name+'.json',mimeType:'application/json',parents:(dafDirs().bk?[dafDirs().bk]:undefined)})});
  if(!r.ok)r=await fetch(u,{method:'POST',headers:{...syH(at),'Content-Type':'multipart/related; boundary='+b},body:mk({name:name+'.json',mimeType:'application/json'})});
- if(!r.ok)throw new Error('drive '+r.status)}
+ if(!r.ok)throw new Error('drive '+r.status);
+ let _j=null;try{_j=await r.json()}catch(e){throw new Error('bad-json')}
+ if(!_j||!_j.id)throw new Error('no-id');
+ return _j.id}
 async function syRotate(at,list){const keep=new Set(list.slice(0,48).map(f=>f.id)),days=[];
  for(const f of list){const d=f.name.slice(BKP.length,BKP.length+8);if(!days.includes(d))days.push(d)}
  const okDays=new Set(days.slice(0,14)),first={};
@@ -3391,8 +3477,11 @@ async function syBackup(at,force,tag){
  if(!force&&sy.bkh===h){sy.bk=Date.now();sySave();return}
  const list=await syList(at),nm=tag?bkStamp(new Date(),String(new Date().getMinutes()).padStart(2,'0')+tag):bkStamp(new Date());
  if(!force&&list.some(f=>f.name.startsWith(nm))){sy.bk=Date.now();sy.bkh=h;sySave();return}
- await syNewFile(at,nm,{v:1,at:Date.now(),records:snap});try{dafDateSet('backup')}catch(e){}
- sy.bk=Date.now();sy.bkh=h;sySave();try{await syRotate(at,[{name:nm+'.json',id:'_'},...list])}catch{}}
+ const nid=await syNewFile(at,nm,{v:1,at:Date.now(),records:snap});
+ if(!nid)throw new Error('backup-no-id');
+ try{dafDateSet('backup')}catch(e){}
+ sy.bk=Date.now();sy.bkh=h;sySave();try{await syRotate(at,[{name:nm+'.json',id:'_'},...list])}catch{}
+ return {ok:true,id:nid,name:nm+'.json',hash:h}}
 async function bkNow(){if(!sy.tok||sy.bkbusy)return;if(!navigator.onLine){toast('لا يوجد إنترنت الآن');return}
  sy.bkbusy=true;toast('جاري أخذ نسخة احتياطية...');
  try{const at=await syTok();await syBackup(at,true,'-man');const d=new Date(),z=n=>String(n).padStart(2,'0');toast('تم أخذ نسخة احتياطية ✓ '+z(d.getHours())+':'+z(d.getMinutes()));if(S.bk&&S.bk.st==='list')bkOpen()}
