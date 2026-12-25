@@ -148,7 +148,7 @@ async function xlsxParse(bytes){
    +'<div style="flex:1 1 6rem;background:#f1f5f9;border-radius:.6rem;padding:.4rem;text-align:center"><b>'+p.skip+'</b><div style="font-size:.72rem">موجود بالفعل</div></div>'
    +'<div style="flex:1 1 6rem;background:#f1f5f9;border-radius:.6rem;padding:.4rem;text-align:center"><b>'+p.bad.length+'</b><div style="font-size:.72rem">مش مقروء</div></div></div>';
   if(p.rows.length){h+='<div style="overflow:auto;max-height:14rem"><table><thead><tr><th>سطر</th><th>التاريخ</th><th>النشاط</th><th>النوع</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>'
-   +p.rows.slice(0,40).map(function(r){return '<tr><td>'+r.n+'</td><td>'+r.date+'</td><td>'+r.act+'</td><td>'+r.k+'</td><td>'+r.amt+'</td><td>'+r.note+'</td></tr>'}).join('')+'</tbody></table></div>'}
+   +p.rows.slice(0,40).map(function(r){return '<tr><td>'+r.n+'</td><td>'+r.date+'</td><td>'+r.act+'</td><td>'+({inc:'وارد',exp:'صادر',settle:'سداد',add:'إضافة'}[r.k]||r.k)+'</td><td>'+r.amt+'</td><td>'+r.note+'</td></tr>'}).join('')+'</tbody></table></div>'}
   if(p.bad.length){h+='<div class="bad"><b>سطور مش مقروءة:</b><br>'+p.bad.slice(0,20).map(function(b){return 'سطر '+b.n+': '+b.why}).join('<br>')+'</div>'}
   h+='<div class="bx"><button data-x="apply"'+(p.rows.length?'':' disabled style="opacity:.5"')+'>استيراد '+p.rows.length+' قيد</button><button class="gh" data-x="close">إلغاء</button></div></div>';
   w.innerHTML=h;
