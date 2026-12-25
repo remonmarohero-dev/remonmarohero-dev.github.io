@@ -1,16 +1,16 @@
 /* Daftar: offline entry worker for the short launch page (/w/).
-   Scope: the whole site, because /w/ lives outside the app folder.
+   Scope: the whole site, because the launcher / and the short page /w/ live outside the app folder.
 
    It only handles page loads for /w/ and for the app folder /daftar/web/:
    - network first, so a new build always arrives when there is a connection;
-   - when the network fails it serves the saved /w/ page, which then lands on the saved app.
+   - when the network fails it serves the saved launcher / or the saved /w/ page, both of which land on the saved app.
    Nothing else is touched. One cache, replaced on every program change, trimmed so it cannot grow. */
-const CACHE = 'daftar-w-v1';
-const SHELL = ['/w/', '/w/index.html', '/daftar/web/bundle.html', '/daftar/web/index.html'];
+const CACHE = 'daftar-w-v2';
+const SHELL = ['/', '/index.html', '/w/', '/w/index.html', '/daftar/web/bundle.html', '/daftar/web/index.html'];
 const MAX = 8;
 
 function ours(p) {
-  return p === '/w' || p === '/w/' || p === '/w/index.html' || p.indexOf('/daftar/web/') === 0;
+  return p === '/' || p === '/index.html' || p === '/w' || p === '/w/' || p === '/w/index.html' || p.indexOf('/daftar/web/') === 0;
 }
 
 async function fill() {
