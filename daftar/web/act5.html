@@ -224,4 +224,115 @@ async function xlsxParse(bytes){
  setInterval(tick,700);
 })();
 </script>
+
+<script>
+/* ===== استيراد «الأنشطة والميزانية» — نسب الكهرباء والربح وإجمالي الفاتورة ===== */
+(function(){
+ var ST={file:'',busy:false,prev:null,done:null};
+ function E(i){return document.getElementById(i)}
+ function norm(t){try{return normName(String(t==null?'':t))}catch(e){return String(t==null?'':t).trim()}}
+ function num(v){if(v==null||v==='')return null;var s=String(v).replace(/[^\d.\-]/g,'');if(!s)return null;var n=parseFloat(s);return isFinite(n)?n:null}
+ function styles(){if(E('impa6css'))return;var st=document.createElement('style');st.id='impa6css';
+  st.textContent='#impa6fab{position:fixed;left:.7rem;bottom:8.4rem;z-index:9000;display:none;background:#1d4ed8;color:#fff;border:0;border-radius:9999px;padding:.55rem .85rem;font-weight:900;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.28)}'
+  +'#impa6w{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.55);display:none;overflow:auto;padding:.6rem}#impa6w.on{display:block}'
+  +'#impa6c{max-width:42rem;margin:.5rem auto 3rem;background:#fff;border-radius:16px;padding:.9rem;font-size:.86rem;color:#0f172a}'
+  +'#impa6c h2{font-size:1rem;margin:0 0 .5rem;display:flex;gap:.4rem}#impa6c .bx{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}'
+  +'#impa6c button{border:0;border-radius:.5rem;padding:.45rem .7rem;font-weight:800;font-family:inherit;background:#1d4ed8;color:#fff}'
+  +'#impa6c button.gh{background:#e2e8f0;color:#0f172a}#impa6c .ok{background:#dcfce7;color:#166534;border-radius:.5rem;padding:.5rem;margin:.4rem 0}'
+  +'#impa6c .bad{background:#fee2e2;color:#991b1b;border-radius:.5rem;padding:.5rem;margin:.4rem 0}#impa6c table{width:100%;border-collapse:collapse;font-size:.72rem}'
+  +'#impa6c th,#impa6c td{border:1px solid #e2e8f0;padding:.25rem .3rem;text-align:center}';
+  document.head.appendChild(st)}
+ function shell(){if(E('impa6w'))return;styles();
+  var f=document.createElement('button');f.id='impa6fab';f.type='button';f.textContent='⬆️ استيراد الأنشطة والنسب';
+  f.addEventListener('click',open);document.body.appendChild(f);
+  var w=document.createElement('div');w.id='impa6w';
+  w.addEventListener('click',function(ev){var t=ev.target.closest('[data-y]');if(!t)return;var a=t.getAttribute('data-y');
+   if(a==='close')E('impa6w').classList.remove('on');
+   else if(a==='file'){var i=E('impa6f');if(i)i.click()}
+   else if(a==='apply')apply();});
+  w.addEventListener('change',function(ev){if(ev.target.id==='impa6f')read(ev.target.files&&ev.target.files[0])});
+  document.body.appendChild(w)}
+ function open(){shell();ST.file='';ST.prev=null;ST.done=null;E('impa6w').classList.add('on');paint()}
+ function paint(){
+  var w=E('impa6w');if(!w)return;
+  var h='<div id="impa6c"><h2><span style="flex:1">استيراد «الأنشطة والميزانية» — النسب</span><button class="gh" data-y="close">✕</button></h2>';
+  if(ST.done){h+='<div class="ok">تم ✓ — '+ST.done.upd+' نشاط اتحدّثت نسبه'+(ST.done.same?(' · '+ST.done.same+' زي ما هو'):'')+(ST.done.bad?(' · '+ST.done.bad+' سطر مش مقروء'):'')+(ST.done.tot?(' · إجمالي الفاتورة بقى '+ST.done.tot):'')+'.</div><div class="bx"><button class="gh" data-y="close">قفل</button></div></div>';w.innerHTML=h;return}
+  h+='<div class="bx"><button data-y="file">📂 اختيار ملف إكسل</button><input type="file" id="impa6f" accept=".xlsx" hidden><span style="flex:1 1 12rem;color:#475569">'+(ST.file?('الملف: <b>'+ST.file+'</b>'):'اختار الملف اللي فيه شيت «الأنشطة والميزانية»')+'</span></div>';
+  if(ST.busy){h+='<p style="color:#475569">بيقرا الملف…</p></div>';w.innerHTML=h;return}
+  var p=ST.prev;
+  if(!p){h+='<p style="color:#475569">الاستيراد بيعدّل <b>نسب</b> الأنشطة الموجودة عندك بس — نسبة الكهرباء ونسبة الربح — ومش بيضيف أنشطة جديدة ومش بيمسح قيود. الأسماء لازم تكون زي ما هي.</p></div>';w.innerHTML=h;return}
+  if(p.err){h+='<div class="bad">'+p.err+'</div></div>';w.innerHTML=h;return}
+  h+='<div class="bx"><div style="flex:1 1 6rem;background:#f1f5f9;border-radius:.6rem;padding:.4rem;text-align:center"><b>'+p.rows.length+'</b><div style="font-size:.72rem">نشاط هيتحدّث</div></div>'
+   +'<div style="flex:1 1 6rem;background:#f1f5f9;border-radius:.6rem;padding:.4rem;text-align:center"><b>'+p.same+'</b><div style="font-size:.72rem">زي ما هو</div></div>'
+   +'<div style="flex:1 1 6rem;background:#f1f5f9;border-radius:.6rem;padding:.4rem;text-align:center"><b>'+p.bad.length+'</b><div style="font-size:.72rem">مش مقروء</div></div></div>';
+  if(p.tot)h+='<p style="color:#0f172a">إجمالي فاتورة الكهرباء في الملف: <b>'+p.tot+'</b> (عندك دلوقتي '+p.curTot+') — هيتحدّث لو دوست استيراد.</p>';
+  if(p.rows.length){h+='<div style="overflow:auto;max-height:14rem"><table><thead><tr><th>النشاط</th><th>كهرباء</th><th>ربح</th></tr></thead><tbody>'
+   +p.rows.slice(0,40).map(function(r){return '<tr><td>'+r.name+'</td><td>'+r.e0+'% ← <b>'+r.e1+'%</b></td><td>'+r.p0+'% ← <b>'+r.p1+'%</b></td></tr>'}).join('')+'</tbody></table></div>'}
+  if(p.bad.length){h+='<div class="bad"><b>سطور مش مقروءة:</b><br>'+p.bad.slice(0,20).map(function(b){return 'سطر '+b.n+': '+b.why}).join('<br>')+'</div>'}
+  h+='<div class="bx"><button data-y="apply"'+(p.rows.length||p.tot?'':' disabled style="opacity:.5"')+'>استيراد النسب</button><button class="gh" data-y="close">إلغاء</button></div></div>';
+  w.innerHTML=h;
+  var fi=E('impa6f');if(fi&&!fi._b){fi._b=1;fi.addEventListener('change',function(){read(this.files&&this.files[0])})}
+ }
+ function read(file){
+  if(!file)return;ST.file=file.name;ST.busy=true;ST.prev=null;paint();
+  var fr=new FileReader();
+  fr.onload=function(){
+   (async function(){
+    try{
+     var sheets=await xlsxParse(new Uint8Array(fr.result));
+     var sh=null;for(var i=0;i<sheets.length;i++){if(norm(sheets[i].name)===norm('الأنشطة والميزانية')){sh=sheets[i];break}}
+     if(!sh){ST.prev={err:'مفيش شيت اسمه «الأنشطة والميزانية» في الملف'};ST.busy=false;paint();return}
+     var rows=sh.rows||[],hi=-1,hdr=null;
+     for(var r=0;r<Math.min(rows.length,8);r++){var c=(rows[r]||[]).map(function(x){return norm(x)});
+      if(c.indexOf(norm('النشاط'))>=0&&(c.indexOf(norm('نسبة الكهرباء %'))>=0||c.indexOf(norm('نسبة الربح %'))>=0)){hi=r;hdr=rows[r];break}}
+     if(hi<0){ST.prev={err:'مش لاقي صف العناوين في شيت «الأنشطة والميزانية»'};ST.busy=false;paint();return}
+     var ix=function(lab){var w=norm(lab);for(var i=0;i<hdr.length;i++){if(norm(hdr[i])===w)return i}return -1};
+     var iN=ix('النشاط'),iE=ix('نسبة الكهرباء %'),iP=ix('نسبة الربح %'),iT=ix('إجمالي فاتورة الكهرباء');
+     if(iN<0||(iE<0&&iP<0)){ST.prev={err:'ناقص عمود: النشاط أو نسبة الكهرباء/الربح'};ST.busy=false;paint();return}
+     var out={rows:[],bad:[],same:0,tot:null,curTot:Math.round((+DATA.elTotal||0)*100)/100};if(iT>=0){var cand=[];try{cand=[(hdr||[])[iT+1],(hdr||[])[iT],(rows[hi+1]||[])[iT+1],(rows[hi+1]||[])[iT],(rows[hi+2]||[])[iT+1],(rows[hi+2]||[])[iT]]}catch(_){}for(var q=0;q<cand.length;q++){var qv=num(cand[q]);if(qv&&qv>0){out.tot=Math.round(qv*100)/100;break}}}
+     for(var ri=hi+1;ri<rows.length;ri++){
+      var row=rows[ri]||[];
+      if(row.every(function(x){return String(x==null?'':x).trim()===''}))continue;
+      var name=String(row[iN]==null?'':row[iN]).trim();
+      
+      if(!name)continue;
+      var act=null;for(var a=0;a<(DATA.acts||[]).length;a++){if(norm(DATA.acts[a].name)===norm(name)){act=DATA.acts[a];break}}
+      if(!act){out.bad.push({n:ri+1,why:'النشاط مش موجود: '+name});continue}
+      var e1=iE>=0?num(row[iE]):null,p1=iP>=0?num(row[iP]):null;
+      if(e1===null&&p1===null)continue;
+      var e0=Math.round((+elPct(act))*100)/100,p0=Math.round((+((+act.pct)||0))*100)/100;
+      var ne=e1===null?e0:Math.round(e1*100)/100,np=p1===null?p0:Math.round(p1*100)/100;
+      if(ne===e0&&np===p0){out.same++;continue}
+      out.rows.push({n:ri+1,name:act.name,id:act.id,e0:e0,e1:ne,p0:p0,p1:np});
+     }
+     if(out.tot!==null&&out.tot===out.curTot)out.tot=null;
+     ST.prev=out;ST.busy=false;paint();
+    }catch(e){ST.prev={err:'مش قادر يقرا الملف: '+(e&&e.message||e)};ST.busy=false;paint()}
+   })();
+  };
+  fr.readAsArrayBuffer(file);
+ }
+ function apply(){
+  var p=ST.prev;if(!p)return;
+  var upd=0;
+  p.rows.forEach(function(r){var a=actById(r.id);if(!a)return;a.elecPct=r.e1;a.pct=r.p1;a.u=Date.now();upd++});
+  var tot=null;
+  if(p.tot){DATA.elTotal=p.tot;tot=p.tot}
+  try{save()}catch(e){}
+  try{render()}catch(e){}
+  ST.done={upd:upd,same:p.same,bad:p.bad.length,tot:tot};paint();
+  try{toast('اتحدّثت نسب '+upd+' نشاط ✓')}catch(e){}
+ }
+ function tick(){
+  try{
+   if(!E('impa6fab'))shell();
+   var f=E('impa6fab');if(!f)return;
+   var on=(typeof VIEW!=='undefined'&&VIEW&&(VIEW.v==='acts'||VIEW.v==='elec'));
+   f.style.display=on?'block':'none';
+  }catch(e){}
+ }
+ try{shell()}catch(e){}
+ setInterval(tick,700);
+})();
+</script>
 </body></html>
