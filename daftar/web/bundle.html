@@ -2593,6 +2593,85 @@ async function dafDirLive(at,id,parent){
   if(!parent)return true;
   return (j.parents||[]).indexOf(parent)>-1;
 }
+
+var dafUniMsg='',dafUniInfo=null;
+async function dafListFolders(at,name){
+  var q="name='"+String(name).replace(/'/g,"\\'")+"' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  var r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&pageSize=50&fields=files(id,modifiedTime)&q='+encodeURIComponent(q),{headers:syH(at)});
+  if(!r.ok)throw new Error('drive '+r.status);
+  var j=await r.json();return (j.files||[]).map(function(f){return f.id}).filter(Boolean);
+}
+async function dafFolderFile(at,dir,fname){
+  var q="'"+dir+"' in parents and name='"+String(fname).replace(/'/g,"\\'")+"' and trashed=false";
+  var r=await fetch('https://www.googleapis.com/drive/v3/files?spaces=drive&pageSize=10&fields=files(id,modifiedTime,size)&q='+encodeURIComponent(q),{headers:syH(at)});
+  if(!r.ok)return null;
+  var j=await r.json(),f=(j.files||[])[0];
+  return f?{id:f.id,mt:f.modifiedTime||'',size:+f.size||0}:null;
+}
+async function dafPutNamed(at,name,parent,obj){
+  var body=JSON.stringify(obj),bd='dafb'+Date.now()+Math.random().toString(36).slice(2,6);
+  var meta={name:name,mimeType:'application/json'};if(parent)meta.parents=[parent];
+  var r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:Object.assign({},syH(at),{'Content-Type':'multipart/related; boundary='+bd}),
+    body:'--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--'});
+  if(!r.ok)throw new Error('drive '+r.status);
+  var j=await r.json().catch(function(){return{}});return j.id||'';
+}
+async function dafMoveFile(at,fileId,toDir,fromDir){
+  try{
+    var u='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?addParents='+toDir+(fromDir?('&removeParents='+fromDir):'');
+    var r=await fetch(u,{method:'PATCH',headers:syH(at)});return r.ok;
+  }catch(e){return false}
+}
+function dafMergeDocs(base,extra){
+  var out={v:1,records:Object.assign({},(base&&base.records)||{}),resetAt:Math.max(+(base&&base.resetAt)||0,+(extra&&extra.resetAt)||0)};
+  var added=0,newer=0,rec=(extra&&extra.records)||{};
+  for(var k in rec){
+    var a=out.records[k],b=rec[k];
+    if(!a){out.records[k]=b;added++;continue}
+    if((+b.t||0)>(+a.t||0)){out.records[k]=b;newer++}
+  }
+  return {doc:out,added:added,newer:newer};
+}
+async function dafUnifyFolders(at){
+  if(window.__dafUniBusy)return null;window.__dafUniBusy=1;
+  try{
+    var dirs=await dafListFolders(at,DAF_DIRNAME);
+    if(dirs.length<2){window.__dafUniInfo={folders:dirs.length,merged:false};return null}
+    var metas=[];
+    for(var i=0;i<dirs.length;i++){var sf=await dafFolderFile(at,dirs[i],SYNAME);metas.push({dir:dirs[i],sf:sf})}
+    var withDoc=metas.filter(function(m){return m.sf});
+    window.__dafUniInfo={folders:dirs.length,docs:withDoc.length,merged:false};
+    if(withDoc.length<2)return null;
+    withDoc.sort(function(a,b){return String(b.sf.mt).localeCompare(String(a.sf.mt))});
+    var target=withDoc[0];
+    var others=withDoc.filter(function(m){return m.dir!==target.dir});
+    if(!others.length)return null;
+    var tdoc=await syGet(at,target.sf.id);
+    var merged=tdoc,added=0,newer=0,stamp=new Date().toISOString().replace(/[-:T]/g,'').slice(0,12);
+    for(var oi=0;oi<others.length;oi++){
+      var odoc=await syGet(at,others[oi].sf.id);
+      try{await dafPutNamed(at,'daftar-backup-merge-'+stamp+'-'+(oi+1)+'.json',target.dir,odoc)}catch(e){}
+      var m2=dafMergeDocs(merged,odoc);
+      merged=m2.doc;added+=m2.added;newer+=m2.newer;
+    }
+    var changed=(added+newer)>0||String((tdoc&&tdoc.resetAt)||0)!==String(merged.resetAt||0);
+    if(changed)await syPut(at,target.sf.id,merged);
+    /* point this device at the kept folder and drop the child-folder cache so they are re-found there */
+    var d=dafDirs();var was=d.dir;d.dir=target.dir;delete d.bk;delete d.code;delete d.old;dafSaveDirs(d);
+    /* the activities program keeps its own sync file — move it so both programs share one folder */
+    var moved=[];
+    for(var oj=0;oj<others.length;oj++){
+      var a5=await dafFolderFile(at,others[oj].dir,'act5-sync.json');
+      if(a5&&a5.id){if(await dafMoveFile(at,a5.id,target.dir,others[oj].dir))moved.push(a5.id)}
+    }
+    dafUniInfo={folders:dirs.length,docs:withDoc.length,merged:true,kept:target.dir,from:was,added:added,newer:newer,act5moved:moved.length,changed:changed};
+    dafUniMsg='اتدمج مجلدين «الدفتر» — اتضاف '+added+' سجل واتحدث '+newer;
+    try{console.log('dafUnify',JSON.stringify(dafUniInfo))}catch(e){}
+    return dafUniInfo;
+  }catch(e){try{console.log('dafUnify-err',String((e&&e.message)||e))}catch(_){}return null}
+  finally{window.__dafUniBusy=0}
+}
+
 async function dafEnsureDirs(at){
   var d=dafDirs(),ch=false,err='';
   async function need(key,name,parent){
@@ -2679,8 +2758,8 @@ function syHash(v){const t=JSON.stringify(v);if(typeof t!=='string')return 'u:'+
 const syHas=k=>{try{return localStorage.getItem(k)!==null}catch{return false}};
 function sySnap(){const m={};ledger.entities.forEach(e=>m['e:'+e.id]=e);ledger.transactions.forEach(x=>m['t:'+x.id]=x);
  [1,2].forEach(n=>{cash[n].h.forEach(r=>m['h'+n+':'+r.id]=r);if(syHas(n==1?K.s1:K.s2))m['cs'+n]=cash[n].s});
- bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{leaveItems.forEach(function(x){if(x&&x.id)m['lv:'+x.id]=x})}catch(e){}try{if(distLogAll().length||sy.dlogForce)m.dlog=distLogAll()}catch(e){}try{trashArr.forEach(function(t){if(t&&t.id)m['tr:'+t.id]=t})}catch(e){}return m}
-const syDel=k=>/^(e|t|h1|h2|c|r|bk|tr|lv):/.test(k);
+ bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{driverItems.forEach(function(x){if(x&&x.id)m['drv:'+x.id]=x})}catch(e){}try{leaveItems.forEach(function(x){if(x&&x.id)m['lv:'+x.id]=x})}catch(e){}try{if(distLogAll().length||sy.dlogForce)m.dlog=distLogAll()}catch(e){}try{trashArr.forEach(function(t){if(t&&t.id)m['tr:'+t.id]=t})}catch(e){}return m}
+const syDel=k=>/^(e|t|h1|h2|c|r|bk|tr|lv|drv):/.test(k);
 let SYCHG={};
 function syStamp(snap){SYCHG={};const now=Date.now(),base=sy.init?now:1;for(const k in snap){const h=syHash(snap[k]);if(sy.h[k]!==h){SYCHG[k]=1;sy.h[k]=h;sy.t[k]=base;delete sy.dead[k]}}
  for(const k in sy.h){if(!(k in snap)){
@@ -2700,6 +2779,7 @@ function syApply(k,r){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),id=i<0?'':k.sl
  else if(p==='c'){up(carData.logs);carSort()}
  else if(p==='r'){up(carData.rev);carSort()}
  else if(p==='lv'){up(leaveItems);try{leaveItems.sort(function(a,b){return String(a.from||'').localeCompare(String(b.from||''))});lvSave()}catch(e){}}
+ else if(p==='drv'){up(driverItems);try{driverItems.sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''))});drvSave()}catch(e){}}
  else if(p==='tr'){up(trashArr);trashArr.sort(function(a,b){return (+b.at||0)-(+a.at||0)});if(trashArr.length>TRMAX)trashArr=trashArr.slice(0,TRMAX);try{trashSave()}catch(e){}}
  else if(r.d)return;
  else if(p==='patch'){patchRemote(r.v&&r.v.code||'')}
@@ -3960,6 +4040,7 @@ async function syncNow(manual){if(sy.busy)return;
  if(!navigator.onLine){if(manual)toast('لا يوجد إنترنت الآن، هتتزامن تلقائياً لما يرجع');return}
  sy.busy=true;S.syMsg='جاري المزامنة...';var _wd=setTimeout(function(){try{sy.busy=false;S.syMsg='';S.syErr='المزامنة بطيئة — جرّب تاني';bgRender()}catch(e){}},60000);if(S.modal==='sync')render();
  try{const at=await syTok();if(!sy.email)await syWho(at);
+  try{await dafUnifyFolders(at)}catch(e){}
   try{await dafEnsureDirs(at)}catch(e){}
   var _sf=await syFindInfo(at);var fid=(_sf&&_sf.inDir)?_sf.id:'';let remote={records:{}};
   if(_sf&&_sf.id){try{remote=await syGet(at,_sf.id)}catch(e){}}
