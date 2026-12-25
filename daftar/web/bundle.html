@@ -4725,6 +4725,38 @@ var IMPXMAP={
     list:function(){return leaveItems},save:function(){lvSave()},
     key:function(r){return [r.name,r.from,r.to].join('|')}
   },
+  cash:{
+    sheet:'عداد الخزينة',label:'عداد الخزينة',
+    cols:[['n','العداد'],['date','التاريخ'],['type','النوع'],['activity','النشاط / البيان'],['items','الفئات'],['total','الإجمالي']],
+    need:['date'],
+    build:function(g){
+      var ty=/صادر|مصروف|expense|out/i.test(String(g.type||''))?'expense':'income';
+      var items=[];
+      String(g.items||'').split(/[|،,؛;]/).forEach(function(part){
+        var m=impxLat(part).match(/([\d.]+)\s*[×xX*]\s*([\d.]+)/);
+        if(m){var den=impxNum(m[1]),cnt=impxNum(m[2]);if(den&&cnt)items.push({denom:den,count:cnt})}
+      });
+      var tot=impxNum(g.total);
+      if(!items.length&&!(tot>0))return null;
+      return {rec:{id:'cs'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:impxDate(g.date),type:ty,activity:String(g.activity||'').trim(),items:items,total:(tot>0?tot:items.reduce(function(a,i){return a+i.denom*i.count},0)),at:Date.now()},n:(String(impxLat(g.n||'1')).trim()==='2'?2:1)};
+    },
+    list:function(){return (cash[1].h||[]).concat(cash[2].h||[])},
+    put:function(x){var n=x.n||1;cash[n].h=cash[n].h||[];cash[n].h.push(x.rec);saveCash(n)},
+    save:function(){},
+    key:function(r){return [r.date,r.type,r.activity,Math.round(cashTotal(r)*100)].join('|')}
+  },
+  bank:{
+    sheet:'عداد الإيداع البنكي',label:'عداد الإيداع البنكي',
+    cols:[['date','التاريخ'],['time','الوقت'],['total','المبلغ'],['notes','عدد الأوراق'],['packs','البواكي'],['frac','الفركشن']],
+    need:['date','total'],
+    build:function(g){
+      var t=impxNum(g.total);if(!(t>0))return null;
+      return {rec:{id:'bk'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:impxDate(g.date),time:impxTime(g.time),total:t,notes:impxNum(g.notes)||0,packs:impxNum(g.packs)||0,frac:impxNum(g.frac)||0,depsTotal:0,diff:0,at:Date.now()}};
+    },
+    list:function(){return bank.h||[]},save:function(){saveBank()},
+    note:'عمودَي «صاحب الحساب» و«رقم الحساب» مش بيتستوردوا — البنك بياخدهم من إعدادات البنك.',
+    key:function(r){return [r.date,r.time,Math.round((+r.total||0)*100)].join('|')}
+  },
   car:{
     sheet:'مصاريف السيارة',label:'مصاريف السيارة',
     cols:[['d','التاريخ'],['cat','النوع'],['cost','المبلغ'],['desc','الوصف'],['who','مكان الصيانة / المحطة'],['km','العداد (كم)'],['lit','لتر / متر'],['pr','السعر'],['note','ملاحظة']],
@@ -4773,8 +4805,8 @@ function impxAnalyze(){
     if(blank)continue;
     var first=String(r[0]==null?'':r[0]).trim();
     var joined=r.map(function(c){return String(c==null?'':c)}).join('|');
-    if(/إجمالي|الاجمالي|عدد الطلبات|عدد الحجوزات|الصافي/.test(first))continue;
-    if(/إجمالي|الاجمالي|عدد الطلبات|عدد الحجوزات|الصافي/.test(joined)&&!String(r[idx[map.need[0]]]==null?'':r[idx[map.need[0]]]).trim())continue;
+    if(/إجمالي|الاجمالي|عدد الطلبات|عدد الحجوزات|الصافي|الصادر|الوارد/.test(first))continue;
+    if(/إجمالي|الاجمالي|عدد الطلبات|عدد الحجوزات|الصافي|الصادر|الوارد/.test(joined)&&!String(r[idx[map.need[0]]]==null?'':r[idx[map.need[0]]]).trim())continue;
     var g={};
     Object.keys(idx).forEach(function(k){g[k]=r[idx[k]]});
     var emptyNeed=map.need.filter(function(k){return String(g[k]==null?'':g[k]).trim()===''});
@@ -4828,7 +4860,7 @@ function impxShell(){
 function impxScreenKey(){
   var v=(S&&S.view)||'';
   if(IMPXMAP[v])return v;
-  if(v==='cash1'||v==='cash2')return '';
+  if(v==='cash1'||v==='cash2')return 'cash';
   return '';
 }
 function impxOpen(){
@@ -4858,6 +4890,7 @@ function impxApply(){
   var n=0,revs=0;
   p.rows.forEach(function(x){
     if(x.rec&&x.rec.rev){try{carData.rev.push(x.rec.rec);revs++;n++}catch(e){}return}
+    if(map.put){try{map.put(x.rec);n++}catch(e){}return}
     var rec=x.rec.rec||x.rec;
     try{map.list().push(rec);n++}catch(e){}
   });
@@ -4886,6 +4919,7 @@ function impxPaint(){
   var p=IMPXS.prev;
   if(!p){h+='<p class="hint">الاستيراد بيضيف على اللي موجود ومبيمسحش حاجة. بيقرا الشيت اللي اسمه «'+esc(map.sheet)+'» وبس، وأي شيت تاني في الملف بيتم تجاهله.</p></div>';w.innerHTML=h;return}
   if(p.err){h+='<div class="bad">'+esc(p.err)+'</div></div>';w.innerHTML=h;return}
+  if(map.note){h+='<p class="hint">'+esc(map.note)+'</p>'}
   h+='<div class="bx"><div class="st"><b>'+p.rows.length+'</b><i>سطر هيتضاف</i></div><div class="st"><b>'+p.skip+'</b><i>موجود بالفعل</i></div><div class="st"><b>'+p.bad.length+'</b><i>مش مقروء</i></div></div>';
   if(p.bad.length){
     h+='<div class="bad"><b>'+p.bad.length+' سطر مش مقروء (هيتجاهل، والباقي هيتضاف):</b><br>'+p.bad.slice(0,20).map(function(b){return 'سطر '+b.n+': '+esc(b.why)}).join('<br>')+(p.bad.length>20?('<br>… و'+(p.bad.length-20)+' كمان'):'')+'</div>';
@@ -4907,7 +4941,7 @@ function impxPaint(){
       if(!impxEl('impxFab'))impxShell();
       var fab=impxEl('impxFab');if(!fab)return;
       var v=(S&&S.view)||'';
-      var ok=!!IMPXMAP[v];
+      var ok=!!IMPXMAP[v]||v==='cash1'||v==='cash2';
       fab.style.display=ok?'block':'none';
     }catch(e){}
   }
