@@ -129,17 +129,34 @@ async function xlsxParse(bytes){
   var w=document.createElement('div');w.id='impa5w';
   w.addEventListener('click',function(ev){var t=ev.target.closest('[data-x]');if(!t)return;var a=t.getAttribute('data-x');
    if(a==='close')E('impa5w').classList.remove('on');
+   else if(a==='tpl'){tpl()}
    else if(a==='file'){var i=E('impa5f');if(i)i.click()}
    else if(a==='apply')apply();
   });
   w.addEventListener('change',function(ev){if(ev.target.id==='impa5f')read(ev.target.files&&ev.target.files[0])});
   document.body.appendChild(w)}
- function open(){shell();ST.file='';ST.prev=null;ST.done=null;E('impa5w').classList.add('on');paint()}
+ function tpl(){
+  var hdr=['النشاط','التاريخ','النوع','المبلغ','ملاحظة'];
+  var rows=[hdr.slice()];
+  (DATA.acts||[]).forEach(function(a){rows.push([a.name,'','','',''])});
+  if(rows.length<2)rows.push(['اسم النشاط','2026-12-25','وارد',1500,'مبيعات']);
+  a5tplXlsx(rows,'قالب-قيود-الأنشطة.xlsx');
+ }
+ function a5tplXlsx(rows,name){
+  try{
+   var P=(window.parent&&window.parent!==window)?window.parent:null;
+   if(!P||typeof P.xlsxBuild!=='function'){toast('نزّل الملف من البرنامج نفسه — الأنشطة مفتوحة لوحدها');return}
+   var u8=P.xlsxBuild([{name:'قيود الأنشطة',rows:rows,widths:rows[0].map(function(h){return Math.max(13,String(h).length+6)})}]);
+   var b='';for(var i=0;i<u8.length;i++)b+=String.fromCharCode(u8[i]);
+   if(typeof P.download==='function'){P.download(b,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',name);return}
+   throw new Error('no-dl');
+  }catch(e){try{toast('مش قادر ينزّل الملف')}catch(_){}}
+ } function open(){shell();ST.file='';ST.prev=null;ST.done=null;E('impa5w').classList.add('on');paint()}
  function paint(){
   var w=E('impa5w');if(!w)return;
   var h='<div id="impa5c"><h2><span style="flex:1">استيراد «قيود الأنشطة» من إكسل</span><button class="gh" data-x="close">✕</button></h2>';
   if(ST.done){h+='<div class="ok">تم ✓ — اتضاف '+ST.done.added+' قيد'+(ST.done.skip?(' · اتجاهل '+ST.done.skip+' موجود بالفعل'):'')+(ST.done.bad?(' · '+ST.done.bad+' سطر مش مقروء'):'')+'. القيود القديمة زي ما هي.</div><div class="bx"><button data-x="close">قفل</button></div></div>';w.innerHTML=h;return}
-  h+='<div class="bx"><button data-x="file">📂 اختيار ملف إكسل</button><input type="file" id="impa5f" accept=".xlsx" hidden><span style="flex:1 1 12rem;color:#475569">'+(ST.file?('الملف: <b>'+ST.file+'</b>'):'اختار الملف اللي فيه شيت «قيود الأنشطة»')+'</span></div>';
+  h+='<div class="bx"><button class="gh" data-x="tpl">⬇️ نزّل الملف</button><button data-x="file">📂 اختيار ملف إكسل</button><input type="file" id="impa5f" accept=".xlsx" hidden><span style="flex:1 1 12rem;color:#475569">'+(ST.file?('الملف: <b>'+ST.file+'</b>'):'اختار الملف اللي فيه شيت «قيود الأنشطة»')+'</span></div>';
   if(ST.busy){h+='<p style="color:#475569">بيقرا الملف…</p></div>';w.innerHTML=h;return}
   var p=ST.prev;
   if(!p){h+='<p style="color:#475569">الاستيراد بيضيف قيود على الأنشطة ومبيمسحش حاجة. بيقرا شيت «قيود الأنشطة» وبس، وكل سطر لازم يكون فيه اسم نشاط موجود عندك.</p></div>';w.innerHTML=h;return}
@@ -250,16 +267,30 @@ async function xlsxParse(bytes){
   var w=document.createElement('div');w.id='impa6w';
   w.addEventListener('click',function(ev){var t=ev.target.closest('[data-y]');if(!t)return;var a=t.getAttribute('data-y');
    if(a==='close')E('impa6w').classList.remove('on');
+   else if(a==='tpl'){tpl()}
    else if(a==='file'){var i=E('impa6f');if(i)i.click()}
    else if(a==='apply')apply();});
   w.addEventListener('change',function(ev){if(ev.target.id==='impa6f')read(ev.target.files&&ev.target.files[0])});
   document.body.appendChild(w)}
- function open(){shell();ST.file='';ST.prev=null;ST.done=null;E('impa6w').classList.add('on');paint()}
+ function tpl(){
+  var hdr=['النشاط','نسبة الكهرباء %','نسبة الربح %','إجمالي فاتورة الكهرباء'];
+  var rows=[hdr.slice()];
+  (DATA.acts||[]).forEach(function(a){rows.push([a.name,'','',''])});
+  if(rows.length<2)rows.push(['اسم النشاط',20,30,'']);
+  try{
+   var P=(window.parent&&window.parent!==window)?window.parent:null;
+   if(!P||typeof P.xlsxBuild!=='function'){toast('نزّل الملف من البرنامج نفسه — الأنشطة مفتوحة لوحدها');return}
+   var u8=P.xlsxBuild([{name:'الأنشطة والميزانية',rows:rows,widths:rows[0].map(function(h){return Math.max(13,String(h).length+6)})}]);
+   var b='';for(var i=0;i<u8.length;i++)b+=String.fromCharCode(u8[i]);
+   if(typeof P.download==='function'){P.download(b,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','قالب-الأنشطة-والنسب.xlsx');return}
+   throw new Error('no-dl');
+  }catch(e){try{toast('مش قادر ينزّل الملف')}catch(_){}}
+ } function open(){shell();ST.file='';ST.prev=null;ST.done=null;E('impa6w').classList.add('on');paint()}
  function paint(){
   var w=E('impa6w');if(!w)return;
   var h='<div id="impa6c"><h2><span style="flex:1">استيراد «الأنشطة والميزانية» — النسب</span><button class="gh" data-y="close">✕</button></h2>';
   if(ST.done){h+='<div class="ok">تم ✓ — '+ST.done.upd+' نشاط اتحدّثت نسبه'+(ST.done.same?(' · '+ST.done.same+' زي ما هو'):'')+(ST.done.bad?(' · '+ST.done.bad+' سطر مش مقروء'):'')+(ST.done.tot?(' · إجمالي الفاتورة بقى '+ST.done.tot):'')+'.</div><div class="bx"><button class="gh" data-y="close">قفل</button></div></div>';w.innerHTML=h;return}
-  h+='<div class="bx"><button data-y="file">📂 اختيار ملف إكسل</button><input type="file" id="impa6f" accept=".xlsx" hidden><span style="flex:1 1 12rem;color:#475569">'+(ST.file?('الملف: <b>'+ST.file+'</b>'):'اختار الملف اللي فيه شيت «الأنشطة والميزانية»')+'</span></div>';
+  h+='<div class="bx"><button class="gh" data-y="tpl">⬇️ نزّل الملف</button><button data-y="file">📂 اختيار ملف إكسل</button><input type="file" id="impa6f" accept=".xlsx" hidden><span style="flex:1 1 12rem;color:#475569">'+(ST.file?('الملف: <b>'+ST.file+'</b>'):'اختار الملف اللي فيه شيت «الأنشطة والميزانية»')+'</span></div>';
   if(ST.busy){h+='<p style="color:#475569">بيقرا الملف…</p></div>';w.innerHTML=h;return}
   var p=ST.prev;
   if(!p){h+='<p style="color:#475569">الاستيراد بيعدّل <b>نسب</b> الأنشطة الموجودة عندك بس — نسبة الكهرباء ونسبة الربح — ومش بيضيف أنشطة جديدة ومش بيمسح قيود. الأسماء لازم تكون زي ما هي.</p></div>';w.innerHTML=h;return}
