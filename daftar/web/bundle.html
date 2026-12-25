@@ -282,6 +282,10 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}table.bden th{font-si
 .topbar h1{font-size:.95rem!important}
 .topbar .sub,.topbar .badge-off{font-size:.66rem!important}
 .card{padding:.7rem!important}
+:root{--csp:1;--csg:1}
+main{gap:calc(.8rem*var(--csg))}
+.card{padding:calc(.7rem*var(--csp))!important}
+@media print{main{gap:.8rem!important}.card{padding:.7rem!important}}
 .card h2{font-size:.9rem!important}
 .btn{padding:.55rem .8rem!important}
 .hint,.muted{line-height:1.55}
@@ -624,14 +628,14 @@ function vGate(k){const note='<p style="font-size:.88rem;line-height:1.9;margin:
  return '<div class="pin" role="dialog"><div><div class="logo" style="margin:auto;width:4rem;height:4rem">'+ic('book',32)+'</div>'+b+'</div></div>'}
 const snm=k=>{const n=(CFG&&CFG.names)||{};let v=n[k]||names[k]||'';if(!v){if(k==='cash1')v=cash[1].s.title||CASH_DEF.title;else if(k==='bank')v=bank.s.title||BANK_DEF.title;else v=NMDEF[k]||''}if(k==='act5'&&(v==='الأنشطة الخمسة'||v==='قيود محاسبة'||v==='قيود محاسبية'))v='الأنشطة';if(k==='ledger'&&v==='دفتر الحسابات')v='مديونية عامة';return v};
 const BGSCREENS=[['lock','شاشة الرقم السري'],['chooser','اختيار البرنامج'],['ledger','مديونية عامة'],['cash1','عداد الخزينة'],['bank','عداد الإيداع البنكي'],['sheet','جدول الحساب'],['car','مصاريف السيارة'],['act5','قيود محاسبة'],['dist','توزيع المال'],['leave','إجازتي'],['drivers','متابعة السائقين والسيارات']];
-const BGDEF={mode:'none',c1:'#1e3a8a',c2:'#2563eb',angle:180,img:'',op:100,ca:100};
+const BGDEF={mode:'none',c1:'#1e3a8a',c2:'#2563eb',angle:180,img:'',op:100,ca:100,cs:100};
 const bgOf=v=>({...BGDEF,...(bgs[v]||{})});
 const bgCss=b=>b.mode==='gradient'?`linear-gradient(${b.angle}deg,${b.c1},${b.c2})`:(b.mode==='image'&&b.img?`url("${b.img}") center/cover no-repeat`:'none');
 const saveBg=()=>{try{sv(BGK,bgs)}catch(e){toast('المساحة ممتلئة، جرّب صورة أصغر')}};
 function applyBg(){let l=document.getElementById('bgl');if(!l){l=document.createElement('div');l.id='bgl';document.body.prepend(l)}
  const b=bgOf(S.view),c=bgCss(b),on=c!=='none';l.style.background=on?c:'none';l.style.opacity=b.op/100;l.style.display=on?'block':'none';
  document.body.classList.toggle('hasbg',on);document.body.classList.toggle('pinview',on&&(S.view==='lock'||S.view==='chooser'||S.view==='welcome'));
- document.documentElement.style.setProperty('--ca',(Math.max(60,Math.min(100,+b.ca||100)))+'%')}
+ document.documentElement.style.setProperty('--ca',(Math.max(60,Math.min(100,+b.ca||100)))+'%');var _cs=Math.max(70,Math.min(100,+b.cs||100))/100;document.documentElement.style.setProperty('--csp',_cs);document.documentElement.style.setProperty('--csg',_cs)}
 function bgSection(){const k=S.bgSel||'lock',b=bgOf(k);
  const ch=(a,v,l)=>`<button class="choice ${b.mode===v?'act':''}" data-act="bgmode" data-v="${v}">${l}</button>`;
  const nm=k==='lock'?'شاشة الرقم السري':snm(k);
@@ -641,7 +645,7 @@ function bgSection(){const k=S.bgSel||'lock',b=bgOf(k);
  <p class="muted" style="font-size:.8rem;margin:.6rem 0 .4rem;font-weight:700">2) نوع الخلفية لشاشة «${nm}» فقط:</p><div class="cgrid three">${ch(0,'none','بدون')}${ch(0,'gradient','تدرج لونين')}${ch(0,'image','صورة')}</div>
  ${b.mode==='gradient'?`<div class="cp" style="margin-top:.5rem"><label>اللون الأول<input type="color" data-bg="c1" value="${b.c1}"></label><label>اللون الثاني<input type="color" data-bg="c2" value="${b.c2}"></label></div><div class="fg"><label>اتجاه التدرج</label><select data-bg="angle">${[[180,'من الأعلى للأسفل'],[0,'من الأسفل للأعلى'],[90,'من اليسار لليمين'],[270,'من اليمين لليسار'],[135,'قطري']].map(([v,l])=>`<option value="${v}" ${+b.angle===v?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
  ${b.mode==='image'?`<div class="row2" style="margin-top:.5rem"><label class="btn ghost sm">📷 اختيار صورة<input type="file" accept="image/*" data-bgimg="1" hidden></label>${b.img?`<button class="btn ghost sm" data-act="bgrmimg">مسح الصورة</button>`:''}</div>`:''}
- <div class="fsc" style="margin-top:.6rem"><div><label style="font-weight:700">شفافية كل البطاقات على الشاشة دي</label><output dir="ltr" id="bgca" style="font-weight:700">${b.ca}%</output></div><input type="range" min="60" max="100" step="5" value="${b.ca}" data-bg="ca" style="width:100%"><div><span>شفاف</span><span>مصمت</span></div></div>
+ <div class="fsc" style="margin-top:.6rem"><div><label style="font-weight:700">شفافية كل البطاقات على الشاشة دي</label><output dir="ltr" id="bgca" style="font-weight:700">${b.ca}%</output></div><input type="range" min="60" max="100" step="5" value="${b.ca}" data-bg="ca" style="width:100%"><div><span>شفاف</span><span>مصمت</span></div></div>  <div class="fsc" style="margin-top:.6rem"><div><label style="font-weight:700">حجم البطاقات على الشاشة دي</label><output dir="ltr" id="bgcs" style="font-weight:700">${b.cs}%</output></div><input type="range" min="70" max="100" step="5" value="${b.cs}" data-bg="cs" style="width:100%"><div><span>مضغوط</span><span>زي ما هو</span></div></div>
  ${b.mode!=='none'?`<div class="fsc" style="margin-top:.6rem"><div><label style="font-weight:700">شفافية الخلفية</label><output dir="ltr" id="bgov" style="font-weight:700">${b.op}%</output></div><input type="range" min="5" max="100" step="5" value="${b.op}" data-bg="op" style="width:100%"><div><span>شفاف</span><span>كامل</span></div>
  </div><div class="bgprev" style="background:${bgCss(b)==='none'?'transparent':bgCss(b)};opacity:${b.op/100}"></div>`:''}
  ${b.mode!=='none'?`<button class="btn ghost sm" style="margin-top:.6rem" data-act="bgall">تطبيق نفس الخلفية على كل الشاشات</button>`:''}</div>`}
@@ -4550,7 +4554,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.rpt){S.rpt
  if(t.dataset.bd){const k=t.dataset.bd,dn=t.dataset.den,v=Math.max(0,Math.floor(bankNum(t.value)));if(!S.bankDraft[k])S.bankDraft[k]={};S.bankDraft[k][dn]=v;bankRefresh();return}
  if(t.dataset.bs){const k=t.dataset.bs;bank.s[k]=k==='packSize'?Math.max(1,Math.min(1000,Math.round(+t.value)||100)):t.value;saveBank();if(k==='title'){CFG.names=CFG.names||{};const _v=String(t.value||'').trim();if(_v)CFG.names.bank=_v;else delete CFG.names.bank;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}if(canTheme()){clearTimeout(window.__nmT);window.__nmT=setTimeout(function(){try{cfgPub()}catch(e){}},1200)}}if(k==='bank'||k==='beneficiary'){const m=(bank.s.banks||[]).find(x=>x.bank===(bank.s.bank||'').trim()&&x.beneficiary===(bank.s.beneficiary||'').trim());if(m&&m.account){bank.s.account=m.account;saveBank();const a=document.getElementById('b-acc');if(a)a.value=m.account}}if(k==='packSize')bankRefresh();if(k==='fontFamily')render();return}
  if(t.dataset.bfs){const pct=+t.value;bank.s.fontSize=(15*pct/100)+'px';saveBank();const o=$('#bfv');if(o)o.textContent=pct+'%';const m=$('main');if(m)m.style.zoom=(15*pct/100)/16}
- if(t.dataset.bg){const k=S.bgSel||'lock',key=t.dataset.bg;bgs[k]={...bgOf(k),[key]:(key==='c1'||key==='c2')?t.value:+t.value};saveBg();applyBg();const o=key==='op'?$('#bgov'):key==='ca'?$('#bgca'):null;if(o)o.textContent=t.value+'%';const pv=$('.bgprev');if(pv){const b=bgOf(k);pv.style.background=bgCss(b);pv.style.opacity=b.op/100}}
+ if(t.dataset.bg){const k=S.bgSel||'lock',key=t.dataset.bg;bgs[k]={...bgOf(k),[key]:(key==='c1'||key==='c2')?t.value:+t.value};saveBg();applyBg();const o=key==='op'?$('#bgov'):key==='ca'?$('#bgca'):key==='cs'?$('#bgcs'):null;if(o)o.textContent=t.value+'%';const pv=$('.bgprev');if(pv){const b=bgOf(k);pv.style.background=bgCss(b);pv.style.opacity=b.op/100}}
  if(t.id==='q'){S.q=t.value;const l=$('#list');if(l){const keep=t.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(keep,keep)}}
  if(t.dataset.theme){const k=t.dataset.theme;theme[k]=k==='fontSizePercent'?+t.value:t.value;if(k==='fontSizePercent')$('#fsv').textContent=t.value;saveTheme();applyTheme();0}
  if(t.dataset.cs){const n=+t.dataset.n;cash[n].s[t.dataset.cs]=t.value;saveCash(n);if(t.dataset.cs==='title'&&n===1){CFG.names=CFG.names||{};const _v=String(t.value||'').trim();if(_v)CFG.names.cash1=_v;else delete CFG.names.cash1;try{localStorage.setItem(CFGK,JSON.stringify(CFG))}catch(e){}if(canTheme()){clearTimeout(window.__nmT);window.__nmT=setTimeout(function(){try{cfgPub()}catch(e){}},1200)}}if(t.tagName==='SELECT'||t.type==='color')render()}
