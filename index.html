@@ -3,7 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>دفتر</title>
 <style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#1e3a8a;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.2rem;text-align:center}
-.c{max-width:22rem;width:100%}.b{display:block;background:#fff;color:#1e3a8a;text-decoration:none;font-weight:800;padding:.9rem;border-radius:.8rem;margin-top:.7rem}</style></head>
+.c{max-width:22rem;width:100%}.b{display:block;background:#fff;color:#1e3a8a;text-decoration:none;font-weight:800;padding:.9rem;border-radius:.8rem;margin-top:.7rem}</style><script>
+/* Arms the offline copy the moment this launcher is opened once with a connection.
+   The worker saves this page, /w/ and the app, so the launcher and the app open with no network. */
+(function(){try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/w-sw.js',{scope:'/'}).then(function(r){try{r.update()}catch(e){}}).catch(function(){})}}catch(e){}})();
+</script>
+</head>
 <body><div class="c"><h2>دفتر</h2>
 <a class="b" href="https://remonmarohero-dev.github.io/daftar/web/">افتح على المتصفح</a>
 <a class="b" href="https://remonmarohero-dev.github.io/d.apk">أندرويد (APK)</a>
