@@ -4838,6 +4838,36 @@ function impxStyles(){
   +'#impxCard table{width:100%;border-collapse:collapse;font-size:.72rem}#impxCard th,#impxCard td{border:1px solid #e2e8f0;padding:.25rem .3rem;text-align:center;white-space:nowrap}';
   document.head.appendChild(st);
 }
+
+var IMPXEX={
+  drivers:['2026-12-25','محمد مثال','الغردقة','08:00','القاهرة','18:00','محمود','01000000000',900,200],
+  leave:['موظف مثال','01000000000','المطعم','ريمون','2026-12-26','2026-12-28'],
+  car:['2026-12-25','بنزين',600,'تعبئة','محطة مثال',123456,40,15,''],
+  cash:[1,'2026-12-25','إيراد','مثال','50×3 | 20×1',170],
+  bank:['2026-12-25','12:16',300000,2422,22,222]
+};
+function impxSaveBytes(u8,name){
+  try{
+    var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);
+    if(typeof download==='function'){download(s,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',name);return true}
+  }catch(e){}
+  try{
+    var u=URL.createObjectURL(new Blob([u8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u)},800);return true;
+  }catch(e){}
+  return false;
+}
+function impxTpl(){
+  var map=IMPXMAP[IMPXS.key];if(!map)return;
+  var hdr=map.cols.map(function(c){return c[1]});
+  var ex=IMPXEX[IMPXS.key]||[];
+  var rows=[hdr.slice()];
+  rows.push(hdr.map(function(h,i){return ex[i]!==undefined?ex[i]:''}));
+  var u8=xlsxBuild([{name:map.sheet,rows:rows,widths:hdr.map(function(h){return Math.max(13,String(h).length+6)})}]);
+  var nm='قالب-'+map.sheet+'.xlsx';
+  if(impxSaveBytes(u8,nm))toast('اتنزّل: '+nm);
+}
 function impxShell(){
   if(impxEl('impxWrap'))return;
   impxStyles();
@@ -4849,6 +4879,7 @@ function impxShell(){
     var t=ev.target.closest('[data-ix]');if(!t)return;
     var a=t.getAttribute('data-ix');
     if(a==='close'){impxEl('impxWrap').classList.remove('on')}
+    else if(a==='tpl'){impxTpl()}
     else if(a==='file'){var f=impxEl('impxFileInp');if(f)f.click()}
     else if(a==='apply'){impxApply()}
   });
@@ -4913,7 +4944,7 @@ function impxPaint(){
      +'<div class="bx"><button class="bt" data-ix="close">قفل</button></div></div>';
     w.innerHTML=h;return;
   }
-  h+='<div class="bx"><button class="bt" data-ix="file">📂 اختيار ملف إكسل</button><input type="file" id="impxFileInp" accept=".xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'
+  h+='<div class="bx"><button class="bt gh" data-ix="tpl">⬇️ نزّل الملف</button><button class="bt" data-ix="file">📂 اختيار ملف إكسل</button><input type="file" id="impxFileInp" accept=".xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'
    +'<span class="hint" style="flex:1 1 12rem">'+(IMPXS.file?('الملف: <b>'+esc(IMPXS.file)+'</b>'):'اختار الملف اللي فيه شيت «'+esc(map.sheet)+'»')+'</span></div>';
   if(IMPXS.busy){h+='<p class="hint">بيقرا الملف…</p></div>';w.innerHTML=h;return}
   var p=IMPXS.prev;
@@ -4973,17 +5004,30 @@ function impxPaint(){
   var w=document.createElement('div');w.id='impLw';
   w.addEventListener('click',function(ev){var t=ev.target.closest('[data-l]');if(!t)return;var a=t.getAttribute('data-l');
    if(a==='close')E('impLw').classList.remove('on');
+   else if(a==='tpl'){tpl()}
    else if(a==='file'){var i=E('impLf');if(i)i.click()}
    else if(a==='apply')apply();});
   w.addEventListener('change',function(ev){if(ev.target.id==='impLf')read(ev.target.files&&ev.target.files[0])});
   document.body.appendChild(w)}
- function open(){shell();ST.file='';ST.prev=null;ST.done=null;E('impLw').classList.add('on');paint()}
+ function tpl(){
+  var h1=['الاسم','النوع','الهاتف','الكود','ملاحظات'];
+  var r1=[h1.slice(),['عميل مثال','عميل','01000000000','','']];
+  var h2=['التاريخ','الاسم','النوع','المبلغ','ملاحظة'];
+  var r2=[h2.slice(),['2026-12-25','عميل مثال','دين',1000,'فاتورة']];
+  var u8=xlsxBuild([{name:'العملاء والموردين',rows:r1},{name:'القيود',rows:r2}]);
+  var nm='قالب-العملاء-والقيود.xlsx';
+  try{
+    var b='';for(var i=0;i<u8.length;i++)b+=String.fromCharCode(u8[i]);
+    if(typeof download==='function'){download(b,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',nm);return}
+  }catch(e){}
+  try{var u=URL.createObjectURL(new Blob([u8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));var a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},800)}catch(e){}
+ } function open(){shell();ST.file='';ST.prev=null;ST.done=null;E('impLw').classList.add('on');paint()}
  function paint(){
   var w=E('impLw');if(!w)return;
   var h='<div id="impLc"><h2><span style="flex:1">استيراد «العملاء والموردين» و«القيود»</span><button class="gh" data-l="close">✕</button></h2>';
   if(ST.done){var d=ST.done;
    h+='<div class="ok">تم ✓ — '+d.eAdd+' عميل/مورد جديد'+(d.eSkip?(' · '+d.eSkip+' موجود'):'')+' · '+d.tAdd+' قيد جديد'+(d.tSkip?(' · '+d.tSkip+' موجود'):'')+(d.bad?(' · '+d.bad+' سطر مش مقروء'):'')+'. القديم زي ما هو.</div><div class="bx"><button class="gh" data-l="close">قفل</button></div></div>';w.innerHTML=h;return}
-  h+='<div class="bx"><button data-l="file">📂 اختيار ملف إكسل</button><input type="file" id="impLf" accept=".xlsx" hidden><span style="flex:1 1 12rem;color:#475569">'+(ST.file?('الملف: <b>'+ST.file+'</b>'):'اختار الملف اللي فيه شيتي «العملاء والموردين» و«القيود»')+'</span></div>';
+  h+='<div class="bx"><button class="gh" data-l="tpl">⬇️ نزّل الملف</button><button data-l="file">📂 اختيار ملف إكسل</button><input type="file" id="impLf" accept=".xlsx" hidden><span style="flex:1 1 12rem;color:#475569">'+(ST.file?('الملف: <b>'+ST.file+'</b>'):'اختار الملف اللي فيه شيتي «العملاء والموردين» و«القيود»')+'</span></div>';
   if(ST.busy){h+='<p style="color:#475569">بيقرا الملف…</p></div>';w.innerHTML=h;return}
   var p=ST.prev;
   if(!p){h+='<p style="color:#475569">بيضيف عملاء وموردين جدد، وبعدها بيضيف القيود على الاسم اللي في الشيت. مبيمسحش ومبيعدّلش أي حاجة موجودة. لو الشيت فيه اسم مش موجود عندك، بيتحسب جديد ويضاف.</p></div>';w.innerHTML=h;return}
