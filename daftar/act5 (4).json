@@ -1,0 +1,7 @@
+{
+ "code": 185,
+ "file": "web/act5.html",
+ "src_sha256": "360b96e4537bfd20bc07d2956db41b11476615a6924ae8ed7d693b436ac85c1e",
+ "note": "Daftar's own copy of the activities program (code 185) - adds the «قيود محاسبة» import: عملاء / فواتير / مديونية / عداد sheets, add-only with a template download",
+ "at": "2026-12-26T09:35:00+02:00"
+}
