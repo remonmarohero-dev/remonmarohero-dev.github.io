@@ -1,7 +1,0 @@
-{
- "code": 189,
- "file": "web/act5.html",
- "src_sha256": "191a548d321373c97de82ccc7d1ac2bbcf33e42b5e4b2e5a39c14b70019823cf",
- "note": "Daftar's own copy of the activities program (code 189) - posting never moves rows to the trash, Excel-style filter on the activities list",
- "at": "2026-12-26T21:28:00+02:00"
-}
