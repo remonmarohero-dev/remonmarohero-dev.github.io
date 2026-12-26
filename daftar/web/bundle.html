@@ -3,7 +3,7 @@
 <head>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta charset="utf-8">
-<meta name="daftar-build" content="202612252242">
+<meta name="daftar-build" content="202612260925">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الحاسبة والحساب</title>
 <meta name="theme-color" content="#1e3a8a">
@@ -471,7 +471,7 @@ async function shareBackup(content,name){
  try{const f=new File([content],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
  download(content,'application/json',name);toast('تم حفظ النسخة. أرفقها في جيميل أو ارفعها على درايف يدوياً (drive.google.com)')}
 /* ---------- backgrounds (gradient / image / transparency per screen) ---------- */
-const BGK='daftar_app_bg_v1';let bgs=ld(BGK,{});
+const BGK='daftar_app_bg_v1';var BGIMG={};let bgs=ld(BGK,{});
 const NMK='daftar_app_names_v1';let names=ld(NMK,{});const NMDEF={chooser:'اختيار البرنامج',debt:'إجمالي المديونية',ledger:'مديونية عامة',cash1:'عداد الخزينة',calc:'الآلة الحاسبة',sheet:'جدول الحساب',car:'مصاريف السيارة',bank:'عداد الإيداع البنكي',act5:'الأنشطة',dist:'توزيع المال',leave:'إجازتي',drivers:'متابعة السائقين والسيارات'};
 const CFGK='daftar_cfg_v1';let CFG=(()=>{try{const j=JSON.parse(localStorage.getItem(CFGK)||'null');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return{}}})();
 const isOwner=()=>canTheme()&&!S.cfgPrev;
@@ -2760,9 +2760,9 @@ function syNeedLogin(){try{if(window.AndroidBridge)andSecSync();var t=sy.tok;if(
 const sySave=()=>{try{localStorage.setItem(SYK,JSON.stringify({...sy,busy:false}))}catch{}try{if(sy.tok)localStorage.setItem(SYT,JSON.stringify(sy.tok))}catch{}};
 function syHash(v){const t=JSON.stringify(v);if(typeof t!=='string')return 'u:'+String(v);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length}
 const syHas=k=>{try{return localStorage.getItem(k)!==null}catch{return false}};
-function sySnap(){const m={};ledger.entities.forEach(e=>m['e:'+e.id]=e);ledger.transactions.forEach(x=>m['t:'+x.id]=x);
+function sySnap(SKIPIMG){const m={};ledger.entities.forEach(e=>m['e:'+e.id]=e);ledger.transactions.forEach(x=>m['t:'+x.id]=x);
  [1,2].forEach(n=>{cash[n].h.forEach(r=>m['h'+n+':'+r.id]=r);if(syHas(n==1?K.s1:K.s2))m['cs'+n]=cash[n].s});
- bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{driverItems.forEach(function(x){if(x&&x.id)m['drv:'+x.id]=x})}catch(e){}try{leaveItems.forEach(function(x){if(x&&x.id)m['lv:'+x.id]=x})}catch(e){}try{if(distLogAll().length||sy.dlogForce)m.dlog=distLogAll()}catch(e){}try{trashArr.forEach(function(t){if(t&&t.id)m['tr:'+t.id]=t})}catch(e){}return m}
+ bank.h.forEach(r=>m['bk:'+r.id]=r);if(syHas(K.bk))m.bkst=bank.s;if(syHas(CARK))m.car=carData.info;carData.logs.forEach(l=>m['c:'+l.id]=l);carData.rev.forEach(l=>m['r:'+l.id]=l);if(syHas(K.theme))m.theme=theme;try{var _bh=function(t){var h=5381;for(var i=0;i<t.length;i+=7)h=((h<<5)+h+t.charCodeAt(i))|0;return 'i'+(h>>>0).toString(36)+t.length.toString(36)};var _bi={},_seen={};Object.keys(bgs).forEach(function(k){var v=bgs[k]||{};if(v&&v.img){var h=_bh(v.img);if(!_seen[h]){_seen[h]=1;_bi[h]=v.img}}});if(!SKIPIMG)Object.keys(_bi).forEach(function(h){m['bgi:'+h]=_bi[h]});Object.keys(bgs).forEach(function(k){var v=bgs[k]||{};if(v&&v.img){var h=_bh(v.img),c={};for(var kk in v){if(kk!=='img')c[kk]=v[kk]}c.imgRef=h;m['bg:'+k]=c}else{m['bg:'+k]=v}});}catch(_e){Object.keys(bgs).forEach(k=>m['bg:'+k]=bgs[k]);}if(syHas(NMK))m.names=names;if(syHas(SHK))m.sheet=sheet;if(S.calc.tape.length||S.calc.mem)m.calc={tape:S.calc.tape,mem:S.calc.mem||0};m.patch={code:patchGet()||''};try{driverItems.forEach(function(x){if(x&&x.id)m['drv:'+x.id]=x})}catch(e){}try{leaveItems.forEach(function(x){if(x&&x.id)m['lv:'+x.id]=x})}catch(e){}try{if(distLogAll().length||sy.dlogForce)m.dlog=distLogAll()}catch(e){}try{trashArr.forEach(function(t){if(t&&t.id)m['tr:'+t.id]=t})}catch(e){}return m}
 const syDel=k=>/^(e|t|h1|h2|c|r|bk|tr|lv|drv):/.test(k);
 let SYCHG={};
 function syStamp(snap){SYCHG={};const now=Date.now(),base=sy.init?now:1;for(const k in snap){const h=syHash(snap[k]);if(sy.h[k]!==h){SYCHG[k]=1;sy.h[k]=h;sy.t[k]=base;delete sy.dead[k]}}
@@ -2792,7 +2792,7 @@ function syApply(k,r){const i=k.indexOf(':'),p=i<0?k:k.slice(0,i),id=i<0?'':k.sl
  else if(p==='car'){carData.info={...carData.info,...r.v}}
  else if(p==='cs1'||p==='cs2'){const n=+p[2];cash[n].s={...cash[n].s,...r.v}}
  else if(p==='theme'){theme={...THEMES.classic,...r.v}}
- else if(p==='bg'){bgs[id]=r.v}
+ else if(p==='bg'){var _v=r.v||{};if(_v.imgRef&&!_v.img){try{if(BGIMG[_v.imgRef])_v.img=BGIMG[_v.imgRef]}catch(e){}}bgs[id]=_v;try{if(_v.img)BGIMG[_v.imgRef||'']=_v.img}catch(e){}}  else if(p==='bgi'){try{BGIMG[id]=r.v;Object.keys(bgs).forEach(function(k){var b=bgs[k];if(b&&b.imgRef===id&&!b.img)b.img=r.v})}catch(e){}}
  else if(p==='names'){names=r.v}
  else if(p==='sheet'){sheet=r.v}
  else if(p==='calc'){S.calc.tape=r.v.tape||[];S.calc.mem=+r.v.mem||0}}
@@ -4012,7 +4012,7 @@ async function dafStatus(at){
 const DAF_BK_GAP=5*60*1000;
 async function syBackup(at,force,tag){
  if(!force&&Date.now()-(sy.bk||0)<DAF_BK_GAP)return;
- const snap=sySnap(),h=syHash(snap);
+ const snap=sySnap(1),h=syHash(snap);
  if(!force&&sy.bkh===h){sy.bk=Date.now();sySave();return}
  const list=await syList(at),nm=tag?bkStamp(new Date(),String(new Date().getMinutes()).padStart(2,'0')+tag):bkStamp(new Date(),String(new Date().getMinutes()).padStart(2,'0'));
  if(!force&&list.some(f=>f.name.startsWith(nm))){sy.bk=Date.now();sy.bkh=h;sySave();return}
