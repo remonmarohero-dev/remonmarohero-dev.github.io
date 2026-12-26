@@ -1,0 +1,7 @@
+{
+ "code": 187,
+ "file": "web/act5.html",
+ "src_sha256": "cc40381bc470344d42140a5fe7146a1aea2d2c94b788d36bbb4961fedc89dd06",
+ "note": "Daftar's own copy of the activities program (code 187) - templates are saved as real bytes so the xlsx opens in Excel",
+ "at": "2026-12-26T21:07:00+02:00"
+}
