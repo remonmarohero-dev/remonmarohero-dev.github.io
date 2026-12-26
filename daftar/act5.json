@@ -1,7 +1,0 @@
-{
- "code": 184,
- "file": "web/act5.html",
- "src_sha256": "ccb653e65ed119cacb4b59158d940e16a7b0b85e62bed92c4bfa5aa39e511084",
- "note": "Daftar's own copy of the activities program (code 184) - byte-identical; fixes the bus-row merge",
- "at": "2026-12-23T23:03:30+02:00"
-}
