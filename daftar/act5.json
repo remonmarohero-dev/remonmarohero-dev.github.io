@@ -1,0 +1,7 @@
+{
+ "code": 197,
+ "file": "web/act5.html",
+ "src_sha256": "017074d75651bde5602232aca8cf1b294ce74a83017b494436db2ac3a49c8a42",
+ "note": "Daftar's own copy of the activities program (code 197) - fixed: a re-posted electricity row is no longer hidden by an old deletion mark",
+ "at": "2026-12-27T09:44:00+02:00"
+}
