@@ -1,7 +1,7 @@
 {
- "code": 197,
+ "code": 198,
  "file": "web/act5.html",
- "src_sha256": "017074d75651bde5602232aca8cf1b294ce74a83017b494436db2ac3a49c8a42",
- "note": "Daftar's own copy of the activities program (code 197) - fixed: a re-posted electricity row is no longer hidden by an old deletion mark",
- "at": "2026-12-27T09:44:00+02:00"
+ "src_sha256": "b0c9db8ce0b02307ae681d0d7f1b56b60a5f385b5d3efd8f694478b98bc8924d",
+ "note": "Daftar's own copy of the activities program (code 198) - نسبة المطرانية بقت بند في قايمة الظاهر والمخفي: إخفاؤها بيشيلها من الميزانية ومن الحساب",
+ "at": "2026-12-31T10:00:00+02:00"
 }
