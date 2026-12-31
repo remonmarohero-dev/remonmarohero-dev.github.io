@@ -1,7 +1,7 @@
 {
- "code": 198,
+ "code": 199,
  "file": "web/act5.html",
- "src_sha256": "b0c9db8ce0b02307ae681d0d7f1b56b60a5f385b5d3efd8f694478b98bc8924d",
- "note": "Daftar's own copy of the activities program (code 198) - نسبة المطرانية بقت بند في قايمة الظاهر والمخفي: إخفاؤها بيشيلها من الميزانية ومن الحساب",
- "at": "2026-12-31T10:00:00+02:00"
+ "src_sha256": "905ff663c3333518d271581637683d9d68cca31121ef0264ab48d9b12146095b",
+ "note": "Daftar's own copy of the activities program (code 199) - الكروت بتظبط لوحدها لما نسبة المطرانية تتخفي، والبند بقى في «إظهار وإخفاء» على الشاشة، وإكسل و PDF بقوا زرار واحد",
+ "at": "2026-12-31T10:15:00+02:00"
 }
