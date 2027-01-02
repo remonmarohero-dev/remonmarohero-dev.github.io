@@ -1,0 +1,7 @@
+{
+ "code": 206,
+ "file": "web/act5.html",
+ "src_sha256": "234915722ece19d30a5b8a2fc94381d68ea21530613600407479b1500615177b",
+ "note": "Daftar's own copy of the activities program (code 206) - نفس بناء 205 + APPCODE متساوي مع activities/version.json",
+ "at": "2027-01-02T04:35:00+02:00"
+}
